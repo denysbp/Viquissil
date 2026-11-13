@@ -1,0 +1,23 @@
+# Dependências, compilações e estado local
+node_modules/
+dist/
+.next/
+.vinext/
+.wrangler/
+.sites-runtime/
+pnpm-lock.yaml
+
+# Código de terceiros ou gerado (shadcn/ui, migrações Drizzle, tooling do alojamento)
+vendor/
+components/ui/
+drizzle/
+examples/
+scripts/connector-preview/
+scripts/vite/
+scripts/npm-install.mjs
+scripts/pnpm-install.mjs
+next-env.d.ts
+
+# HTML servido tal como está (lib/shell.ts replica public/index.html)
+public/*.html
+public/assets/

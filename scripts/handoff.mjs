@@ -1,0 +1,80 @@
+import { loadEnvFile } from 'node:process';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../', import.meta.url));
+process.chdir(root);
+try {
+  loadEnvFile('.env');
+} catch (e) {
+  if (e.code !== 'ENOENT') throw e;
+  throw Error('Falta o ficheiro .env na raiz.');
+}
+const keys = [
+  'VQ_OWNER_EMAIL',
+  'TWILIO_ACCOUNT_SID',
+  'TWILIO_API_KEY',
+  'TWILIO_API_SECRET',
+  'TWILIO_FROM',
+  'TWILIO_MESSAGING_SERVICE_SID',
+];
+const vars =
+  keys
+    .filter((k) => process.env[k])
+    .map((k) => k + '=' + JSON.stringify(process.env[k]))
+    .join('\n') + '\n';
+const action = process.argv[2],
+  node = process.execPath;
+let args;
+if (action === 'db-init')
+  args = [
+    'node_modules/wrangler/bin/wrangler.js',
+    'd1',
+    'migrations',
+    'apply',
+    'DB',
+    '--local',
+    '--config',
+    'wrangler.local.jsonc',
+    '--persist-to',
+    '.wrangler/state',
+  ];
+else if (action === 'dev')
+  args = [
+    'scripts/run-framework.mjs',
+    'dev',
+    '--host',
+    process.env.HOST || '127.0.0.1',
+    '--port',
+    process.env.PORT || '5173',
+  ];
+else if (action === 'build') args = ['scripts/run-framework.mjs', 'build'];
+else if (action === 'start')
+  args = [
+    '--import',
+    './scripts/sites-env.mjs',
+    'node_modules/wrangler/bin/wrangler.js',
+    'dev',
+    '--config',
+    'dist/server/wrangler.json',
+    '--local',
+    '--persist-to',
+    '.wrangler/state',
+    '--ip',
+    process.env.HOST || '127.0.0.1',
+    '--port',
+    process.env.PORT || '5173',
+    '--inspector-port',
+    '0',
+  ];
+else throw Error('Utilização: node scripts/handoff.mjs db-init|dev|build|start');
+// Adaptar o único .env editável ao formato que o emulador Workers consome.
+// Estes ficheiros são locais, gerados e ignorados pelo Git.
+writeFileSync('.dev.vars', vars, { mode: 0o600 });
+if (action === 'start') {
+  mkdirSync('dist/server', { recursive: true });
+  writeFileSync('dist/server/.dev.vars', vars, { mode: 0o600 });
+}
+const result = spawnSync(node, args, { stdio: 'inherit', env: process.env });
+if (result.error) throw result.error;
+process.exit(result.status ?? 1);

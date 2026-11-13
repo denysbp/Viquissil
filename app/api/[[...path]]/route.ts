@@ -1,0 +1,278 @@
+import { vipInvitationService, findVipInvitation } from '../../../lib/vip-invitations.mjs';
+import { env } from 'cloudflare:workers';
+import { guestService } from '../../../lib/guest-booking.mjs';
+import { service } from '../../../lib/service.mjs';
+import { readState } from '../../../lib/store.mjs';
+import { smsConfigured } from '../../../lib/sms.mjs';
+export const dynamic = 'force-dynamic';
+const json = (data: unknown, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+  });
+function identity(request: Request) {
+  const h = request.headers;
+  let name = h.get('oai-authenticated-user-full-name') || '';
+  if (h.get('oai-authenticated-user-full-name-encoding') === 'percent-encoded-utf-8') {
+    try {
+      name = decodeURIComponent(name);
+    } catch {
+      name = '';
+    }
+  }
+  return {
+    id: h.get('oai-authenticated-user-id'),
+    email: h.get('oai-authenticated-user-email'),
+    name,
+  };
+}
+async function handle(request: Request) {
+  try {
+    if (!env.DB) return json({ error: 'Base de dados indisponível.' }, 503);
+    const url = new URL(request.url),
+      path = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, ''),
+      who = identity(request),
+      db = env.DB;
+    if (request.method !== 'GET') {
+      if (
+        request.headers.get('origin') !== url.origin ||
+        request.headers.get('sec-fetch-site') === 'cross-site'
+      )
+        return json({ error: 'Origem do pedido inválida.' }, 403);
+      if (Number(request.headers.get('content-length') || 0) > 4200000)
+        return json({ error: 'Ficheiro demasiado grande.' }, 413);
+    }
+    // Anonymous discovery reveals no account information; all other API data requires identity.
+    if (path === 'identity' && request.method === 'GET')
+      return json(await service(db, who, env.VQ_OWNER_EMAIL, path, 'GET', {}));
+    if (path === 'health' && request.method === 'GET') {
+      await db.prepare('SELECT revision FROM platform_state WHERE id = 1').first();
+      return json({ database: 'connected', shared: true, payments: 'manual' });
+    }
+    if (['public/vip-photo', 'iliana-photo'].includes(path) && request.method === 'GET') {
+      const { state } = await readState(db);
+      if (path === 'public/vip-photo') findVipInvitation(state, url.searchParams.get('token'));
+      else {
+        const viewer = state.users.find(
+          (u: any) => !u._trash && u.active !== 0 && u.identity_id === who.id,
+        );
+        if (
+          !viewer ||
+          !(
+            viewer.role === 'admin' ||
+            state.vip_access?.some(
+              (a: any) => a.active && a.email === viewer.email?.toLowerCase(),
+            ) ||
+            state.bookings.some((b: any) => !b._trash && b.vip && b.client_id === viewer.id)
+          )
+        )
+          return json({ error: 'Sem permissão.' }, 403);
+      }
+      const owner = state.users.find((u: any) => u.id === 1 && !u._trash),
+        id = owner?.photo?.match(/^\/api\/uploads\/([a-f0-9-]+)$/)?.[1];
+      if (!id || !env.BUCKET) return json({ error: 'Fotografia indisponível.' }, 404);
+      const record = await db
+        .prepare('SELECT owner_identity, content_type FROM uploads WHERE id = ?')
+        .bind(id)
+        .first<{ owner_identity: string; content_type: string }>();
+      if (
+        !record ||
+        record.owner_identity !== owner.identity_id ||
+        !record.content_type.startsWith('image/')
+      )
+        return json({ error: 'Fotografia indisponível.' }, 404);
+      const object = await env.BUCKET.get(id);
+      if (!object) return json({ error: 'Fotografia indisponível.' }, 404);
+      return new Response(object.body, {
+        headers: {
+          'Content-Type': record.content_type,
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+    if (path.startsWith('public/')) {
+      if (!['GET', 'POST'].includes(request.method))
+        return json({ error: 'Método inválido.' }, 405);
+      let data: any = Object.fromEntries(url.searchParams);
+      if (request.method === 'POST') {
+        if (!request.headers.get('content-type')?.startsWith('application/json'))
+          return json({ error: 'Formato inválido.' }, 415);
+        const raw = await request.text();
+        if (raw.length > 30000) return json({ error: 'Pedido demasiado grande.' }, 413);
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          return json({ error: 'Pedido inválido.' }, 400);
+        }
+        if (!data || typeof data !== 'object' || Array.isArray(data))
+          return json({ error: 'Pedido inválido.' }, 400);
+      }
+      if (path === 'public/vip-invitation')
+        return json(await vipInvitationService(db, who, request.method, data));
+      const bytes = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(request.headers.get('cf-connecting-ip') || 'unknown'),
+      );
+      const fingerprint = Array.from(new Uint8Array(bytes))
+        .map((x) => x.toString(16).padStart(2, '0'))
+        .join('');
+      return json(await guestService(db, path, request.method, data, fingerprint, who));
+    }
+    if (!who.id || !who.email)
+      return json(
+        { error: 'Entre com a sua conta.', signIn: '/signin-with-chatgpt?return_to=/' },
+        401,
+      );
+    if (path === 'uploads' && request.method === 'POST') {
+      if (!env.BUCKET) return json({ error: 'Armazenamento de fotografias indisponível.' }, 503);
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      if (!bytes.length || bytes.length > 3000000)
+        return json({ error: 'Escolha uma fotografia até 3 MB.' }, 413);
+      const mime =
+        bytes[0] === 0xff && bytes[1] === 0xd8
+          ? 'image/jpeg'
+          : bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71
+            ? 'image/png'
+            : String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
+                String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP'
+              ? 'image/webp'
+              : String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-'
+                ? 'application/pdf'
+                : null;
+      if (!mime) return json({ error: 'Use JPEG, PNG, WebP ou PDF.' }, 400);
+      const count = await db
+        .prepare('SELECT COUNT(*) AS total FROM uploads WHERE owner_identity = ?')
+        .bind(who.id)
+        .first<{ total: number }>();
+      if ((count?.total || 0) >= 100)
+        return json({ error: 'Limite de fotografias atingido. Contacte a direção.' }, 429);
+      const id = crypto.randomUUID();
+      await env.BUCKET.put(id, bytes, { httpMetadata: { contentType: mime } });
+      try {
+        await db
+          .prepare(
+            'INSERT INTO uploads (id,owner_identity,content_type,created_at) VALUES (?,?,?,?)',
+          )
+          .bind(id, who.id, mime, new Date().toISOString())
+          .run();
+      } catch (e) {
+        await env.BUCKET.delete(id);
+        throw e;
+      }
+      return json({ url: '/api/uploads/' + id });
+    }
+    if (path.startsWith('uploads/') && request.method === 'GET') {
+      const id = path.slice(8);
+      if (!/^[a-f0-9-]{36}$/.test(id)) return json({ error: 'Ficheiro inválido.' }, 404);
+      const record = await db
+        .prepare('SELECT owner_identity,content_type FROM uploads WHERE id = ?')
+        .bind(id)
+        .first<{ owner_identity: string; content_type: string }>();
+      if (!record || !env.BUCKET) return json({ error: 'Fotografia não encontrada.' }, 404);
+      const { state } = await readState(db),
+        u = state.users.find((x: any) => x.identity_id === who.id),
+        owner = state.users.find((x: any) => x.identity_id === record.owner_identity);
+      const isAdmin =
+        u?.role === 'admin' || who.email.toLowerCase() === env.VQ_OWNER_EMAIL?.toLowerCase();
+      const canReview =
+        !u?._trash &&
+        (u?.role === 'coordinator' || u?.coordinator_enabled === true) &&
+        u.active !== 0 &&
+        state.applications.some(
+          (a: any) =>
+            !a._trash &&
+            a.user_id === owner?.id &&
+            [...(a.materialPhotos || []), ...(a.portfolioPhotos || [])].includes(
+              '/api/uploads/' + id,
+            ),
+        );
+      const visibleProfile =
+        !u?._trash &&
+        u?.active !== 0 &&
+        !owner?._trash &&
+        owner?.photo === '/api/uploads/' + id &&
+        state.bookings.some(
+          (b: any) =>
+            !b._trash &&
+            ((b.professional_id === owner.id && b.client_id === u?.id) ||
+              (b.client_id === owner.id &&
+                b.professional_id === u?.id &&
+                state.professionals.some(
+                  (p: any) => !p._trash && p.user_id === u?.id && p.active,
+                ))) &&
+            ['confirmed', 'completed'].includes(b.status),
+        );
+      const bookingReference =
+        !u?._trash &&
+        u?.active !== 0 &&
+        state.bookings.some(
+          (b: any) =>
+            !b._trash &&
+            (b.referenceFiles || []).some((f: any) => f.url === '/api/uploads/' + id) &&
+            (b.client_id === u.id ||
+              (!b.vip && (u.role === 'coordinator' || u.coordinator_enabled === true)) ||
+              (b.professional_id === u.id &&
+                ['confirmed', 'completed'].includes(b.status) &&
+                state.professionals.some((p: any) => !p._trash && p.user_id === u.id && p.active))),
+        );
+      if (
+        record.owner_identity !== who.id &&
+        !isAdmin &&
+        !canReview &&
+        !visibleProfile &&
+        !bookingReference
+      )
+        return json({ error: 'Sem permissão.' }, 403);
+      const object = await env.BUCKET.get(id);
+      if (!object) return json({ error: 'Fotografia não encontrada.' }, 404);
+      return new Response(object.body, {
+        headers: {
+          'Content-Type': record.content_type,
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+          ...(record.content_type === 'application/pdf'
+            ? {
+                'Content-Disposition': 'attachment; filename=portfolio.pdf',
+                'Content-Security-Policy': 'sandbox',
+              }
+            : {}),
+        },
+      });
+    }
+    if (!['GET', 'POST', 'PATCH'].includes(request.method))
+      return json({ error: 'Método inválido.' }, 405);
+    let data = {};
+    if (request.method !== 'GET') {
+      if (!request.headers.get('content-type')?.startsWith('application/json'))
+        return json({ error: 'Formato inválido.' }, 415);
+      const raw = await request.text();
+      if (raw.length > 100000) return json({ error: 'Pedido demasiado grande.' }, 413);
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        return json({ error: 'Pedido inválido.' }, 400);
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data))
+        return json({ error: 'Pedido inválido.' }, 400);
+    }
+    const result = await service(db, who, env.VQ_OWNER_EMAIL, path, request.method, data);
+    if (path === 'state' && result.user?.role === 'admin')
+      result.sms_configured = smsConfigured(env);
+    return json(result);
+  } catch (error: any) {
+    console.error('Viquissil API:', error?.status || 'validation');
+    return json(
+      {
+        error:
+          error?.status >= 500
+            ? 'Não foi possível concluir. Tente novamente.'
+            : error?.message || 'Pedido inválido.',
+      },
+      error?.status || 400,
+    );
+  }
+}
+export const GET = handle;
+export const POST = handle;
+export const PATCH = handle;
