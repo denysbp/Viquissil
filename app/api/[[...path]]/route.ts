@@ -2,7 +2,7 @@ import { vipInvitationService, findVipInvitation } from '../../../lib/vip-invita
 import { env } from 'cloudflare:workers';
 import { guestService } from '../../../lib/guest-booking.mjs';
 import { service } from '../../../lib/service.mjs';
-import { readState } from '../../../lib/store.mjs';
+import { readState, HttpError } from '../../../lib/store.mjs';
 import { smsConfigured } from '../../../lib/sms.mjs';
 import { stripeConfig } from '../../../lib/stripe.mjs';
 import {
@@ -317,12 +317,15 @@ async function handle(request: Request) {
     }
     return json(result);
   } catch (error: any) {
-    console.error('Viquissil API:', error?.status || 'validation');
+    // 503/507 are deliberate configuration/capacity messages (e.g. missing VQ_OWNER_EMAIL),
+    // safe to show; other server errors stay generic.
+    const explained = [503, 507].includes(error?.status) && error instanceof HttpError;
+    console.error('Viquissil API:', error?.status || 'validation', explained ? error.message : '');
     return json(
       {
         ...(error?.code ? { code: error.code } : {}),
         error:
-          error?.status >= 500 && error?.code !== 'stripe_not_configured'
+          error?.status >= 500 && !explained && error?.code !== 'stripe_not_configured'
             ? 'Não foi possível concluir. Tente novamente.'
             : error?.message || 'Pedido inválido.',
       },
