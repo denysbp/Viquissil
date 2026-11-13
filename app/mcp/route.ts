@@ -44,6 +44,7 @@ export async function POST(request: Request) {
   if (
     !id ||
     !email ||
+    request.headers.get('x-vq-email-verified') === '0' ||
     !env.VQ_OWNER_EMAIL ||
     email.toLowerCase() !== env.VQ_OWNER_EMAIL.toLowerCase()
   )

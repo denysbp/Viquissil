@@ -243,7 +243,7 @@ const anonymous = await service(connect(), null, ownerEmail, 'identity', 'GET');
 assert.deepEqual(anonymous, {
   authenticated: false,
   registered: false,
-  signIn: '/signin-with-chatgpt?return_to=/',
+  signIn: '/entrar?return_to=/',
 });
 assert(!('email' in anonymous));
 for (const [path, method, data] of [

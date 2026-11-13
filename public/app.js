@@ -90,7 +90,7 @@ let S = null,
   draft = null;
 const labels = {
   pending: 'Por atribuir',
-  awaiting_payment: 'Aguarda verificação da direção',
+  awaiting_payment: 'Aguarda pagamento do sinal',
   confirmed: 'Confirmada',
   completed: 'Concluída',
   cancelled: 'Cancelada',
@@ -2049,7 +2049,7 @@ document.addEventListener(
           /iPad|iPhone|iPod/.test(navigator.userAgent) ||
           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         modal(
-          `<span class="eyebrow">VIQUISSIL NO SEU DISPOSITIVO</span><h2>O seu cuidado, sempre à mão.</h2><p>Adicione a Viquissil ao ecrã principal para abrir numa janela própria.</p><ol class="install-steps">${ios ? '<li>Abra este endereço no Safari.</li><li>Toque em <strong>Partilhar</strong>.</li><li>Escolha <strong>Adicionar ao ecrã principal</strong> e confirme.</li>' : '<li>Abra este endereço no Chrome, Edge ou outro navegador compatível.</li><li>No menu do navegador, procure <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã principal</strong>.</li><li>Confirme para criar o ícone da Viquissil.</li>'}</ol><p class="tiny">Se estiver dentro do ChatGPT, abra primeiro no navegador. Esta é uma aplicação web; continua a precisar de ligação à internet e do acesso à versão de testes.</p><button class="btn primary" data-action="close">Entendido</button>`,
+          `<span class="eyebrow">VIQUISSIL NO SEU DISPOSITIVO</span><h2>O seu cuidado, sempre à mão.</h2><p>Adicione a Viquissil ao ecrã principal para abrir numa janela própria.</p><ol class="install-steps">${ios ? '<li>Abra este endereço no Safari.</li><li>Toque em <strong>Partilhar</strong>.</li><li>Escolha <strong>Adicionar ao ecrã principal</strong> e confirme.</li>' : '<li>Abra este endereço no Chrome, Edge ou outro navegador compatível.</li><li>No menu do navegador, procure <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã principal</strong>.</li><li>Confirme para criar o ícone da Viquissil.</li>'}</ol><p class="tiny">Esta é uma aplicação web; continua a precisar de ligação à internet e do acesso à versão de testes.</p><button class="btn primary" data-action="close">Entendido</button>`,
         );
       });
     }
@@ -2357,7 +2357,7 @@ login = (...args) => {
   }
   const destination = '/?onboard=' + entryRole;
   $('#app').innerHTML = shell(
-    `<button class="text-btn" data-v="roles">← Voltar</button><span class="eyebrow">${entryRole === 'professional' ? 'QUERO TRABALHAR COM A VIQUISSIL' : 'O SEU MOMENTO DE BELEZA'}</span><h1>O seu espaço, em qualquer dispositivo.</h1><p>${entryRole === 'professional' ? 'Candidate-se, indique as suas especialidades e acompanhe a análise da direção.' : 'Entre para criar o seu perfil, enviar uma marcação e acompanhar os seus pedidos.'}</p><p>A entrada segura usa a sua conta ChatGPT. Cada pessoa tem acesso aos seus próprios dados.</p><div class="buttons">${cloudIdentity?.authenticated ? '<button class="btn primary" data-cloud-register>Completar o meu perfil →</button>' : `<a class="btn primary" href="${signInFor(destination)}" target="_top">Entrar na Viquissil →</a>`}<button class="btn" data-public-prices>Ver serviços e preços</button></div><p class="notice">Crie um pedido e envie o resumo pelo Instagram. Nenhum pagamento é feito no site; a direção confirma o sinal recebido.</p>`,
+    `<button class="text-btn" data-v="roles">← Voltar</button><span class="eyebrow">${entryRole === 'professional' ? 'QUERO TRABALHAR COM A VIQUISSIL' : 'O SEU MOMENTO DE BELEZA'}</span><h1>O seu espaço, em qualquer dispositivo.</h1><p>${entryRole === 'professional' ? 'Candidate-se, indique as suas especialidades e acompanhe a análise da direção.' : 'Entre para criar o seu perfil, enviar uma marcação e acompanhar os seus pedidos.'}</p><p>Entre com o seu e-mail e palavra-passe. Cada pessoa tem acesso apenas aos seus próprios dados.</p><div class="buttons">${cloudIdentity?.authenticated ? '<button class="btn primary" data-cloud-register>Completar o meu perfil →</button>' : `<a class="btn primary" href="${signInFor(destination)}" target="_top">Entrar na Viquissil →</a>`}<button class="btn" data-public-prices>Ver serviços e preços</button></div><p class="notice">Crie um pedido e envie o resumo pelo Instagram. Nenhum pagamento é feito no site; a direção confirma o sinal recebido.</p>`,
     2,
     3,
   );
@@ -2440,12 +2440,12 @@ window.addEventListener(
     }
     if (b.dataset.action === 'logout') {
       e.stopImmediatePropagation();
-      window.location.assign('/signout-with-chatgpt?return_to=/');
+      window.location.assign('/sair?return_to=/');
       return;
     }
     if (b.dataset.demo || b.dataset.direction) {
       e.stopImmediatePropagation();
-      window.location.assign('/signin-with-chatgpt?return_to=/');
+      window.location.assign('/entrar?return_to=/');
       return;
     }
     if (b.dataset.chat) {
@@ -2464,7 +2464,7 @@ window.addEventListener(
     if (b.dataset.v === 'forgot') {
       e.stopImmediatePropagation();
       modal(
-        '<h2>Acesso à sua conta</h2><p>A entrada é feita através da conta ChatGPT. Recupere o acesso nessa conta e volte a entrar na Viquissil.</p><a class="btn primary" href="/signin-with-chatgpt?return_to=/" target="_top">Entrar com a minha conta</a>',
+        '<h2>Acesso à sua conta</h2><p>Pode definir uma nova palavra-passe na página de entrada, em «Esqueci-me da palavra-passe».</p><a class="btn primary" href="/entrar?return_to=/" target="_top">Entrar com a minha conta</a>',
       );
       return;
     }
@@ -2584,11 +2584,11 @@ render = () => {
       '<span>© Viquissil · Serviços de beleza</span><span>Dados sincronizados · sinal verificado pela direção</span>';
 };
 function signInFor(returnTo) {
-  return '/signin-with-chatgpt?return_to=' + encodeURIComponent(returnTo);
+  return '/entrar?return_to=' + encodeURIComponent(returnTo);
 }
 function showPublicPrices() {
   modal(
-    `<span class="eyebrow">VIQUISSIL · SERVIÇOS DE BELEZA</span><h2>Escolha o seu próximo cuidado.</h2><div class="public-price-list"><article><h3>Tranças <span>desde 30 €</span></h3><p>Escolha grossura, comprimento e extras. Deslocação atualmente a 0 €. Material da marca sujeito a confirmação.</p></article><article><h3>Unhas <span>desde 15 €</span></h3><p>Manicure e pedicure, com ou sem alongamento em gel. Material incluído. Nail art a partir de 0,50 € por unha.</p></article><article><h3>Cílios <span>desde 20 €</span></h3><p>Nova aplicação, manutenção de serviços Viquissil e remoção. Material incluído.</p></article><article><h3>Workshops <span>${workshopPrice()}</span></h3><p>Unhas, locs, twist, tranças soltas com postiço, corridas / viradas com postiço, penteado simples e aplicação de tissagem. 10h; até 5 alunas, sem mínimo. Inscrição até 10/11/2026: uma técnica gratuita.</p></article></div><p class="notice">Sem pagamentos no site. Combine o sinal por Instagram; a direção verifica e aprova o pedido. Para enviar um pedido, entre com a sua conta ChatGPT.</p><button class="btn primary" data-action="close">Continuar a explorar →</button>`,
+    `<span class="eyebrow">VIQUISSIL · SERVIÇOS DE BELEZA</span><h2>Escolha o seu próximo cuidado.</h2><div class="public-price-list"><article><h3>Tranças <span>desde 30 €</span></h3><p>Escolha grossura, comprimento e extras. Deslocação atualmente a 0 €. Material da marca sujeito a confirmação.</p></article><article><h3>Unhas <span>desde 15 €</span></h3><p>Manicure e pedicure, com ou sem alongamento em gel. Material incluído. Nail art a partir de 0,50 € por unha.</p></article><article><h3>Cílios <span>desde 20 €</span></h3><p>Nova aplicação, manutenção de serviços Viquissil e remoção. Material incluído.</p></article><article><h3>Workshops <span>${workshopPrice()}</span></h3><p>Unhas, locs, twist, tranças soltas com postiço, corridas / viradas com postiço, penteado simples e aplicação de tissagem. 10h; até 5 alunas, sem mínimo. Inscrição até 10/11/2026: uma técnica gratuita.</p></article></div><p class="notice">O sinal (20% do serviço + material) é pago online, em segurança, com a Stripe. Para enviar um pedido, entre ou crie a sua conta.</p><button class="btn primary" data-action="close">Continuar a explorar →</button>`,
   );
 }
 function publicWorkshops() {
@@ -2635,7 +2635,7 @@ login = (...args) => {
   if (!S && entry === 1 && !$('#public-prices'))
     $('.journey-body')?.insertAdjacentHTML(
       'beforeend',
-      '<button id="public-prices" class="text-btn" data-public-prices>Ver serviços e preços →</button><p class="public-test-note">Sem pagamentos no site. Entre com ChatGPT para criar o seu perfil e enviar um pedido.</p>',
+      '<button id="public-prices" class="text-btn" data-public-prices>Ver serviços e preços →</button><p class="public-test-note">Pagamento do sinal seguro com Stripe. Entre ou crie a sua conta para enviar um pedido.</p>',
     );
 };
 async function startCloud() {
@@ -2654,7 +2654,8 @@ async function startCloud() {
       new URLSearchParams(location.search).has('materiais') ||
       new URLSearchParams(location.search).has('reservar') ||
       new URLSearchParams(location.search).has('profissional') ||
-      new URLSearchParams(location.search).has('finalizar_reserva')
+      new URLSearchParams(location.search).has('finalizar_reserva') ||
+      new URLSearchParams(location.search).has('pagamento')
     ) {
       S = null;
       login();
@@ -2701,7 +2702,7 @@ async function startCloud() {
       history.replaceState(null, '', location.pathname + location.hash);
   } catch (error) {
     $('#app').innerHTML = shell(
-      `<h1>Vamos ligar o seu espaço.</h1><p>${esc(error.message)}</p><a class="btn primary" href="/signin-with-chatgpt?return_to=/" target="_top">Entrar com a minha conta →</a><button class="btn" data-cloud-retry>Tentar novamente</button>`,
+      `<h1>Vamos ligar o seu espaço.</h1><p>${esc(error.message)}</p><a class="btn primary" href="/entrar?return_to=/" target="_top">Entrar com a minha conta →</a><button class="btn" data-cloud-retry>Tentar novamente</button>`,
     );
   }
 }
@@ -2739,7 +2740,7 @@ detail = (id) => {
     b.payment_status !== 'confirmed';
   $('#modal').insertAdjacentHTML(
     'beforeend',
-    `<section class="manual-payment"><h3>Pedido #${requestRef(b)} · Cliente #${clientRef(b)}</h3><p>Recebido em ${esc(new Date(b.created).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}. Sem expiração automática.</p>${b.decision_note ? `<p class="notice">Direção: ${esc(b.decision_note)}</p>` : ''}${pending ? '<p class="notice">Aguarda verificação da direção. Combine o sinal pelo Instagram e envie o resumo e o comprovativo. A marcação só fica confirmada após aprovação da direção e aceitação de uma profissional.</p>' : ''}<div class="buttons" style="flex-wrap:wrap"><button class="btn" data-request-print="${b.id}">Imprimir / guardar resumo em PDF</button><button class="btn" data-request-copy="${b.id}">Copiar pedido para Instagram</button>${S.payment_contact ? `<a class="btn" href="https://www.instagram.com/${encodeURIComponent(S.payment_contact)}/" target="_blank" rel="noopener noreferrer">Mensagem no Instagram @${esc(S.payment_contact)}</a>` : '<p class="tiny">Envie o resumo por mensagem ao perfil oficial da Viquissil no Instagram. A direção pode configurar a ligação em Definições.</p>'}</div>${b.preferred_professional_id ? `<p class="notice">Preferência: ${esc(b.preferred_professional_name || 'a profissional anterior')}. Aguarda a sua disponibilidade.${S.user.role === 'client' && ['awaiting_payment', 'pending'].includes(b.status) ? ` <button class="text-btn" data-other-professional="${b.id}">Procurar outra profissional</button>` : ''}</p>` : ''}${['admin', 'coordinator'].includes(S.user.role) && pending ? `<form id="manual-payment-decision"><p id="payment-decision-error" class="form-error" role="alert"></p><input type="hidden" name="id" value="${b.id}"><label class="field">Nota para a cliente / motivo da recusa<textarea name="note" maxlength="2000" placeholder="Se não recebeu o sinal, indique-o aqui."></textarea></label><label class="choice-small"><input type="checkbox" name="verified"> Verifiquei na minha conta a receção de ${euro(dueNow(b))}. Um comprovativo, por si só, não confirma o recebimento.</label><div class="buttons"><button type="submit" class="btn primary confirmation-main" name="decision" value="confirm_payment">✓ CONFIRMAR SINAL RECEBIDO E APROVAR PEDIDO</button><button class="btn" name="decision" value="reject_payment">Recusar pedido</button></div></form>` : ''}</section>`,
+    `<section class="manual-payment"><h3>Pedido #${requestRef(b)} · Cliente #${clientRef(b)}</h3><p>Recebido em ${esc(new Date(b.created).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}. Sem expiração automática.</p>${b.decision_note ? `<p class="notice">Direção: ${esc(b.decision_note)}</p>` : ''}${pending && !S.payments_online ? '<p class="notice">Aguarda verificação da direção. Combine o sinal pelo Instagram e envie o resumo e o comprovativo. A marcação só fica confirmada após aprovação da direção e aceitação de uma profissional.</p>' : ''}<div class="buttons" style="flex-wrap:wrap"><button class="btn" data-request-print="${b.id}">Imprimir / guardar resumo em PDF</button>${S.payments_online ? '' : `<button class="btn" data-request-copy="${b.id}">Copiar pedido para Instagram</button>${S.payment_contact ? `<a class="btn" href="https://www.instagram.com/${encodeURIComponent(S.payment_contact)}/" target="_blank" rel="noopener noreferrer">Mensagem no Instagram @${esc(S.payment_contact)}</a>` : '<p class="tiny">Envie o resumo por mensagem ao perfil oficial da Viquissil no Instagram. A direção pode configurar a ligação em Definições.</p>'}`}</div>${b.preferred_professional_id ? `<p class="notice">Preferência: ${esc(b.preferred_professional_name || 'a profissional anterior')}. Aguarda a sua disponibilidade.${S.user.role === 'client' && ['awaiting_payment', 'pending'].includes(b.status) ? ` <button class="text-btn" data-other-professional="${b.id}">Procurar outra profissional</button>` : ''}</p>` : ''}${['admin', 'coordinator'].includes(S.user.role) && pending ? `<form id="manual-payment-decision"><p id="payment-decision-error" class="form-error" role="alert"></p><input type="hidden" name="id" value="${b.id}"><label class="field">Nota para a cliente / motivo da recusa<textarea name="note" maxlength="2000" placeholder="Se não recebeu o sinal, indique-o aqui."></textarea></label>${S.payments_online ? '<p class="tiny">Os pagamentos online são confirmados automaticamente pela Stripe. Use esta confirmação apenas para valores recebidos fora da Stripe (ex.: transferência).</p>' : ''}<label class="choice-small"><input type="checkbox" name="verified"> Verifiquei na minha conta a receção de ${euro(dueNow(b))}. Um comprovativo, por si só, não confirma o recebimento.</label><div class="buttons"><button type="submit" class="btn primary confirmation-main" name="decision" value="confirm_payment">✓ CONFIRMAR SINAL RECEBIDO E APROVAR PEDIDO</button><button class="btn" name="decision" value="reject_payment">Recusar pedido</button></div></form>` : ''}</section>`,
   );
 };
 function printRequest(b) {
@@ -10578,6 +10579,268 @@ applicationDetails43 = (key) => {
   hideApprovalControls75($('#modal'));
 };
 startCloud();
+
+// ── Online payments · Stripe Checkout ────────────────────────────────────────
+// Amounts and statuses come from the server; the browser only asks for a Checkout URL.
+// Payment confirmation happens exclusively through signature-verified Stripe webhooks.
+const payLabels96 = {
+  pending: 'Pagamento pendente',
+  processing: 'Em processamento',
+  confirmed: 'Pago',
+  failed: 'Pagamento falhado',
+  expired: 'Sessão expirada',
+};
+function payState96(b) {
+  if (!b) return null;
+  if (b.payment_status === 'confirmed') return 'confirmed';
+  if (b.payment_status === 'processing') return 'processing';
+  if (
+    !(
+      ['awaiting_payment', 'pending'].includes(b.status) ||
+      (b.manual_custom && b.status === 'confirmed')
+    )
+  )
+    return null;
+  if (['failed', 'expired'].includes(b.stripe_status)) return b.stripe_status;
+  return 'pending';
+}
+const canSeePayments96 = () => S && ['admin', 'coordinator', 'client'].includes(S.user.role);
+function payChip96(b) {
+  const st = payState96(b);
+  if (!st || !canSeePayments96()) return '';
+  return `<span class="pay-chip pay-${st}">${payLabels96[st]}${st === 'confirmed' && b.payment_method === 'stripe' ? ' · Stripe' : ''}</span>`;
+}
+function decoratePayments96(root) {
+  if (!S?.bookings || !root || !canSeePayments96()) return;
+  root.querySelectorAll('[data-booking]').forEach((el) => {
+    const b = S.bookings.find((x) => x.id === Number(el.dataset.booking));
+    const host = el.closest('tr, article, li, .booking-card');
+    if (!b || !host || host.querySelector('.pay-chip')) return;
+    const html = payChip96(b);
+    if (!html) return;
+    const badgeEl = host.querySelector('.badge');
+    if (badgeEl) badgeEl.insertAdjacentHTML('afterend', html);
+    else el.insertAdjacentHTML('beforebegin', html);
+  });
+}
+function payRows96(b) {
+  const material = b.material_total || 0,
+    service = b.service_total ?? b.total - material,
+    now = dueNow(b),
+    deposit = now - material;
+  let lines = [];
+  try {
+    lines = JSON.parse(b.options || '[]');
+  } catch {}
+  return `${lines.length ? `<ul class="vq-summary-lines">${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul>` : ''}<dl class="vq-price"><div><dt>Serviço</dt><dd>${euro(service)}</dd></div>${material ? `<div><dt>Material</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-total"><dt>Total</dt><dd>${euro(b.total)}</dd></div><div class="vq-price-sub"><dt>${b.vip ? 'Pagamento integral do serviço' : 'Sinal · 20% do serviço'}</dt><dd>${euro(deposit)}</dd></div>${material ? `<div class="vq-price-sub"><dt>Material (pago na totalidade)</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-now"><dt>${payState96(b) === 'confirmed' ? 'Pago' : 'A pagar agora'}</dt><dd>${euro(now)}</dd></div><div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>${euro(remainingDue(b))}</dd></div></dl>`;
+}
+function paymentBox96(b) {
+  const st = payState96(b);
+  if (!st || !canSeePayments96()) return '';
+  const owner = S.user.role === 'client' && b.client_id === S.user.id;
+  const admin = S.user.role === 'admin';
+  const canPay = owner && S.payments_online && ['pending', 'failed', 'expired'].includes(st);
+  return `<section class="vq-paybox vq-paybox-${st}"><header><h3>Pagamento</h3>${payChip96(b)}${S.payments_mode === 'test' ? '<span class="vq-test-badge">Modo de testes</span>' : ''}</header>${payRows96(b)}${
+    canPay
+      ? `<button type="button" class="btn primary vq-pay-btn" data-pay-booking96="${b.id}">🔒 Pagar agora · ${euro(dueNow(b))}</button><p class="vq-stripe-note"><span class="vq-stripe-logo" aria-hidden="true">stripe</span> Pagamento seguro na página da Stripe. Os dados do cartão nunca passam pela Viquissil.</p>`
+      : st === 'processing'
+        ? '<p class="tiny">A Stripe está a confirmar o pagamento. O estado atualiza automaticamente.</p>'
+        : st === 'confirmed'
+          ? `<p class="tiny">${b.payment_method === 'stripe' ? 'Pago online e confirmado pela Stripe' : 'Pagamento verificado pela direção'}${b.payment_confirmed_at ? ' · ' + esc(new Date(b.payment_confirmed_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' })) : ''}.</p>`
+          : ''
+  }${admin && b.stripe_attention ? `<p class="notice notice-danger">${esc(b.stripe_attention)}</p>` : ''}${admin && b.stripe_session_id ? `<p class="tiny">Stripe: ${esc(b.stripe_payment_intent || b.stripe_session_id)}</p>` : ''}</section>`;
+}
+const renderBefore96 = render;
+render = () => {
+  renderBefore96();
+  if (!S) return;
+  decoratePayments96($('#app'));
+  if (S.user.role === 'client' && S.payments_online) {
+    const due = (S.bookings || []).filter(
+      (b) => b.client_id === S.user.id && ['pending', 'failed', 'expired'].includes(payState96(b)),
+    );
+    if (due.length && !$('.vq-due-banner'))
+      $('.content')?.insertAdjacentHTML(
+        'afterbegin',
+        `<section class="vq-due-banner" role="status"><div><strong>${due.length === 1 ? 'Tem 1 marcação a aguardar pagamento' : `Tem ${due.length} marcações a aguardar pagamento`}</strong><span>A marcação só fica confirmada depois do pagamento do sinal.</span></div><button class="btn primary" data-booking="${due[0].id}">Ver e pagar</button></section>`,
+      );
+  }
+};
+const detailBefore96 = detail;
+detail = (id) => {
+  detailBefore96(id);
+  const b = S?.bookings?.find((x) => x.id === Number(id));
+  const box = b && paymentBox96(b);
+  if (!box) return;
+  const host = $('#modal .manual-payment') || $('#modal');
+  host.insertAdjacentHTML(
+    host.classList?.contains('manual-payment') ? 'afterbegin' : 'beforeend',
+    box,
+  );
+};
+window.addEventListener(
+  'click',
+  (e) => {
+    const el = e.target.closest('[data-pay-booking96]');
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (el.disabled) return;
+    const label = el.textContent;
+    el.disabled = true;
+    el.innerHTML = '<span class="vq-spinner" aria-hidden="true"></span> A abrir a página segura…';
+    api('payments/checkout', 'POST', { booking_id: Number(el.dataset.payBooking96) })
+      .then((out) => {
+        if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
+          throw Error('Ligação de pagamento inválida.');
+        location.assign(out.url);
+      })
+      .catch((err) => {
+        el.disabled = false;
+        el.textContent = label;
+        toast(err.message);
+      });
+  },
+  true,
+);
+
+// Direction: payments overview (data from D1, updated by Stripe webhooks).
+let payData96 = null,
+  payLoading96 = false,
+  payFilter96 = 'all',
+  payError96 = '';
+const payNav96 = navItems;
+navItems = () => {
+  const n = payNav96();
+  if (S.user.role === 'admin' && !n.some((x) => x[0] === 'payments'))
+    n.splice(n.findIndex((x) => x[0] === 'bookings') + 1, 0, ['payments', 'wallet', 'Pagamentos']);
+  return n;
+};
+function loadPayments96() {
+  if (payLoading96) return;
+  payLoading96 = true;
+  payError96 = '';
+  api('payments')
+    .then((out) => (payData96 = out))
+    .catch((err) => (payError96 = err.message))
+    .finally(() => {
+      payLoading96 = false;
+      if (page === 'payments') render();
+    });
+}
+function paymentsPage96() {
+  if (!payData96 && !payError96) {
+    loadPayments96();
+    return (
+      head(
+        'Pagamentos',
+        'Sinais pagos online e estados atualizados automaticamente pela Stripe.',
+        '',
+        'FINANCEIRO',
+      ) +
+      '<section class="panel vq-loading"><span class="vq-spinner" aria-hidden="true"></span> A carregar pagamentos…</section>'
+    );
+  }
+  const data = payData96 || {
+    payments: [],
+    totals: { confirmed: 0, pending: 0, count: {}, attention: 0 },
+  };
+  const rows = data.payments.filter((p) =>
+    payFilter96 === 'all'
+      ? true
+      : payFilter96 === 'attention'
+        ? p.requires_attention
+        : p.status === payFilter96,
+  );
+  const filters = [
+    ['all', 'Todos', data.payments.length],
+    ['confirmed', 'Pagos', data.totals.count.confirmed || 0],
+    ['pending', 'Pendentes', data.totals.count.pending || 0],
+    ['processing', 'Em processamento', data.totals.count.processing || 0],
+    ['failed', 'Falhados', data.totals.count.failed || 0],
+    ['expired', 'Expirados', data.totals.count.expired || 0],
+    ['attention', 'Requer atenção', data.totals.attention || 0],
+  ];
+  return (
+    head(
+      'Pagamentos',
+      'Sinais pagos online e estados atualizados automaticamente pela Stripe.',
+      `<button class="btn" data-pay-refresh96>${icon('down')} Atualizar</button>`,
+      'FINANCEIRO',
+    ) +
+    (payError96 ? `<div class="notice notice-danger" role="alert">${esc(payError96)}</div>` : '') +
+    (!data.stripe
+      ? '<div class="notice">A Stripe ainda não está configurada. Defina os segredos STRIPE_SECRET_KEY e STRIPE_WEBHOOK_SECRET no Cloudflare para ativar os pagamentos online. Os pedidos continuam a poder ser confirmados manualmente.</div>'
+      : data.mode === 'test'
+        ? '<div class="notice"><span class="vq-test-badge">Modo de testes</span> Pagamentos de teste — nenhum valor real é cobrado.</div>'
+        : '') +
+    stats([
+      [
+        'Sinais pagos',
+        euro(data.totals.confirmed),
+        'check',
+        `${data.totals.count.confirmed || 0} pagamentos confirmados`,
+      ],
+      [
+        'Pendentes',
+        euro(data.totals.pending),
+        'clock',
+        `${(data.totals.count.pending || 0) + (data.totals.count.processing || 0)} a aguardar`,
+      ],
+      [
+        'Falhados / expirados',
+        String((data.totals.count.failed || 0) + (data.totals.count.expired || 0)),
+        'filter',
+        'A cliente pode tentar novamente',
+      ],
+      [
+        'Requer atenção',
+        String(data.totals.attention || 0),
+        'bell',
+        'Duplicados ou valores divergentes',
+      ],
+    ]) +
+    `<section class="panel"><div class="vq-filter" role="tablist">${filters
+      .map(
+        ([k, t, n]) =>
+          `<button type="button" role="tab" aria-selected="${payFilter96 === k}" data-pay-filter96="${k}">${t} <span>${n}</span></button>`,
+      )
+      .join(
+        '',
+      )}</div><div class="table-scroll"><table class="vq-pay-table"><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>MARCAÇÃO</th><th>TOTAL</th><th>PAGO / A PAGAR</th><th>ESTADO</th><th></th></tr></thead><tbody>${
+      rows
+        .map(
+          (p) =>
+            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Total">${euro(p.booking?.total)}<small>Restante ${euro(p.remaining_due)}</small></td><td data-label="Pago / a pagar"><strong>${euro(p.amount)}</strong><small>Sinal ${euro(p.deposit_amount)}${p.material_total ? ' + material ' + euro(p.material_total) : ''}</small></td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
+        )
+        .join('') || '<tr><td colspan="7" class="empty">Sem pagamentos neste estado.</td></tr>'
+    }</tbody></table></div></section>`
+  );
+}
+const payContent96 = content;
+content = () =>
+  page === 'payments' && S.user.role === 'admin' ? paymentsPage96() : payContent96();
+window.addEventListener(
+  'click',
+  (e) => {
+    const f = e.target.closest('[data-pay-filter96]');
+    if (f) {
+      e.stopImmediatePropagation();
+      payFilter96 = f.dataset.payFilter96;
+      render();
+      return;
+    }
+    if (e.target.closest('[data-pay-refresh96]')) {
+      e.stopImmediatePropagation();
+      payData96 = null;
+      run(async () => {
+        await refresh();
+      });
+    }
+    if (e.target.closest('[data-page="payments"]')) payData96 = null;
+  },
+  true,
+);
 
 // Monthly management reports, restricted to the direction panel.
 let excelMonth78 = '';

@@ -15,14 +15,19 @@ const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === 'seatbelt';
 const managedLinux = readExecutionProfile() === 'managed-linux';
 
 const localBindingConfig = {
+  ...(process.env.CF_WORKER_NAME ? { name: process.env.CF_WORKER_NAME } : {}),
   main: './worker/index.ts',
   compatibility_flags: ['nodejs_compat'],
+  // Do not wipe variables configured in the Cloudflare dashboard on deploy.
+  keep_vars: true,
   d1_databases: d1
     ? [
         {
           binding: d1,
-          database_name: 'site-creator-d1',
-          database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+          // Production deploys set these to the real D1 database (see DEPLOY-CLOUDFLARE.md).
+          database_name: process.env.CF_D1_DATABASE_NAME || 'site-creator-d1',
+          database_id: process.env.CF_D1_DATABASE_ID || SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+          migrations_dir: 'drizzle',
         },
       ]
     : [],
@@ -30,7 +35,7 @@ const localBindingConfig = {
     ? [
         {
           binding: r2,
-          bucket_name: 'site-creator-r2',
+          bucket_name: process.env.CF_R2_BUCKET_NAME || 'site-creator-r2',
         },
       ]
     : [],
@@ -49,7 +54,8 @@ export default defineConfig(async ({ command }) => {
     },
     plugins: [
       vinext(),
-      sites({ mockAuth: !managedLinux }),
+      // The ChatGPT Sites sign-in emulator is only used when AUTH_MODE=sites.
+      sites({ mockAuth: !managedLinux && process.env.AUTH_MODE === 'sites' }),
       connectorPreview(),
       cloudflare({
         viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },

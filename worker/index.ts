@@ -1,13 +1,84 @@
 import handler from 'vinext/server/fetch-handler';
 import { runWithConnectorBinding } from '../lib/connector-context';
 import type { ConnectorBinding } from '../lib/connector-contract.mjs';
+import {
+  authMode,
+  emailConfigured,
+  handleAuthApi,
+  readSessionToken,
+  safeReturnTo,
+  sessionCookie,
+  sha256,
+  withTrustedIdentity,
+} from '../lib/auth.mjs';
+import { authPage } from '../lib/auth-page.mjs';
+
+const htmlHeaders = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'same-origin',
+};
+
+// Authentication front door. AUTH_MODE=local (default): own accounts stored in D1.
+// AUTH_MODE=sites: identity headers injected by the ChatGPT Sites host (original setup).
+async function authenticate(request: Request, env: Cloudflare.Env): Promise<Request | Response> {
+  const url = new URL(request.url);
+  const mode = authMode(env);
+  const path = url.pathname;
+  if (mode === 'sites') {
+    if (path === '/entrar')
+      return Response.redirect(
+        `${url.origin}/signin-with-chatgpt?return_to=${encodeURIComponent(safeReturnTo(url.searchParams.get('return_to')))}`,
+        302,
+      );
+    if (path === '/sair')
+      return Response.redirect(`${url.origin}/signout-with-chatgpt?return_to=/`, 302);
+    return withTrustedIdentity(null, request, 'sites');
+  }
+  const db = env.DB;
+  if (path.startsWith('/api/auth/')) {
+    if (!db) return Response.json({ error: 'Base de dados indisponível.' }, { status: 503 });
+    return handleAuthApi(db, env, request, path.slice(5));
+  }
+  if (path === '/signin-with-chatgpt')
+    return Response.redirect(
+      `${url.origin}/entrar?return_to=${encodeURIComponent(safeReturnTo(url.searchParams.get('return_to')))}`,
+      302,
+    );
+  if (path === '/entrar' && request.method === 'GET')
+    return new Response(authPage(url, { emailDelivery: emailConfigured(env) }), {
+      headers: htmlHeaders,
+    });
+  if ((path === '/sair' || path === '/signout-with-chatgpt') && request.method === 'GET') {
+    const token = readSessionToken(request);
+    if (token && db)
+      await db
+        .prepare('DELETE FROM auth_sessions WHERE id = ?')
+        .bind(await sha256(token))
+        .run();
+    return new Response(null, {
+      status: 303,
+      headers: {
+        Location: '/',
+        'Set-Cookie': sessionCookie('', url.protocol === 'https:', 0),
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+  return withTrustedIdentity(db || null, request, 'local');
+}
 
 const worker = {
-  fetch(
+  async fetch(
     request: Request,
     env: Cloudflare.Env,
     ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>,
   ) {
+    const authenticated = await authenticate(request, env);
+    if (authenticated instanceof Response) return authenticated;
+    request = authenticated;
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.

@@ -120,40 +120,42 @@ const context = {
 context.fetch = async (url, options) => ({
   ok: true,
   json: async () =>
-    url.includes('catalogue')
-      ? catalogue
-      : url.endsWith('quote')
-        ? { total: 3000, upfront_total: 600, remaining_due: 2400, minutes: 180 }
-        : url.endsWith('slots')
-          ? (slotCalls++, { slots: [{ time: offeredTime, professional_id: 20 }] })
-          : url.endsWith('workshops')
-            ? {
-                kind: 'workshop',
-                course: 'Locs',
-                reference: 'WS-1',
-                name: 'Aluna',
-                dates: ['2026-11-14'],
-                municipality: 'Lisboa',
-                total: 20000,
-                upfront_total: 20000,
-                lines: ['Locs'],
-                cancellation: '24 horas',
-              }
-            : (bookCalls++,
-              {
-                id: 1,
-                kind: 'booking',
-                reference: 'VQ-1',
-                category: 'Tranças',
-                name: 'Cliente Teste',
-                date: '2026-11-14',
-                time: '10:00',
-                municipality: 'Lisboa',
-                total: 3000,
-                upfront_total: 600,
-                lines: ['Extras internos'],
-                cancellation: '24 horas',
-              }),
+    url.includes('payments/config')
+      ? { enabled: false, mode: null }
+      : url.includes('catalogue')
+        ? catalogue
+        : url.endsWith('quote')
+          ? { total: 3000, upfront_total: 600, remaining_due: 2400, minutes: 180 }
+          : url.endsWith('slots')
+            ? (slotCalls++, { slots: [{ time: offeredTime, professional_id: 20 }] })
+            : url.endsWith('workshops')
+              ? {
+                  kind: 'workshop',
+                  course: 'Locs',
+                  reference: 'WS-1',
+                  name: 'Aluna',
+                  dates: ['2026-11-14'],
+                  municipality: 'Lisboa',
+                  total: 20000,
+                  upfront_total: 20000,
+                  lines: ['Locs'],
+                  cancellation: '24 horas',
+                }
+              : (bookCalls++,
+                {
+                  id: 1,
+                  kind: 'booking',
+                  reference: 'VQ-1',
+                  category: 'Tranças',
+                  name: 'Cliente Teste',
+                  date: '2026-11-14',
+                  time: '10:00',
+                  municipality: 'Lisboa',
+                  total: 3000,
+                  upfront_total: 600,
+                  lines: ['Extras internos'],
+                  cancellation: '24 horas',
+                }),
 });
 vm.createContext(context);
 for (const f of ['materials', 'phone', 'pricing', 'workshop-rules', 'guest-booking'])
@@ -218,11 +220,15 @@ await win.VQGuest.open({ workshopAuthenticated: true, clientAuthenticated: true 
 assert.match(html, /<h1>Marcações rápidas<\/h1>/);
 assert.doesNotMatch(html, /guest-logo69|e autónomas/);
 click({ guest: 'client' });
-assert.match(html, /<h1>Serviço<\/h1>/);
+assert.match(html, /<h1>Escolhe o serviço<\/h1>/);
+assert.match(html, /Etapa 1 de 7/);
 assert.doesNotMatch(html, /Passo 1|Materiais dos workshops|Personaliza o serviço/);
 click({ guestCategory: '1' });
 await tick();
-assert.doesNotMatch(html, /Serviço:|Alterar|Personaliza o serviço|Materiais dos workshops/);
+assert.doesNotMatch(html, /Serviço:|Alterar|Materiais dos workshops/);
+assert.match(html, /<h1>Personaliza o serviço<\/h1>/);
+assert.match(html, /Etapa 2 de 7/);
+assert.match(html, /id="guest-summary"/);
 assert.match(html, /name="hairTechnique"/);
 click({ guest: 'back' });
 assert.match(html, /data-guest-category="1"/);
@@ -264,7 +270,8 @@ await submit([
   ['municipality', 'Moita'],
   ['address', 'Rua 1'],
 ]);
-assert.match(html, /<h1>Os Seus Dados/);
+assert.match(html, /<h1>Os seus dados/);
+assert.match(html, /Etapa 4 de 7/);
 assert.doesNotMatch(html, /Quase pronto|Passo 3|Materiais dos workshops/);
 assert.match(html, /Portugal \(\+351\)/);
 assert.match(html, /name="phone_national"/);
@@ -301,8 +308,15 @@ await submit([
   ['age', '25'],
   ['phone_country', '351'],
   ['phone_national', '911 111 111'],
-  ['accept', 'on'],
 ]);
+assert.equal(bookCalls, 0);
+assert.match(html, /<h1>Rever o pedido/);
+assert.match(html, /Etapa 5 de 7/);
+assert.match(html, /Os pagamentos online ainda não estão ativos/);
+await submit([]);
+assert.equal(bookCalls, 0);
+assert.match(nodes['#guest-error'].textContent, /política de cancelamento/);
+await submit([['accept', 'on']]);
 assert.equal(bookCalls, 1);
 assert.doesNotMatch(
   html,
@@ -355,7 +369,7 @@ console.log(
 );
 context.location.search = '?reservar=1&marcar_trancas=1';
 await win.VQGuest.open({ clientAuthenticated: true });
-assert.match(html, /<h1>Serviço<\/h1>/);
+assert.match(html, /<h1>Escolhe o serviço<\/h1>/);
 assert.doesNotMatch(html, /Sou cliente/);
 
 await win.VQGuest.open({ clientAuthenticated: false });
@@ -378,10 +392,10 @@ await submit([
   ['age', '25'],
   ['phone_country', '351'],
   ['phone_national', '911111111'],
-  ['accept', 'on'],
 ]);
-assert.match(html, /class="guest-auth84"/);
-assert.match(html, />Registrar-me<\/button>/);
+await submit([['accept', 'on']]);
+assert.match(html, /class="guest-auth84/);
+assert.match(html, />Entrar ou criar conta<\/button>/);
 assert.doesNotMatch(html, /Registar-me ou entrar/);
 assert.match(html, /O serviço e os teus dados estão guardados/);
 console.log(
