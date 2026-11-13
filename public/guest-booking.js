@@ -28,6 +28,371 @@
     busy = false,
     quoteSerial = 0,
     slotSerial = 0;
+  // Online payments (Stripe Checkout). The browser never sees secret keys or decides amounts.
+  let payCfg = { enabled: false, mode: null },
+    pollTimer = null;
+  async function fetchJSON(path, method = 'GET', data) {
+    const r = await fetch('/api/' + path, {
+      method,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
+      body: method === 'GET' ? undefined : JSON.stringify(data || {}),
+    });
+    let out = {};
+    try {
+      out = await r.json();
+    } catch {}
+    if (!r.ok) {
+      const e = Error(out.error || 'Não foi possível concluir. Tente novamente.');
+      e.code = out.code;
+      e.status = r.status;
+      throw e;
+    }
+    return out;
+  }
+  const STEPS = [
+    'Serviço',
+    'Personalizar',
+    'Data e hora',
+    'Os seus dados',
+    'Revisão',
+    'Pagamento',
+    'Confirmação',
+  ];
+  function visualStep() {
+    if (step === 1) return d.category_id ? 2 : 1;
+    return { 2: 3, 3: 4, 4: 5, 5: 6, 6: 7 }[step] || 1;
+  }
+  function progress7(current = visualStep()) {
+    return (
+      '<nav class="vq-steps" aria-label="Etapas da marcação"><p class="vq-steps-label">Etapa ' +
+      current +
+      ' de 7 · <strong>' +
+      esc(STEPS[current - 1]) +
+      '</strong></p><div class="vq-steps-bar" role="progressbar" aria-valuemin="1" aria-valuemax="7" aria-valuenow="' +
+      current +
+      '"><i style="width:' +
+      Math.round((current / 7) * 100) +
+      '%"></i></div><ol>' +
+      STEPS.map(
+        (t, i) =>
+          '<li class="' +
+          (i + 1 < current ? 'done' : i + 1 === current ? 'current' : '') +
+          '"' +
+          (i + 1 === current ? ' aria-current="step"' : '') +
+          '><span>' +
+          (i + 1 < current ? '✓' : i + 1) +
+          '</span><em>' +
+          esc(t) +
+          '</em></li>',
+      ).join('') +
+      '</ol></nav>'
+    );
+  }
+  const categoryName = () =>
+    catalogue?.catalog?.find((c) => c.id === Number(d.category_id))?.name || '';
+  const prettyDate = (v) => (v ? v.split('-').reverse().join('/') : '');
+  const duration = (m) =>
+    m ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : '';
+  function priceRows(q) {
+    if (!q || q.total === null || q.total === undefined) return '';
+    const material = q.material_total || 0,
+      service = q.service_total ?? q.total - material,
+      deposit = q.service_deposit ?? Math.round(service * 0.2),
+      upfront = q.upfront_total ?? deposit + material,
+      rest = q.remaining_due ?? q.total - upfront;
+    return (
+      '<dl class="vq-price">' +
+      '<div><dt>Serviço</dt><dd>' +
+      money(service) +
+      '</dd></div>' +
+      (material ? '<div><dt>Material</dt><dd>' + money(material) + '</dd></div>' : '') +
+      '<div class="vq-price-total"><dt>Total</dt><dd>' +
+      money(q.total) +
+      '</dd></div>' +
+      '<div class="vq-price-sub"><dt>Sinal · 20% do serviço</dt><dd>' +
+      money(deposit) +
+      '</dd></div>' +
+      (material
+        ? '<div class="vq-price-sub"><dt>Material (pago na totalidade)</dt><dd>' +
+          money(material) +
+          '</dd></div>'
+        : '') +
+      '<div class="vq-price-now"><dt>A pagar agora</dt><dd>' +
+      money(upfront) +
+      '</dd></div>' +
+      '<div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>' +
+      money(rest) +
+      '</dd></div>' +
+      '</dl>'
+    );
+  }
+  function summaryPanel() {
+    if (kind !== 'client') return '';
+    const name = categoryName();
+    const lines = quote?.lines || [];
+    return (
+      '<aside class="vq-summary" id="guest-summary" aria-live="polite"><p class="vq-summary-eyebrow">O seu pedido</p>' +
+      (name
+        ? '<h2>' +
+          esc(name) +
+          '</h2>' +
+          (lines.length
+            ? '<ul class="vq-summary-lines">' +
+              lines.map((l) => '<li>' + esc(l) + '</li>').join('') +
+              '</ul>'
+            : '') +
+          (quote?.minutes
+            ? '<p class="vq-summary-meta">Duração prevista · ' + duration(quote.minutes) + '</p>'
+            : '') +
+          (d.date
+            ? '<p class="vq-summary-meta">' +
+              esc(prettyDate(d.date)) +
+              (d.time ? ' · ' + esc(d.time) : '') +
+              (d.municipality ? '<br>' + esc(d.municipality) : '') +
+              '</p>'
+            : '') +
+          (quote
+            ? priceRows(quote)
+            : '<p class="vq-summary-loading"><span class="vq-spinner" aria-hidden="true"></span>A calcular o preço…</p>')
+        : '<p class="vq-summary-empty">Escolhe um serviço para veres o preço, o sinal e o valor a pagar.</p>') +
+      '<p class="vq-summary-secure">🔒 Pagamento do sinal seguro com Stripe</p></aside>'
+    );
+  }
+  function updateSummary() {
+    const el = $('#guest-summary');
+    if (el) el.outerHTML = summaryPanel();
+  }
+  function reviewBody() {
+    const name = categoryName();
+    return (
+      '<h1>Rever o pedido</h1><p class="guest-lead">Confirma os detalhes antes do pagamento.</p>' +
+      '<section class="vq-review"><header><h2>' +
+      esc(name) +
+      '</h2><button type="button" class="text-btn" data-guest-edit="1">Alterar</button></header>' +
+      '<ul class="vq-summary-lines">' +
+      (quote?.lines || []).map((l) => '<li>' + esc(l) + '</li>').join('') +
+      '</ul></section>' +
+      '<section class="vq-review"><header><h2>Data e local</h2><button type="button" class="text-btn" data-guest-edit="2">Alterar</button></header><p><strong>' +
+      esc(prettyDate(d.date)) +
+      ' · ' +
+      esc(d.time) +
+      '</strong>' +
+      (quote?.minutes ? ' · ' + duration(quote.minutes) : '') +
+      '<br>' +
+      esc(d.municipality) +
+      '<br>' +
+      esc(d.address || '') +
+      '</p></section>' +
+      '<section class="vq-review"><header><h2>Os seus dados</h2><button type="button" class="text-btn" data-guest-edit="3">Alterar</button></header><p>' +
+      esc(d.name) +
+      ' · ' +
+      esc(d.age) +
+      ' anos<br>' +
+      esc(d.phone) +
+      (d.notes ? '<br><em>' + esc(d.notes) + '</em>' : '') +
+      '</p></section>' +
+      '<section class="vq-review vq-review-pay"><header><h2>Pagamento</h2>' +
+      (payCfg.mode === 'test' ? '<span class="vq-test-badge">Modo de testes</span>' : '') +
+      '</header>' +
+      priceRows(quote) +
+      (payCfg.enabled
+        ? '<div class="vq-stripe"><span class="vq-stripe-logo" aria-hidden="true">stripe</span><p>Será redirecionada para a página segura da Stripe para pagar <strong>' +
+          money(quote?.upfront_total) +
+          '</strong>. Os dados do cartão nunca passam pelo site da Viquissil.</p></div>'
+        : '<p class="notice">Os pagamentos online ainda não estão ativos. O pedido fica registado e a direção indica como pagar o sinal.</p>') +
+      '</section>' +
+      '<label class="guest-check"><input type="checkbox" name="accept" required ' +
+      (d.accept ? 'checked' : '') +
+      '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>'
+    );
+  }
+  function payingView(message = 'A preparar o pagamento seguro…') {
+    frame(
+      progress7(6) +
+        '<section class="vq-status-card"><span class="vq-spinner vq-spinner-lg" aria-hidden="true"></span><h1>' +
+        esc(message) +
+        '</h1><p>Vai ser redirecionada para a Stripe. Não feche esta página.</p></section>',
+    );
+  }
+  async function payNow(bookingId) {
+    payingView();
+    try {
+      const out = await fetchJSON('payments/checkout', 'POST', { booking_id: Number(bookingId) });
+      if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
+        throw Error('Ligação de pagamento inválida.');
+      location.assign(out.url);
+    } catch (e) {
+      paymentProblem(bookingId, e);
+    }
+  }
+  function paymentProblem(bookingId, e) {
+    const notConfigured = e?.code === 'stripe_not_configured';
+    frame(
+      progress7(6) +
+        '<section class="vq-status-card vq-status-warn"><span class="vq-status-icon" aria-hidden="true">!</span><h1>' +
+        (notConfigured ? 'Pedido registado' : 'Não foi possível abrir o pagamento') +
+        '</h1><p role="alert">' +
+        esc(e?.message || e) +
+        '</p>' +
+        (receipt
+          ? '<p class="guest-reference">Pedido nº ' +
+            esc(receipt.reference) +
+            ' · a pagar agora ' +
+            money(receipt.upfront_total) +
+            '</p>'
+          : '') +
+        '<div class="guest-receipt-actions">' +
+        (notConfigured
+          ? ''
+          : '<button type="button" class="btn primary" data-guest-pay="' +
+            Number(bookingId) +
+            '">Tentar novamente</button>') +
+        '<a class="btn" href="/?painel_cliente=1">Ver as minhas marcações</a></div></section>',
+    );
+  }
+  const STATUS_VIEW = {
+    confirmed: [
+      'ok',
+      '✓',
+      'Pagamento confirmado',
+      'Recebemos o seu pagamento. O pedido está aprovado e a Viquissil vai atribuir a profissional.',
+    ],
+    processing: [
+      'wait',
+      '⋯',
+      'Pagamento em processamento',
+      'O método escolhido demora a confirmar (ex.: Multibanco). Avisamos assim que a Stripe confirmar.',
+    ],
+    pending: [
+      'wait',
+      '⋯',
+      'A confirmar o pagamento',
+      'Estamos a aguardar a confirmação segura da Stripe. Isto demora normalmente poucos segundos.',
+    ],
+    failed: [
+      'warn',
+      '!',
+      'Pagamento falhado',
+      'O pagamento não foi concluído. Nenhum valor foi cobrado por esta tentativa. Pode tentar novamente.',
+    ],
+    expired: [
+      'warn',
+      '!',
+      'Sessão de pagamento expirada',
+      'A sessão expirou antes do pagamento. A sua marcação continua guardada — pode tentar novamente.',
+    ],
+  };
+  function paymentResultView(p, timedOut = false) {
+    const [tone, ico, title, text] = STATUS_VIEW[p.status] || STATUS_VIEW.pending;
+    const b = p.booking || {};
+    const canRetry = ['failed', 'expired'].includes(p.status) && b.payment_status !== 'confirmed';
+    frame(
+      progress7(p.status === 'confirmed' ? 7 : 6) +
+        '<section class="vq-status-card vq-status-' +
+        tone +
+        '">' +
+        (tone === 'wait' && !timedOut
+          ? '<span class="vq-spinner vq-spinner-lg" aria-hidden="true"></span>'
+          : '<span class="vq-status-icon" aria-hidden="true">' + ico + '</span>') +
+        '<h1>' +
+        esc(title) +
+        '</h1><p>' +
+        esc(
+          timedOut
+            ? 'Ainda não recebemos a confirmação da Stripe. Vai receber uma notificação no painel assim que for confirmado.'
+            : text,
+        ) +
+        '</p>' +
+        (p.livemode === false
+          ? '<p><span class="vq-test-badge">Modo de testes Stripe · sem cobrança real</span></p>'
+          : '') +
+        '</section><section class="vq-review"><header><h2>' +
+        esc(b.category || 'Marcação') +
+        '</h2><span class="guest-reference">' +
+        esc(b.reference || '') +
+        '</span></header>' +
+        '<p><strong>' +
+        esc(prettyDate(b.date)) +
+        ' · ' +
+        esc(b.time || '') +
+        '</strong></p>' +
+        (b.lines?.length
+          ? '<ul class="vq-summary-lines">' +
+            b.lines.map((l) => '<li>' + esc(l) + '</li>').join('') +
+            '</ul>'
+          : '') +
+        '<dl class="vq-price"><div><dt>Total do serviço</dt><dd>' +
+        money(b.total) +
+        '</dd></div>' +
+        '<div class="vq-price-now"><dt>' +
+        (p.status === 'confirmed' ? 'Pago agora' : 'A pagar agora') +
+        '</dt><dd>' +
+        money(p.amount) +
+        '</dd></div>' +
+        '<div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>' +
+        money(p.remaining_due) +
+        '</dd></div></dl></section>' +
+        '<div class="guest-receipt-actions">' +
+        (canRetry
+          ? '<button type="button" class="btn primary" data-guest-pay="' +
+            Number(b.id) +
+            '">Tentar pagar novamente</button>'
+          : '') +
+        (tone === 'wait' && timedOut
+          ? '<button type="button" class="btn primary" data-guest="check-again">Verificar novamente</button>'
+          : '') +
+        '<a class="btn' +
+        (p.status === 'confirmed' ? ' primary' : '') +
+        '" href="/?painel_cliente=1">Ver as minhas marcações</a><a class="btn" href="/?reservar=1">Voltar ao início</a></div>',
+    );
+  }
+  async function showPaymentResult(params) {
+    clearTimeout(pollTimer);
+    const outcome = params.get('pagamento');
+    if (outcome === 'cancelado') {
+      const id = Number(params.get('pedido'));
+      frame(
+        progress7(6) +
+          '<section class="vq-status-card vq-status-warn"><span class="vq-status-icon" aria-hidden="true">×</span><h1>Pagamento cancelado</h1><p>Não foi cobrado nenhum valor. A sua marcação ficou guardada, mas só fica confirmada depois do pagamento do sinal.</p><div class="guest-receipt-actions">' +
+          (id
+            ? '<button type="button" class="btn primary" data-guest-pay="' +
+              id +
+              '">Pagar agora</button>'
+            : '') +
+          '<a class="btn" href="/?painel_cliente=1">Ver as minhas marcações</a></div></section>',
+      );
+      return;
+    }
+    const session = params.get('session_id') || '';
+    const started = Date.now();
+    let lastKey = '';
+    frame(
+      progress7(6) +
+        '<section class="vq-status-card"><span class="vq-spinner vq-spinner-lg" aria-hidden="true"></span><h1>A confirmar o pagamento…</h1></section>',
+    );
+    const tick = async () => {
+      try {
+        const p = await fetchJSON('payments/status?session_id=' + encodeURIComponent(session));
+        const waiting = p.status === 'pending';
+        const timedOut = waiting && Date.now() - started > 60000;
+        const key = p.status + ':' + timedOut;
+        if (active && key !== lastKey) paymentResultView(p, timedOut);
+        lastKey = key;
+        if (waiting && !timedOut && active) pollTimer = setTimeout(tick, 2500);
+      } catch (e) {
+        if (e.status === 401) {
+          frame(
+            '<section class="vq-status-card"><h1>Entre para ver o pagamento</h1><p>Por segurança, o estado do pagamento só é mostrado na sua conta.</p><a class="btn primary" href="/entrar?return_to=' +
+              encodeURIComponent(location.pathname + location.search) +
+              '">Entrar</a></section>',
+          );
+        } else error(e);
+      }
+    };
+    tick();
+  }
   async function api(path, method = 'GET', data) {
     const r = await fetch('/api/public/' + path, {
       method,
@@ -232,8 +597,10 @@
           window.VQPhone.nationalError(d.phone_country || '351', d.phone_national))
       )
         mark('[name="phone_national"]', window.VQPhone.nationalHint(d.phone_country || '351'));
-      if (!d.accept) mark('[name="accept"]', 'Aceita as condições para continuar.');
+      if (!d.accept && kind !== 'client')
+        mark('[name="accept"]', 'Aceita as condições para continuar.');
     }
+    if (step === 4 && !d.accept) mark('[name="accept"]', 'Aceita as condições para continuar.');
     if (first) fb.reveal(first);
   }
   function home() {
@@ -556,7 +923,7 @@
         groups: { [key]: fd.getAll('materials').map(Number) },
       };
     }
-    if (step === 3) {
+    if (step === 3 || step === 4) {
       d.accept = fd.has('accept');
       const input = form.querySelector?.('[name=phone_national]');
       if (input) {
@@ -578,6 +945,7 @@
       if (serial !== quoteSerial || !active) return;
       quote = q;
       if (el?.isConnected) el.innerHTML = summary();
+      updateSummary();
       const next = $('#guest-next');
       if (next) next.disabled = false;
     } catch (e) {
@@ -812,7 +1180,7 @@
     let body = '';
     if (step === 1 && kind === 'client')
       body =
-        '<h1>Serviço</h1>' +
+        (d.category_id ? '<h1>Personaliza o serviço</h1>' : '<h1>Escolhe o serviço</h1>') +
         (catalogue.professional
           ? '<p>Reserva com <strong>' + esc(catalogue.professional.name) + '</strong>.</p>'
           : '') +
@@ -882,7 +1250,17 @@
               'text',
               'required maxlength="500" autocomplete="street-address" placeholder="Rua, número, andar e código postal"',
             ));
-    if (step === 3)
+    if (step === 3 && kind === 'client')
+      body =
+        '<h1>Os seus dados</h1><p class="guest-lead">Usamos estes dados apenas para esta marcação.</p><div class="guest-form-grid">' +
+        field('name', 'Nome completo', 'text', 'required maxlength="200" autocomplete="name"') +
+        field('age', 'Idade', 'number', 'required min="1" max="120" step="1"') +
+        phoneFields82() +
+        '</div><label class="field">Observações (opcional)<textarea name="notes" maxlength="2000" placeholder="Alguma informação útil para a profissional?">' +
+        esc(d.notes || '') +
+        '</textarea></label>';
+    else if (step === 4 && kind === 'client') body = reviewBody();
+    else if (step === 3)
       body =
         '<h1>Os Seus Dados</h1><section class="guest-review"><h2>' +
         esc(
@@ -914,6 +1292,35 @@
         '</textarea></label><label class="guest-check"><input type="checkbox" name="accept" required ' +
         (d.accept ? 'checked' : '') +
         '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>';
+    if (kind === 'client') {
+      const last = step === 4;
+      frame(
+        '<div class="guest-top"><button type="button" class="text-btn" data-guest="back">← Voltar</button></div>' +
+          progress7() +
+          '<div class="vq-booking-layout' +
+          (last ? ' vq-single' : '') +
+          '"><form id="guest-form" class="vq-booking-form" novalidate>' +
+          body +
+          '<p id="guest-error" class="form-error" tabindex="-1" role="alert"></p><button id="guest-next" class="btn primary guest-next' +
+          (last ? ' vq-pay-btn' : '') +
+          '" type="submit">' +
+          (last
+            ? payCfg.enabled
+              ? '🔒 Continuar para pagamento · ' + money(quote?.upfront_total)
+              : 'Enviar pedido'
+            : step === 3
+              ? 'Rever pedido'
+              : 'Continuar') +
+          ' →</button></form>' +
+          (last ? '' : summaryPanel()) +
+          '</div>' +
+          policy(),
+      );
+      if (step === 2) loadSlots(true);
+      if (step === 3) updatePhone82();
+      window.scrollTo?.(0, keepScroll ? scrollY : 0);
+      return;
+    }
     frame(
       '<div class="guest-top"><button type="button" class="text-btn" data-guest="back">← Voltar</button></div><ol class="guest-progress">' +
         titles
@@ -1022,19 +1429,26 @@
       render();
       return;
     }
-    if (
-      d.phone_national !== undefined &&
-      window.VQPhone.nationalError(d.phone_country || '351', d.phone_national)
-    )
-      throw Error(window.VQPhone.nationalHint(d.phone_country || '351'));
-    if (
-      !String(d.name || '').trim() ||
-      !Number.isInteger(Number(d.age)) ||
-      Number(d.age) < 1 ||
-      Number(d.age) > 120 ||
-      !window.VQPhone.valid(d.phone)
-    )
-      throw Error('Preenche os campos assinalados a vermelho.');
+    if (step === 3 || kind === 'workshop') {
+      if (
+        d.phone_national !== undefined &&
+        window.VQPhone.nationalError(d.phone_country || '351', d.phone_national)
+      )
+        throw Error(window.VQPhone.nationalHint(d.phone_country || '351'));
+      if (
+        !String(d.name || '').trim() ||
+        !Number.isInteger(Number(d.age)) ||
+        Number(d.age) < 1 ||
+        Number(d.age) > 120 ||
+        !window.VQPhone.valid(d.phone)
+      )
+        throw Error('Preenche os campos assinalados a vermelho.');
+    }
+    if (kind === 'client' && step === 3) {
+      step = 4;
+      render();
+      return;
+    }
     if (!d.accept) throw Error('Aceita a política de cancelamento.');
     if (kind === 'client' && !callbacks.clientAuthenticated) {
       try {
@@ -1048,7 +1462,8 @@
         );
       }
       frame(
-        '<section class="guest-auth84"><h1>Falta só a tua conta.</h1><p>O serviço e os teus dados estão guardados. Entra ou cria a conta para finalizar e acompanhar a marcação.</p><button type="button" class="btn primary" data-guest="client-login">Registrar-me</button><button type="button" class="btn" data-guest="final-back">← Voltar ao pedido</button></section>',
+        progress7(5) +
+          '<section class="guest-auth84 vq-status-card"><h1>Falta só a tua conta.</h1><p>O serviço e os teus dados estão guardados. Entra ou cria a conta para pagar o sinal e acompanhar a marcação.</p><div class="guest-receipt-actions"><button type="button" class="btn primary" data-guest="client-login">Entrar ou criar conta</button><button type="button" class="btn" data-guest="final-back">← Voltar ao pedido</button></div></section>',
       );
       return;
     }
@@ -1059,6 +1474,11 @@
       try {
         sessionStorage.removeItem('vq-final-booking63');
       } catch {}
+      if (kind === 'client' && payCfg.enabled && receipt.status === 'awaiting_payment') {
+        busy = false;
+        await payNow(receipt.id);
+        return;
+      }
       showReceipt();
     } catch (err) {
       if (kind === 'workshop' && /lotado|cinco formandas/i.test(err.message)) {
@@ -1106,13 +1526,28 @@
         downloadMaterials57(b.dataset.materialsSave57);
         return;
       }
+      if (b.dataset.guestPay) {
+        payNow(b.dataset.guestPay);
+        return;
+      }
+      if (b.dataset.guestEdit) {
+        collect($('#guest-form'));
+        step = Number(b.dataset.guestEdit);
+        render();
+        if (step === 1) loadQuote();
+        return;
+      }
       const action = b.dataset.guest;
+      if (action === 'check-again') {
+        showPaymentResult(new URLSearchParams(location.search));
+        return;
+      }
       if (action === 'client-login') {
         callbacks.clientSignIn?.();
         return;
       }
       if (action === 'final-back') {
-        step = 3;
+        step = kind === 'client' ? 4 : 3;
         render();
         return;
       }
@@ -1179,6 +1614,7 @@
         document
           .querySelectorAll('[data-guest-slot]')
           .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        updateSummary();
         return;
       }
       if (action === 'copy')
@@ -1204,8 +1640,10 @@
         step === 2 &&
         kind === 'client' &&
         ['date', 'municipality'].includes(e.target.name)
-      )
+      ) {
         loadSlots(e.target.name === 'municipality');
+        updateSummary();
+      }
     },
     true,
   );
@@ -1226,7 +1664,17 @@
     frame('<h1>Marcações rápidas</h1><p>A abrir os serviços…</p>');
     try {
       const id = new URLSearchParams(location.search).get('profissional');
-      catalogue = await api('catalogue' + (id ? '?professional=' + encodeURIComponent(id) : ''));
+      const [cat, cfg] = await Promise.all([
+        api('catalogue' + (id ? '?professional=' + encodeURIComponent(id) : '')),
+        fetchJSON('payments/config').catch(() => ({ enabled: false })),
+      ]);
+      catalogue = cat;
+      payCfg = cfg;
+      const params = new URLSearchParams(location.search);
+      if (params.has('pagamento')) {
+        showPaymentResult(params);
+        return;
+      }
       const materials = new URLSearchParams(location.search).get('materiais');
       if (new URLSearchParams(location.search).has('finalizar_reserva')) {
         let saved;
@@ -1237,7 +1685,7 @@
           kind = 'client';
           d = saved.draft;
           quote = saved.quote;
-          step = 3;
+          step = 4;
           render();
         } else home();
       } else if (materials) showMaterials57(materials);

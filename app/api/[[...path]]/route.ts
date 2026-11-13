@@ -4,6 +4,13 @@ import { guestService } from '../../../lib/guest-booking.mjs';
 import { service } from '../../../lib/service.mjs';
 import { readState } from '../../../lib/store.mjs';
 import { smsConfigured } from '../../../lib/sms.mjs';
+import { stripeConfig } from '../../../lib/stripe.mjs';
+import {
+  createBookingCheckout,
+  handleStripeWebhook,
+  listPayments,
+  paymentStatus,
+} from '../../../lib/payments.mjs';
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200) =>
   Response.json(data, {
@@ -24,6 +31,8 @@ function identity(request: Request) {
     id: h.get('oai-authenticated-user-id'),
     email: h.get('oai-authenticated-user-email'),
     name,
+    // Set by worker/index.ts. ChatGPT Sites identities are verified by the host.
+    verified: h.get('x-vq-email-verified') !== '0',
   };
 }
 async function handle(request: Request) {
@@ -33,6 +42,26 @@ async function handle(request: Request) {
       path = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, ''),
       who = identity(request),
       db = env.DB;
+    // Stripe webhook: authenticated by its HMAC signature over the raw body (no cookies/origin).
+    if (path === 'stripe/webhook') {
+      if (request.method !== 'POST') return json({ error: 'Método inválido.' }, 405);
+      const raw = await request.text();
+      if (raw.length > 1000000) return json({ error: 'Pedido demasiado grande.' }, 413);
+      try {
+        return json(
+          await handleStripeWebhook(db, env, raw, request.headers.get('stripe-signature')),
+        );
+      } catch (caught) {
+        const error = caught as { code?: string; status?: number };
+        console.error('Stripe webhook:', error?.code || error?.status || 'error');
+        const status = error?.status === 503 ? 503 : error?.status === 400 ? 400 : 500;
+        return json({ error: status === 400 ? 'Assinatura inválida.' : 'Erro.' }, status);
+      }
+    }
+    if (path === 'payments/config' && request.method === 'GET') {
+      const cfg = stripeConfig(env);
+      return json({ enabled: cfg.enabled, mode: cfg.mode, publishableKey: cfg.publishableKey });
+    }
     if (request.method !== 'GET') {
       if (
         request.headers.get('origin') !== url.origin ||
@@ -47,7 +76,12 @@ async function handle(request: Request) {
       return json(await service(db, who, env.VQ_OWNER_EMAIL, path, 'GET', {}));
     if (path === 'health' && request.method === 'GET') {
       await db.prepare('SELECT revision FROM platform_state WHERE id = 1').first();
-      return json({ database: 'connected', shared: true, payments: 'manual' });
+      return json({
+        database: 'connected',
+        shared: true,
+        payments: stripeConfig(env).enabled ? 'stripe-' + stripeConfig(env).mode : 'manual',
+        webhook: stripeConfig(env).webhookEnabled,
+      });
     }
     if (['public/vip-photo', 'iliana-photo'].includes(path) && request.method === 'GET') {
       const { state } = await readState(db);
@@ -120,10 +154,27 @@ async function handle(request: Request) {
       return json(await guestService(db, path, request.method, data, fingerprint, who));
     }
     if (!who.id || !who.email)
-      return json(
-        { error: 'Entre com a sua conta.', signIn: '/signin-with-chatgpt?return_to=/' },
-        401,
-      );
+      return json({ error: 'Entre com a sua conta.', signIn: '/entrar?return_to=/' }, 401);
+    if (path.startsWith('payments')) {
+      if (path === 'payments/checkout' && request.method === 'POST') {
+        if (!request.headers.get('content-type')?.startsWith('application/json'))
+          return json({ error: 'Formato inválido.' }, 415);
+        const raw = await request.text();
+        if (raw.length > 2000) return json({ error: 'Pedido demasiado grande.' }, 413);
+        let data: { booking_id?: unknown };
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          return json({ error: 'Pedido inválido.' }, 400);
+        }
+        return json(await createBookingCheckout(db, env, who, data, url.origin));
+      }
+      if (path === 'payments/status' && request.method === 'GET')
+        return json(await paymentStatus(db, who, Object.fromEntries(url.searchParams)));
+      if (path === 'payments' && request.method === 'GET')
+        return json(await listPayments(db, env, who, Object.fromEntries(url.searchParams)));
+      return json({ error: 'Página não encontrada.' }, 404);
+    }
     if (path === 'uploads' && request.method === 'POST') {
       if (!env.BUCKET) return json({ error: 'Armazenamento de fotografias indisponível.' }, 503);
       const bytes = new Uint8Array(await request.arrayBuffer());
@@ -174,7 +225,8 @@ async function handle(request: Request) {
         u = state.users.find((x: any) => x.identity_id === who.id),
         owner = state.users.find((x: any) => x.identity_id === record.owner_identity);
       const isAdmin =
-        u?.role === 'admin' || who.email.toLowerCase() === env.VQ_OWNER_EMAIL?.toLowerCase();
+        u?.role === 'admin' ||
+        (who.verified && who.email.toLowerCase() === env.VQ_OWNER_EMAIL?.toLowerCase());
       const canReview =
         !u?._trash &&
         (u?.role === 'coordinator' || u?.coordinator_enabled === true) &&
@@ -259,13 +311,18 @@ async function handle(request: Request) {
     const result = await service(db, who, env.VQ_OWNER_EMAIL, path, request.method, data);
     if (path === 'state' && result.user?.role === 'admin')
       result.sms_configured = smsConfigured(env);
+    if (path.endsWith('state') && result && typeof result === 'object') {
+      result.payments_online = stripeConfig(env).enabled;
+      result.payments_mode = stripeConfig(env).mode;
+    }
     return json(result);
   } catch (error: any) {
     console.error('Viquissil API:', error?.status || 'validation');
     return json(
       {
+        ...(error?.code ? { code: error.code } : {}),
         error:
-          error?.status >= 500
+          error?.status >= 500 && error?.code !== 'stripe_not_configured'
             ? 'Não foi possível concluir. Tente novamente.'
             : error?.message || 'Pedido inválido.',
       },

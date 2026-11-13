@@ -1,0 +1,391 @@
+// Stripe Checkout + webhook integration over a real SQLite database (D1 shim).
+// Stripe's HTTP API is replaced by a recorder; signatures use the real HMAC scheme.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createD1 } from './fixtures/d1.mjs';
+import { guestService } from '../lib/guest-booking.mjs';
+import { readState, transact } from '../lib/store.mjs';
+import { service } from '../lib/service.mjs';
+import {
+  signStripePayload,
+  verifyStripeSignature,
+  formEncode,
+  stripeConfig,
+} from '../lib/stripe.mjs';
+import {
+  createBookingCheckout,
+  handleStripeWebhook,
+  paymentStatus,
+  listPayments,
+  paymentBreakdown,
+  validateBookingAmount,
+} from '../lib/payments.mjs';
+
+const WHSEC = 'whsec_testsecret123';
+const OWNER = 'owner@test.invalid';
+const client = { id: 'local:client-1', email: 'cliente@test.invalid', name: 'Cliente Teste' };
+const intruder = { id: 'local:intruder', email: 'outra@test.invalid', name: 'Outra' };
+const owner = { id: 'local:owner', email: OWNER, name: 'Direção' };
+
+function stripeEnv() {
+  const calls = [];
+  let n = 0;
+  const env = {
+    STRIPE_SECRET_KEY: 'sk_test_abc123',
+    STRIPE_WEBHOOK_SECRET: WHSEC,
+    APP_URL: 'https://viquissil.example',
+    async STRIPE_FETCH(url, init) {
+      const params = new URLSearchParams(init.body || '');
+      calls.push({ url, init, params });
+      n++;
+      const amount = [...params.entries()]
+        .filter(([k]) => /^line_items\[\d+\]\[price_data\]\[unit_amount\]$/.test(k))
+        .reduce((s, [, v]) => s + Number(v), 0);
+      return new Response(
+        JSON.stringify({
+          id: 'cs_test_session' + n,
+          object: 'checkout.session',
+          url: 'https://checkout.stripe.com/c/pay/cs_test_session' + n,
+          amount_total: amount,
+          currency: 'eur',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+  };
+  return { env, calls };
+}
+
+const future = (() => {
+  const d = new Date(Date.now() + 20 * 86400000);
+  return d.toISOString().slice(0, 10);
+})();
+
+const choice = {
+  category_id: 1,
+  hairTechnique: 'braids',
+  thickness: 1,
+  length: 1,
+  material: 'brand',
+  materialColor: 'Preto',
+  journey_version: 25,
+  extras: [],
+  stretch: false,
+};
+
+async function makeBooking(db, who = client, requestId = crypto.randomUUID()) {
+  return guestService(
+    db,
+    'public/bookings',
+    'POST',
+    {
+      ...choice,
+      date: future,
+      time: '10:00',
+      municipality: 'Moita',
+      address: 'Rua Teste 1, 2860-000 Moita',
+      name: who.name,
+      age: 30,
+      phone: '+351912345678',
+      accept: true,
+      request_id: requestId,
+    },
+    'fp-' + who.id,
+    who,
+  );
+}
+
+async function webhook(db, env, event, opts = {}) {
+  const raw = JSON.stringify(event);
+  const sig = opts.signature ?? (await signStripePayload(raw, WHSEC));
+  return handleStripeWebhook(db, env, raw, sig);
+}
+
+const completed = (session, over = {}) => ({
+  id: 'evt_' + crypto.randomUUID().replace(/-/g, ''),
+  type: 'checkout.session.completed',
+  data: {
+    object: {
+      object: 'checkout.session',
+      id: session.id,
+      amount_total: session.amount_total,
+      currency: 'eur',
+      payment_status: 'paid',
+      payment_intent: 'pi_test_1',
+      livemode: false,
+      metadata: { booking_id: String(session.booking_id) },
+      ...over,
+    },
+  },
+});
+
+test('price breakdown: 20% deposit on the service + full materials', async () => {
+  const db = createD1();
+  const q = await guestService(db, 'public/quote', 'POST', choice);
+  assert.equal(q.service_total, 4500);
+  assert.equal(q.material_total, 1000);
+  assert.equal(q.service_deposit, 900); // 20% of 45 €
+  assert.equal(q.upfront_total, 1900); // 9 € + 10 € material
+  assert.equal(q.remaining_due, 3600);
+  assert.equal(q.total, 5500);
+  // The example from the brief: 50 € service, 5 € material → 15 € now, 40 € later.
+  const ex = paymentBreakdown({ total: 5500, service_total: 5000, material_total: 500 });
+  assert.deepEqual([ex.deposit, ex.upfront_total, ex.remaining_due], [1000, 1500, 4000]);
+  // VIP / private bookings keep the existing full-payment rule.
+  assert.equal(
+    paymentBreakdown({ total: 12000, service_total: 12000, vip: true }).upfront_total,
+    12000,
+  );
+});
+
+test('stored amounts that break the deposit rule are refused', () => {
+  assert.throws(
+    () =>
+      validateBookingAmount({
+        total: 5500,
+        service_total: 4500,
+        material_total: 1000,
+        upfront_total: 100,
+      }),
+    /revisto/,
+  );
+  assert.doesNotThrow(() =>
+    validateBookingAmount({
+      total: 5500,
+      service_total: 4500,
+      material_total: 1000,
+      upfront_total: 1900,
+    }),
+  );
+});
+
+test('signature verification', async () => {
+  const raw = JSON.stringify({ id: 'evt_1', type: 'x' });
+  const sig = await signStripePayload(raw, WHSEC);
+  assert.equal((await verifyStripeSignature(raw, sig, WHSEC)).id, 'evt_1');
+  await assert.rejects(verifyStripeSignature(raw + ' ', sig, WHSEC), /inválida/);
+  await assert.rejects(verifyStripeSignature(raw, sig, 'whsec_other'), /inválida/);
+  const old = await signStripePayload(raw, WHSEC, Math.floor(Date.now() / 1000) - 3600);
+  await assert.rejects(verifyStripeSignature(raw, old, WHSEC), /expirada/);
+  await assert.rejects(verifyStripeSignature(raw, undefined, WHSEC), /falta/);
+  assert.equal(
+    formEncode({ a: [{ b: 1 }], m: { k: 'v w' } }).join('&'),
+    'a%5B0%5D%5Bb%5D=1&m%5Bk%5D=v%20w',
+  );
+  assert.equal(stripeConfig({ STRIPE_SECRET_KEY: 'sk_test_x1' }).mode, 'test');
+  assert.equal(stripeConfig({}).enabled, false);
+});
+
+test('full flow: booking → checkout → webhook confirms → duplicates ignored', async () => {
+  const db = createD1();
+  const { env, calls } = stripeEnv();
+  const receipt = await makeBooking(db);
+  assert.equal(receipt.upfront_total, 1900);
+  assert.equal(receipt.status, 'awaiting_payment');
+
+  // Client tampering: amounts in the request body are ignored; only booking_id is read.
+  const checkout = await createBookingCheckout(
+    db,
+    env,
+    client,
+    { booking_id: receipt.id, amount: 1, upfront_total: 1 },
+    'https://ignored.example',
+  );
+  assert.match(checkout.url, /^https:\/\/checkout\.stripe\.com\//);
+  assert.equal(calls.length, 1);
+  const p = calls[0].params;
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer sk_test_abc123');
+  assert.match(calls[0].init.headers['Idempotency-Key'], /^vq-checkout-/);
+  assert.equal(p.get('mode'), 'payment');
+  assert.equal(p.get('line_items[0][price_data][unit_amount]'), '900');
+  assert.equal(p.get('line_items[1][price_data][unit_amount]'), '1000');
+  assert.equal(p.get('line_items[0][price_data][currency]'), 'eur');
+  assert.equal(p.get('metadata[booking_id]'), String(receipt.id));
+  assert.equal(
+    p.get('success_url'),
+    'https://viquissil.example/?pagamento=sucesso&session_id={CHECKOUT_SESSION_ID}',
+  );
+  assert.equal(
+    p.get('cancel_url'),
+    `https://viquissil.example/?pagamento=cancelado&pedido=${receipt.id}`,
+  );
+
+  // Re-clicking "Pagar agora" reuses the open session; no second Stripe session.
+  const again = await createBookingCheckout(db, env, client, { booking_id: receipt.id }, 'x');
+  assert.equal(again.url, checkout.url);
+  assert.equal(again.reused, true);
+  assert.equal(calls.length, 1);
+
+  // Other accounts cannot pay or read someone else's booking.
+  await assert.rejects(
+    createBookingCheckout(db, env, intruder, { booking_id: receipt.id }, 'x'),
+    /Entre|não encontrada/,
+  );
+
+  // Returning to the success URL does not confirm anything.
+  let status = await paymentStatus(db, client, { session_id: 'cs_test_session1' });
+  assert.equal(status.status, 'pending');
+  let { state } = await readState(db);
+  assert.equal(state.bookings.find((b) => b.id === receipt.id).payment_status, 'pending');
+
+  // Forged webhook (bad signature) is rejected and changes nothing.
+  const event = completed({ id: 'cs_test_session1', amount_total: 1900, booking_id: receipt.id });
+  await assert.rejects(webhook(db, env, event, { signature: 't=1,v1=deadbeef' }));
+  ({ state } = await readState(db));
+  assert.equal(state.bookings.find((b) => b.id === receipt.id).payment_status, 'pending');
+
+  // Valid webhook confirms the payment and the booking.
+  const res = await webhook(db, env, event);
+  assert.equal(res.result, 'confirmed');
+  status = await paymentStatus(db, client, { session_id: 'cs_test_session1' });
+  assert.equal(status.status, 'confirmed');
+  assert.equal(status.amount, 1900);
+  assert.equal(status.remaining_due, 3600);
+  ({ state } = await readState(db));
+  const b = state.bookings.find((x) => x.id === receipt.id);
+  assert.equal(b.payment_status, 'confirmed');
+  assert.equal(b.payment_method, 'stripe');
+  assert.equal(b.payment_confirmed_by, 'stripe');
+  assert.equal(b.status, 'pending'); // paid; awaiting professional assignment (existing rule)
+  const finance = state.finance.filter((f) => f.booking_id === b.id);
+  assert.deepEqual(
+    finance.map((f) => f.incoming).sort((a, c) => a - c),
+    [900, 1000],
+  );
+  assert(finance.every((f) => /Stripe/.test(f.method)));
+  assert(
+    state.notifications.some((n) => n.user_id === b.client_id && n.kind === 'Pagamento recebido'),
+  );
+
+  // Same event delivered again → acknowledged as duplicate, nothing re-applied.
+  const dup = await webhook(db, env, event);
+  assert.equal(dup.duplicate, true);
+  // A different event id for the same session → payment already confirmed, no double finance.
+  const dup2 = await webhook(db, env, { ...event, id: 'evt_other' });
+  assert.equal(dup2.result, 'already_confirmed');
+  ({ state } = await readState(db));
+  assert.equal(state.finance.filter((f) => f.booking_id === b.id).length, 2);
+
+  // A paid booking cannot start a new checkout.
+  await assert.rejects(
+    createBookingCheckout(db, env, client, { booking_id: receipt.id }, 'x'),
+    /já está paga/,
+  );
+});
+
+test('expired and failed sessions; client cannot change payment status', async () => {
+  const db = createD1();
+  const { env, calls } = stripeEnv();
+  const receipt = await makeBooking(db);
+  await createBookingCheckout(db, env, client, { booking_id: receipt.id }, 'x');
+  const r = await webhook(db, env, {
+    id: 'evt_exp',
+    type: 'checkout.session.expired',
+    data: { object: { object: 'checkout.session', id: 'cs_test_session1', metadata: {} } },
+  });
+  assert.equal(r.result, 'expired');
+  assert.equal((await paymentStatus(db, client, { booking_id: receipt.id })).status, 'expired');
+  let { state } = await readState(db);
+  assert.equal(state.bookings.find((b) => b.id === receipt.id).stripe_status, 'expired');
+
+  // After expiry the client can try again: a new session is created.
+  const second = await createBookingCheckout(db, env, client, { booking_id: receipt.id }, 'x');
+  assert.equal(calls.length, 2);
+  assert.match(second.url, /session2/);
+
+  // Delayed method: completed but unpaid → processing; then async failure → failed, booking retryable.
+  await webhook(
+    db,
+    env,
+    completed(
+      { id: 'cs_test_session2', amount_total: 1900, booking_id: receipt.id },
+      { payment_status: 'unpaid' },
+    ),
+  );
+  assert.equal(
+    (await paymentStatus(db, client, { session_id: 'cs_test_session2' })).status,
+    'processing',
+  );
+  ({ state } = await readState(db));
+  assert.equal(state.bookings.find((b) => b.id === receipt.id).payment_status, 'processing');
+  await assert.rejects(
+    createBookingCheckout(db, env, client, { booking_id: receipt.id }, 'x'),
+    /processad/,
+  );
+  await webhook(db, env, {
+    id: 'evt_fail',
+    type: 'checkout.session.async_payment_failed',
+    data: { object: { object: 'checkout.session', id: 'cs_test_session2', metadata: {} } },
+  });
+  assert.equal(
+    (await paymentStatus(db, client, { session_id: 'cs_test_session2' })).status,
+    'failed',
+  );
+  ({ state } = await readState(db));
+  assert.equal(state.bookings.find((b) => b.id === receipt.id).payment_status, 'pending');
+
+  // The client API cannot mark the booking as paid.
+  await assert.rejects(
+    service(db, client, OWNER, `bookings/${receipt.id}/confirm_payment`, 'POST', {
+      verified: true,
+    }),
+  );
+  await assert.rejects(service(db, client, OWNER, `bookings/${receipt.id}/pay`, 'POST', {}));
+  ({ state } = await readState(db));
+  assert.equal(state.bookings.find((b) => b.id === receipt.id).payment_status, 'pending');
+});
+
+test('amount mismatch or already-paid booking is flagged for the direction, not confirmed twice', async () => {
+  const db = createD1();
+  const { env } = stripeEnv();
+  const receipt = await makeBooking(db);
+  await createBookingCheckout(db, env, client, { booking_id: receipt.id }, 'x');
+  const res = await webhook(
+    db,
+    env,
+    completed({ id: 'cs_test_session1', amount_total: 100, booking_id: receipt.id }),
+  );
+  assert.equal(res.result, 'attention');
+  const { state } = await readState(db);
+  const b = state.bookings.find((x) => x.id === receipt.id);
+  assert.equal(b.payment_status, 'pending');
+  assert.match(b.stripe_attention, /valor diferente/);
+  assert(state.notifications.some((n) => n.user_id === 1 && /requer atenção/.test(n.kind)));
+});
+
+test('admin payments list is restricted to the direction', async () => {
+  const db = createD1();
+  const { env } = stripeEnv();
+  const receipt = await makeBooking(db);
+  await createBookingCheckout(db, env, client, { booking_id: receipt.id }, 'x');
+  await service(db, owner, OWNER, 'identity', 'GET', {});
+  await transact(db, (s) => {
+    if (!s.users.some((u) => u.id === 1))
+      s.users.push({
+        id: 1,
+        identity_id: owner.id,
+        email: OWNER,
+        name: 'Direção',
+        role: 'admin',
+        active: 1,
+      });
+    else s.users.find((u) => u.id === 1).identity_id = owner.id;
+    return null;
+  });
+  await assert.rejects(listPayments(db, env, client), /direção/);
+  const list = await listPayments(db, env, owner);
+  assert.equal(list.payments.length, 1);
+  assert.equal(list.payments[0].status, 'pending');
+  assert.equal(list.payments[0].client.name, 'Cliente Teste');
+  assert.equal(list.totals.pending, 1900);
+  assert.equal(list.mode, 'test');
+});
+
+test('without Stripe keys the checkout reports not configured (no simulated payment)', async () => {
+  const db = createD1();
+  const receipt = await makeBooking(db);
+  await assert.rejects(
+    createBookingCheckout(db, {}, client, { booking_id: receipt.id }, 'x'),
+    (e) => e.code === 'stripe_not_configured' && e.status === 503,
+  );
+});

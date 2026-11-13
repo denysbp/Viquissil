@@ -28,6 +28,8 @@ yarn-error.log*
 
 # Local environment and keys
 .env*
+!.env.example
+!.env.cloudflare.example
 .dev.vars*
 *.pem
 
