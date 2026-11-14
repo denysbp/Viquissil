@@ -3,6 +3,6 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat"],
-  "d1_databases": [{"binding": "DB", "database_name": "site-creator-d1", "database_id": "00000000-0000-4000-8000-000000000000", "migrations_dir": "drizzle"}],
+  "d1_databases": [{"binding": "DB", "database_name": "site-creator-d1", "database_id": "0a4e0497-1a8a-4841-9efb-53b99f44d7c8", "migrations_dir": "drizzle"}],
   "r2_buckets": [{"binding": "BUCKET", "bucket_name": "site-creator-r2"}]
 }
