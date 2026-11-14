@@ -267,3 +267,87 @@ test('existing ChatGPT Sites profiles are kept and linked to a verified local ac
     'existing bookings remain visible',
   );
 });
+
+test('/admin: direction access with owner email + setup token, no account in the DB', async () => {
+  const db = createD1();
+  const { resolveAdmin, adminCookieValue } = await import('../lib/auth.mjs');
+  const bad = await post(db, 'auth/admin', { email: OWNER, token: 'errado' });
+  assert.equal(bad.status, 401);
+  const wrongEmail = await post(db, 'auth/admin', {
+    email: 'outra@x.pt',
+    token: env.VQ_OWNER_SETUP_TOKEN,
+  });
+  assert.equal(wrongEmail.status, 401);
+  const ok = await post(db, 'auth/admin', {
+    email: OWNER.toUpperCase(),
+    token: env.VQ_OWNER_SETUP_TOKEN,
+  });
+  assert.equal(ok.status, 200);
+  const set = ok.headers.get('set-cookie');
+  assert.match(set, /^__Host-vq_admin=/);
+  assert.match(set, /HttpOnly/);
+  assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM auth_users').get().n, 0); // nothing stored
+  const cookie = set.split(';')[0];
+  const req = await withTrustedIdentity(
+    db,
+    new Request(ORIGIN + '/api/state', { headers: { Cookie: cookie } }),
+    'local',
+    env,
+  );
+  const who = {
+    id: req.headers.get('oai-authenticated-user-id'),
+    email: req.headers.get('oai-authenticated-user-email'),
+    name: 'Direção',
+    verified: req.headers.get('x-vq-email-verified') === '1',
+  };
+  assert.equal(who.id, 'local:owner');
+  const state = await service(db, who, OWNER, 'state', 'GET', {});
+  assert.equal(state.user.role, 'admin');
+  // Tampered or expired cookies, or a changed token, are rejected.
+  const [payload, sig] = cookie.split('=')[1].split('.');
+  const tampered = new Request(ORIGIN, {
+    headers: { Cookie: `__Host-vq_admin=${payload}.x${sig.slice(1)}` },
+  });
+  assert.equal(await resolveAdmin(env, tampered), null);
+  const rotated = { ...env, VQ_OWNER_SETUP_TOKEN: 'another-token-0123456789' };
+  assert.equal(
+    await resolveAdmin(rotated, new Request(ORIGIN, { headers: { Cookie: cookie } })),
+    null,
+  );
+  const old = await adminCookieValue(env, Date.now() - 13 * 3600000);
+  assert.equal(
+    await resolveAdmin(env, new Request(ORIGIN, { headers: { Cookie: 'vq_admin=' + old } })),
+    null,
+  );
+  // Without a configured token there is no admin access.
+  const off = await post(db, 'auth/admin', { email: OWNER, token: '' }, '', {
+    VQ_OWNER_EMAIL: OWNER,
+  });
+  assert.equal(off.status, 503);
+  // Logout clears the admin cookie too.
+  const out = await post(db, 'auth/logout', {}, cookie);
+  assert.match(out.headers.get('set-cookie'), /vq_admin=; .*Max-Age=0/);
+});
+
+test('/admin: rate limited', async () => {
+  const db = createD1();
+  let last;
+  for (let i = 0; i < 11; i++)
+    last = await post(db, 'auth/admin', { email: OWNER, token: 'x' + i });
+  assert.equal(last.status, 429);
+});
+
+test('direction profile can switch between a registered owner account and /admin access', async () => {
+  const db = createD1();
+  const reg = await post(db, 'auth/register', {
+    email: OWNER,
+    name: 'Iliana',
+    password: 'segredo12345',
+    setup_token: env.VQ_OWNER_SETUP_TOKEN,
+  });
+  const regWho = await identityFor(db, cookieOf(reg));
+  assert.equal((await service(db, regWho, OWNER, 'state', 'GET', {})).user.role, 'admin');
+  const adminWho = { id: 'local:owner', email: OWNER, name: 'Direção', verified: true };
+  assert.equal((await service(db, adminWho, OWNER, 'state', 'GET', {})).user.role, 'admin');
+  assert.equal((await service(db, regWho, OWNER, 'state', 'GET', {})).user.role, 'admin');
+});
