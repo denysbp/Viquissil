@@ -87,3 +87,5 @@ A execução local e `make db-init` não alteram a base de dados de produção.
 Foram executados com sucesso `make check`, `make db-init` e `make build`.
 A compilação foi verificada com as dependências já disponíveis no ambiente;
 a instalação limpa em outro computador depende do acesso ao registo npm.
+
+stripe listen --forward-to http://127.0.0.1:5173/api/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
