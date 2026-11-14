@@ -28,6 +28,23 @@ e o frontend Vinext/Vite. Nenhuma funcionalidade foi removida. As migrações s�
 - Pagamentos com valor divergente, duplicados ou para marcações já decididas não são confirmados:
   ficam "Requer atenção" e a direção é notificada.
 
+### Pagamentos em todos os fluxos pagos (atualização)
+- **Workshops**: inscrição paga na totalidade (preço guardado na inscrição, 200 €), via Stripe
+  Checkout (`POST /api/payments/checkout { workshop_id }`), confirmada só por webhook; registo
+  financeiro "Workshop", notificações à aluna e à direção; pagar não salta a decisão da direção
+  (a turma continua a ser confirmada por ela). Pagamentos para inscrições recusadas/canceladas
+  ficam "Requer atenção". A direção pode confirmar manualmente valores recebidos fora da Stripe
+  (`workshops/:id/confirm_payment`, só `admin`).
+- Tabela `payments` com coluna `kind` (`booking` | `workshop`) — migração aditiva `0002`.
+- Fluxo público de workshop: botão "Inscrever e pagar · 200 €" e redirecionamento para a Stripe;
+  páginas de confirmado/cancelado/falhado próprias, com acesso à lista de materiais.
+- Painel da aluna ("Os meus workshops"): caixa de pagamento com **Pagar agora** e estado; aviso de
+  workshop por pagar nos outros ecrãs. Direção: etiquetas de pagamento na lista de inscrições,
+  caixa de pagamento + confirmação manual no detalhe, workshops na página **Pagamentos**.
+- Marcações criadas dentro do painel (serviço personalizado, VIP com a Iliana, orçamento aceite,
+  marcações rápidas) levam diretamente ao Checkout quando a Stripe está ativa; os textos
+  "combinar por Instagram" só aparecem quando a Stripe não está configurada.
+
 ### Autenticação para Cloudflare
 - `lib/auth.mjs`, `lib/auth-page.mjs`, `worker/index.ts` — contas próprias (e-mail +
   palavra-passe PBKDF2), sessões em D1 com cookie seguro, página `/entrar` (entrar, criar conta,
@@ -86,6 +103,8 @@ entrada, adaptação a telemóvel (≤640 px) e tablet (≤900 px).
 | Fluxo público (etapas, horários, telefone, revisão, conta, fallback manual) | `tests/guest-ui.test.mjs` (atualizado) | ✅ |
 | Fluxo completo no runtime real do Worker (dev **e** build de produção): marcação → registo → Checkout → regresso pendente → webhook forjado (400) → webhook válido → duplicado → "Pagamento confirmado" → painel "Pago · Stripe" → página cancelado | `tests/e2e/stripe-checkout.e2e.mjs` (Playwright, Stripe simulada local) | ✅ desktop e iPhone 13 |
 | Painel da direção → Pagamentos (desktop e mobile), detalhe da marcação | Playwright | ✅ sem erros na consola |
+| Workshops: valor total, checkout, metadados, outra conta bloqueada, webhook, financeiro, duplicados, inscrição recusada paga → "Requer atenção", confirmação manual só da direção | `tests/stripe-payments.test.mjs` | ✅ 10/10 no total |
+| Workshop no browser: conta → inscrição → "Inscrever e pagar" → Stripe → webhook → confirmado → painel "Pago · Stripe"; caso cancelado → "Pagar agora" no painel (reutiliza a sessão); direção vê caixa de pagamento e confirmação manual | `tests/e2e/workshop-checkout.e2e.mjs` | ✅ desktop e iPhone 13 |
 | TypeScript, build de produção, `make check` | `tsc --noEmit`, `make build`, `make check` (21 testes) | ✅ |
 
 Os 12 ficheiros de testes antigos que **já falhavam antes** destas alterações (ex.:
@@ -97,7 +116,6 @@ README-PROGRAMADOR avisava) continuam no mesmo estado; nenhum teste que passava 
 - **Não testado contra a API real da Stripe nem numa conta Cloudflare real** (não havia chaves
   nem conta). A Stripe foi simulada respeitando o formato da API e o esquema real de assinatura.
   Primeiro teste real recomendado: GUIA-STRIPE.md, secção 4, com chaves de teste.
-- Inscrições em **workshops** continuam com pagamento manual (não passam pela Stripe).
 - **Reembolsos** fazem-se no painel da Stripe; a aplicação apenas sinaliza os casos.
 - Envio de e-mails (verificação e recuperação de palavra-passe) requer `RESEND_API_KEY`; sem ele,
   convites por e-mail e recuperação ficam indisponíveis (as clientes podem marcar e pagar).

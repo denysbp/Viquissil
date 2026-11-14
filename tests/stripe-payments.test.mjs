@@ -389,3 +389,156 @@ test('without Stripe keys the checkout reports not configured (no simulated paym
     (e) => e.code === 'stripe_not_configured' && e.status === 503,
   );
 });
+
+// ── Workshops ──────────────────────────────────────────────────────────────
+import { kit } from './fixtures/kit.mjs';
+const student = { id: 'local:student-1', email: 'aluna@test.invalid', name: 'Aluna Teste' };
+async function makeWorkshop(db, who = student) {
+  return guestService(
+    db,
+    'public/workshops',
+    'POST',
+    {
+      course: 'Locs',
+      date: '2026-11-21',
+      date2: '2026-11-22',
+      municipality: 'Moita',
+      name: who.name,
+      age: 25,
+      phone: '+351913333333',
+      accept: true,
+      request_id: crypto.randomUUID(),
+      materials_commitment: kit(['Locs']),
+    },
+    'fp-' + who.id,
+    who,
+  );
+}
+
+test('workshop: full price checkout, webhook confirms, finance + notifications, no duplicates', async () => {
+  const db = createD1();
+  const { env, calls } = stripeEnv();
+  const receipt = await makeWorkshop(db);
+  assert.equal(receipt.kind, 'workshop');
+  assert.equal(receipt.total, 20000);
+  const checkout = await createBookingCheckout(
+    db,
+    env,
+    student,
+    { workshop_id: receipt.id, amount: 1 },
+    'x',
+  );
+  assert.equal(checkout.kind, 'workshop');
+  const p = calls[0].params;
+  assert.equal(p.get('line_items[0][price_data][unit_amount]'), '20000');
+  assert.equal(p.get('line_items[1][price_data][unit_amount]'), null);
+  assert.match(p.get('line_items[0][price_data][product_data][name]'), /Workshop · Locs/);
+  assert.equal(p.get('metadata[kind]'), 'workshop');
+  assert.equal(p.get('metadata[workshop_id]'), String(receipt.id));
+  assert.equal(
+    p.get('cancel_url'),
+    `https://viquissil.example/?pagamento=cancelado&workshop=${receipt.id}`,
+  );
+  // Another account cannot pay this registration.
+  await assert.rejects(createBookingCheckout(db, env, intruder, { workshop_id: receipt.id }, 'x'));
+  // A booking with the same numeric id is a different item (kinds do not collide).
+  let status = await paymentStatus(db, student, { workshop_id: receipt.id });
+  assert.equal(status.kind, 'workshop');
+  assert.equal(status.status, 'pending');
+  assert.equal(status.booking.reference, 'WS-' + receipt.id);
+  const event = {
+    id: 'evt_ws_1',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_test_session1',
+        amount_total: 20000,
+        currency: 'eur',
+        payment_status: 'paid',
+        payment_intent: 'pi_ws',
+        livemode: false,
+        metadata: { kind: 'workshop', item_id: String(receipt.id) },
+      },
+    },
+  };
+  assert.equal((await webhook(db, env, event)).result, 'confirmed');
+  status = await paymentStatus(db, student, { session_id: 'cs_test_session1' });
+  assert.equal(status.status, 'confirmed');
+  let { state } = await readState(db);
+  const a = state.workshops.find((w) => w.id === receipt.id);
+  assert.equal(a.payment_status, 'confirmed');
+  assert.equal(a.payment_method, 'stripe');
+  assert.equal(a.status, 'Recebida'); // payment does not skip the direction's decision
+  assert.deepEqual(
+    state.finance.filter((f) => f.workshop_id === a.id).map((f) => f.incoming),
+    [20000],
+  );
+  assert(
+    state.notifications.some((n) => n.user_id === a.user_id && /workshop recebido/.test(n.kind)),
+  );
+  assert.equal((await webhook(db, env, { ...event, id: 'evt_ws_2' })).result, 'already_confirmed');
+  ({ state } = await readState(db));
+  assert.equal(state.finance.filter((f) => f.workshop_id === a.id).length, 1);
+  await assert.rejects(
+    createBookingCheckout(db, env, student, { workshop_id: receipt.id }, 'x'),
+    /já está pago/,
+  );
+});
+
+test('workshop: refused registration paid later is flagged; manual confirmation is admin-only', async () => {
+  const db = createD1();
+  const { env } = stripeEnv();
+  const receipt = await makeWorkshop(db);
+  await createBookingCheckout(db, env, student, { workshop_id: receipt.id }, 'x');
+  await transact(db, (s) => {
+    s.workshops.find((w) => w.id === receipt.id).status = 'Recusada';
+    return null;
+  });
+  const res = await webhook(db, env, {
+    id: 'evt_ws_ref',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_test_session1',
+        amount_total: 20000,
+        currency: 'eur',
+        payment_status: 'paid',
+        metadata: { kind: 'workshop', item_id: String(receipt.id) },
+      },
+    },
+  });
+  assert.equal(res.result, 'attention');
+  let { state } = await readState(db);
+  assert.notEqual(state.workshops.find((w) => w.id === receipt.id).payment_status, 'confirmed');
+
+  // Manual confirmation (money received outside Stripe): direction only.
+  const db2 = createD1();
+  const r2 = await makeWorkshop(db2);
+  await assert.rejects(
+    service(db2, student, OWNER, `workshops/${r2.id}/confirm_payment`, 'POST', { verified: true }),
+  );
+  await service(db2, owner, OWNER, 'identity', 'GET', {});
+  await transact(db2, (s) => {
+    if (!s.users.some((u) => u.id === 1))
+      s.users.push({
+        id: 1,
+        identity_id: owner.id,
+        email: OWNER,
+        name: 'Direção',
+        role: 'admin',
+        active: 1,
+      });
+    return null;
+  });
+  await service(db2, owner, OWNER, `workshops/${r2.id}/confirm_payment`, 'POST', {
+    verified: true,
+  });
+  ({ state } = await readState(db2));
+  const a = state.workshops.find((w) => w.id === r2.id);
+  assert.equal(a.payment_status, 'confirmed');
+  assert.equal(a.payment_method, 'manual');
+  const list = await listPayments(db, env, { ...owner }).catch(() => null);
+  assert.equal(list, null); // db has no admin bound: list stays restricted
+});

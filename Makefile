@@ -30,6 +30,8 @@ check:
 e2e:
 	node tests/e2e/stripe-checkout.e2e.mjs
 	node tests/e2e/stripe-checkout.e2e.mjs mobile
+	node tests/e2e/workshop-checkout.e2e.mjs
+	node tests/e2e/workshop-checkout.e2e.mjs mobile
 cf-migrate:
 	node scripts/cloudflare.mjs migrate
 cf-deploy:

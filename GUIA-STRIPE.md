@@ -6,6 +6,10 @@ definir os segredos no Cloudflare.
 
 ## Como funciona
 
+Os pagamentos online cobrem **marcações** (sinal de 20% do serviço + material; VIP e marcações
+personalizadas na totalidade) e **inscrições em workshops** (valor total da inscrição). O fluxo
+abaixo é igual para ambos; nos workshops o browser envia `{ workshop_id }`.
+
 1. A cliente escolhe e personaliza o serviço, a data e os dados e revê o pedido.
 2. Ao carregar em **Continuar para pagamento**, o browser envia apenas o número da marcação
    (`POST /api/payments/checkout { booking_id }`).
@@ -105,6 +109,8 @@ Noutro terminal:
 ```bash
 make e2e
 ```
+
+(`make e2e` corre os testes de marcação e de workshop, em desktop e mobile.)
 
 `STRIPE_API_BASE` só aceita `http://127.0.0.1`/`localhost`; qualquer outro valor é ignorado e a
 chave secreta só é enviada para `api.stripe.com`. **Não defina `STRIPE_API_BASE` em produção.**

@@ -87,7 +87,8 @@ make cf-migrate
 ```
 
 As migrações são apenas aditivas: `0000` (estado da plataforma e uploads, original) e `0001`
-(pagamentos, eventos Stripe e autenticação). Nenhum dado existente é alterado.
+(pagamentos, eventos Stripe e autenticação) e `0002` (tipo de pagamento: marcação ou workshop).
+Nenhum dado existente é alterado.
 
 ### 5. Definir segredos
 

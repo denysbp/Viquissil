@@ -208,29 +208,40 @@
       '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>'
     );
   }
-  function payingView(message = 'A preparar o pagamento seguro…') {
+  function payingView(message = 'A preparar o pagamento seguro…', k = 'booking') {
     frame(
-      progress7(6) +
+      (k === 'workshop' ? '' : progress7(6)) +
         '<section class="vq-status-card"><span class="vq-spinner vq-spinner-lg" aria-hidden="true"></span><h1>' +
         esc(message) +
         '</h1><p>Vai ser redirecionada para a Stripe. Não feche esta página.</p></section>',
     );
   }
-  async function payNow(bookingId) {
-    payingView();
+  const payTarget = (value) => {
+    const [k, id] = String(value).includes(':') ? String(value).split(':') : ['booking', value];
+    return { kind: k === 'workshop' ? 'workshop' : 'booking', id: Number(id) };
+  };
+  const payAttr = (k, id) => esc(k + ':' + Number(id));
+  async function payNow(value) {
+    const t = payTarget(value);
+    payingView('A preparar o pagamento seguro…', t.kind);
     try {
-      const out = await fetchJSON('payments/checkout', 'POST', { booking_id: Number(bookingId) });
+      const out = await fetchJSON(
+        'payments/checkout',
+        'POST',
+        t.kind === 'workshop' ? { workshop_id: t.id } : { booking_id: t.id },
+      );
       if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
         throw Error('Ligação de pagamento inválida.');
       location.assign(out.url);
     } catch (e) {
-      paymentProblem(bookingId, e);
+      paymentProblem(value, e);
     }
   }
-  function paymentProblem(bookingId, e) {
+  function paymentProblem(value, e) {
+    const t = payTarget(value);
     const notConfigured = e?.code === 'stripe_not_configured';
     frame(
-      progress7(6) +
+      (t.kind === 'workshop' ? '' : progress7(6)) +
         '<section class="vq-status-card vq-status-warn"><span class="vq-status-icon" aria-hidden="true">!</span><h1>' +
         (notConfigured ? 'Pedido registado' : 'Não foi possível abrir o pagamento') +
         '</h1><p role="alert">' +
@@ -247,9 +258,11 @@
         (notConfigured
           ? ''
           : '<button type="button" class="btn primary" data-guest-pay="' +
-            Number(bookingId) +
+            payAttr(t.kind, t.id) +
             '">Tentar novamente</button>') +
-        '<a class="btn" href="/?painel_cliente=1">Ver as minhas marcações</a></div></section>',
+        '<a class="btn" href="/?painel_cliente=1">' +
+        (t.kind === 'workshop' ? 'Ver as minhas inscrições' : 'Ver as minhas marcações') +
+        '</a></div></section>',
     );
   }
   const STATUS_VIEW = {
@@ -285,11 +298,18 @@
     ],
   };
   function paymentResultView(p, timedOut = false) {
-    const [tone, ico, title, text] = STATUS_VIEW[p.status] || STATUS_VIEW.pending;
+    const ws = p.kind === 'workshop';
+    let [tone, ico, title, text] = STATUS_VIEW[p.status] || STATUS_VIEW.pending;
+    if (ws && p.status === 'confirmed')
+      text =
+        'Recebemos o pagamento do workshop. A direção confirma a data da turma e envia-lhe a informação no painel.';
+    if (ws && p.status === 'expired')
+      text =
+        'A sessão expirou antes do pagamento. A sua inscrição continua guardada — pode tentar novamente.';
     const b = p.booking || {};
     const canRetry = ['failed', 'expired'].includes(p.status) && b.payment_status !== 'confirmed';
     frame(
-      progress7(p.status === 'confirmed' ? 7 : 6) +
+      (ws ? '' : progress7(p.status === 'confirmed' ? 7 : 6)) +
         '<section class="vq-status-card vq-status-' +
         tone +
         '">' +
@@ -313,17 +333,25 @@
         '</h2><span class="guest-reference">' +
         esc(b.reference || '') +
         '</span></header>' +
-        '<p><strong>' +
-        esc(prettyDate(b.date)) +
-        ' · ' +
-        esc(b.time || '') +
-        '</strong></p>' +
+        (b.date
+          ? '<p><strong>' +
+            esc(prettyDate(b.date)) +
+            ' · ' +
+            esc(
+              ws
+                ? '08h–18h' + (b.status === 'Confirmada' ? '' : ' · data por confirmar')
+                : b.time || '',
+            ) +
+            '</strong></p>'
+          : '') +
         (b.lines?.length
           ? '<ul class="vq-summary-lines">' +
             b.lines.map((l) => '<li>' + esc(l) + '</li>').join('') +
             '</ul>'
           : '') +
-        '<dl class="vq-price"><div><dt>Total do serviço</dt><dd>' +
+        '<dl class="vq-price"><div><dt>' +
+        (ws ? 'Preço do workshop' : 'Total do serviço') +
+        '</dt><dd>' +
         money(b.total) +
         '</dd></div>' +
         '<div class="vq-price-now"><dt>' +
@@ -331,34 +359,47 @@
         '</dt><dd>' +
         money(p.amount) +
         '</dd></div>' +
-        '<div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>' +
-        money(p.remaining_due) +
-        '</dd></div></dl></section>' +
+        (p.remaining_due
+          ? '<div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>' +
+            money(p.remaining_due) +
+            '</dd></div>'
+          : '') +
+        '</dl></section>' +
         '<div class="guest-receipt-actions">' +
         (canRetry
           ? '<button type="button" class="btn primary" data-guest-pay="' +
-            Number(b.id) +
+            payAttr(ws ? 'workshop' : 'booking', b.id) +
             '">Tentar pagar novamente</button>'
+          : '') +
+        (ws && b.materials_url
+          ? '<a class="btn" href="' + esc(b.materials_url) + '">Lista de materiais</a>'
           : '') +
         (tone === 'wait' && timedOut
           ? '<button type="button" class="btn primary" data-guest="check-again">Verificar novamente</button>'
           : '') +
         '<a class="btn' +
         (p.status === 'confirmed' ? ' primary' : '') +
-        '" href="/?painel_cliente=1">Ver as minhas marcações</a><a class="btn" href="/?reservar=1">Voltar ao início</a></div>',
+        '" href="/?painel_cliente=1">' +
+        (ws ? 'Ver as minhas inscrições' : 'Ver as minhas marcações') +
+        '</a><a class="btn" href="/?reservar=1">Voltar ao início</a></div>',
     );
   }
   async function showPaymentResult(params) {
     clearTimeout(pollTimer);
     const outcome = params.get('pagamento');
     if (outcome === 'cancelado') {
-      const id = Number(params.get('pedido'));
+      const ws = params.has('workshop');
+      const id = Number(params.get(ws ? 'workshop' : 'pedido'));
       frame(
-        progress7(6) +
-          '<section class="vq-status-card vq-status-warn"><span class="vq-status-icon" aria-hidden="true">×</span><h1>Pagamento cancelado</h1><p>Não foi cobrado nenhum valor. A sua marcação ficou guardada, mas só fica confirmada depois do pagamento do sinal.</p><div class="guest-receipt-actions">' +
+        (ws ? '' : progress7(6)) +
+          '<section class="vq-status-card vq-status-warn"><span class="vq-status-icon" aria-hidden="true">×</span><h1>Pagamento cancelado</h1><p>' +
+          (ws
+            ? 'Não foi cobrado nenhum valor. A sua inscrição ficou guardada; pode pagar quando quiser no seu painel.'
+            : 'Não foi cobrado nenhum valor. A sua marcação ficou guardada, mas só fica confirmada depois do pagamento do sinal.') +
+          '</p><div class="guest-receipt-actions">' +
           (id
             ? '<button type="button" class="btn primary" data-guest-pay="' +
-              id +
+              payAttr(ws ? 'workshop' : 'booking', id) +
               '">Pagar agora</button>'
             : '') +
           '<a class="btn" href="/?painel_cliente=1">Ver as minhas marcações</a></div></section>',
@@ -1282,7 +1323,18 @@
             '</b><span>Restante no dia do serviço</span><b>' +
             money(quote.remaining_due) +
             '</b></div>'
-          : '') +
+          : Number(quote?.total) > 0
+            ? '<div class="guest-pay"><span>Pagamento do workshop · valor total</span><b>' +
+              money(quote.total) +
+              '</b></div>' +
+              (payCfg.enabled
+                ? '<div class="vq-stripe"><span class="vq-stripe-logo" aria-hidden="true">stripe</span><p>Depois de enviar, é redirecionada para a página segura da Stripe. Os dados do cartão nunca passam pelo site da Viquissil.' +
+                  (payCfg.mode === 'test'
+                    ? ' <span class="vq-test-badge">Modo de testes</span>'
+                    : '') +
+                  '</p></div>'
+                : '')
+            : '') +
         '</section><div class="guest-form-grid">' +
         field('name', 'Nome completo', 'text', 'required maxlength="200" autocomplete="name"') +
         field('age', 'Idade', 'number', 'required min="1" max="120" step="1"') +
@@ -1342,7 +1394,11 @@
         '<p id="guest-error" class="form-error" tabindex="-1" role="alert"></p><button id="guest-next" class="btn primary guest-next" type="submit" ' +
         '' +
         '>' +
-        (step === 3 ? 'Enviar pedido' : 'Continuar') +
+        (step === 3
+          ? payCfg.enabled && Number(quote?.total) > 0
+            ? '🔒 Inscrever e pagar · ' + money(quote.total)
+            : 'Enviar pedido'
+          : 'Continuar') +
         ' →</button></form>' +
         policy(),
     );
@@ -1476,7 +1532,12 @@
       } catch {}
       if (kind === 'client' && payCfg.enabled && receipt.status === 'awaiting_payment') {
         busy = false;
-        await payNow(receipt.id);
+        await payNow('booking:' + receipt.id);
+        return;
+      }
+      if (kind === 'workshop' && payCfg.enabled && Number(receipt.total) > 0) {
+        busy = false;
+        await payNow('workshop:' + receipt.id);
         return;
       }
       showReceipt();
