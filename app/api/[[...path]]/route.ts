@@ -2,11 +2,11 @@ import { vipInvitationService, findVipInvitation } from '../../../lib/vip-invita
 import { env } from 'cloudflare:workers';
 import { guestService } from '../../../lib/guest-booking.mjs';
 import { service } from '../../../lib/service.mjs';
-import { readState } from '../../../lib/store.mjs';
+import { readState, HttpError } from '../../../lib/store.mjs';
 import { smsConfigured } from '../../../lib/sms.mjs';
 import { stripeConfig } from '../../../lib/stripe.mjs';
 import {
-  createBookingCheckout,
+  createItemCheckout,
   handleStripeWebhook,
   listPayments,
   paymentStatus,
@@ -161,13 +161,13 @@ async function handle(request: Request) {
           return json({ error: 'Formato inválido.' }, 415);
         const raw = await request.text();
         if (raw.length > 2000) return json({ error: 'Pedido demasiado grande.' }, 413);
-        let data: { booking_id?: unknown };
+        let data: { booking_id?: unknown; workshop_id?: unknown };
         try {
           data = JSON.parse(raw);
         } catch {
           return json({ error: 'Pedido inválido.' }, 400);
         }
-        return json(await createBookingCheckout(db, env, who, data, url.origin));
+        return json(await createItemCheckout(db, env, who, data, url.origin));
       }
       if (path === 'payments/status' && request.method === 'GET')
         return json(await paymentStatus(db, who, Object.fromEntries(url.searchParams)));
@@ -317,12 +317,15 @@ async function handle(request: Request) {
     }
     return json(result);
   } catch (error: any) {
-    console.error('Viquissil API:', error?.status || 'validation');
+    // 503/507 are deliberate configuration/capacity messages (e.g. missing VQ_OWNER_EMAIL),
+    // safe to show; other server errors stay generic.
+    const explained = [503, 507].includes(error?.status) && error instanceof HttpError;
+    console.error('Viquissil API:', error?.status || 'validation', explained ? error.message : '');
     return json(
       {
         ...(error?.code ? { code: error.code } : {}),
         error:
-          error?.status >= 500 && error?.code !== 'stripe_not_configured'
+          error?.status >= 500 && !explained && error?.code !== 'stripe_not_configured'
             ? 'Não foi possível concluir. Tente novamente.'
             : error?.message || 'Pedido inválido.',
       },
