@@ -150,11 +150,7 @@
             ? '<p class="vq-summary-meta">' +
               esc(prettyDate(d.date)) +
               (d.time ? ' · ' + esc(d.time) : '') +
-              (d.location_type === 'studio'
-                ? '<br>' + esc(studioInfo().label)
-                : d.municipality
-                  ? '<br>Ao domicílio · ' + esc(d.municipality)
-                  : '') +
+              (d.municipality ? '<br>' + placeLabel() + ' · ' + esc(d.municipality) : '') +
               '</p>'
             : '') +
           (quote
@@ -185,9 +181,10 @@
       '</strong>' +
       (quote?.minutes ? ' · ' + duration(quote.minutes) : '') +
       '<br>' +
-      (d.location_type === 'studio'
-        ? '<strong>' + esc(studioInfo().label) + '</strong>'
-        : 'Ao domicílio · ' + esc(d.municipality)) +
+      '<strong>' +
+      placeLabel() +
+      '</strong> · ' +
+      esc(d.municipality) +
       '<br>' +
       esc(d.address || '') +
       '</p></section>' +
@@ -618,7 +615,7 @@
     if (step === 1) {
       if ((kind === 'client' && !d.category_id) || (kind === 'workshop' && !d.course))
         mark('.guest-catalogue', 'Escolhe uma opção.');
-      if (kind === 'client' && d.category_id && d.location_type !== 'studio') {
+      if (kind === 'client' && d.category_id) {
         if (!d.municipality) mark('[name="municipality"]', 'Escolhe o município.');
         if (!d.address?.trim()) mark('[name="address"]', 'Preenche a morada.');
       }
@@ -711,63 +708,50 @@
       weavePart: 'middle',
       weaveLeaveBack: 'no',
       journey_version: 25,
-      location_type: d.location_type === 'studio' ? 'studio' : 'home',
+      location_type: d.location_type === 'home' ? 'home' : 'studio',
     });
   }
-  // First choices right after picking a service: where it happens and hair stretching (+5 €).
-  const studioInfo = () =>
-    catalogue?.studio || {
-      label: 'Vou até à profissional',
-      address: 'Praceta Carlos Vilhena 17, 2835-123 Baixa da Banheira',
-      municipality: 'Moita',
-    };
+  // First choices right after picking a service: "Sem deslocação" / "Com deslocação +10 €",
+  // the client's address (needed in both cases) and "Esticar o cabelo connosco +5 €".
+  const placeLabel = () => (d.location_type === 'home' ? 'Com deslocação' : 'Sem deslocação');
   function first() {
     const id = Number(d.category_id);
-    const place = d.location_type === 'studio' ? 'studio' : 'home';
-    const option = (value, title, text) =>
+    const place = d.location_type === 'home' ? 'home' : 'studio';
+    const option = (value, title) =>
       '<label class="vq-place-option"><input type="radio" name="location_type" value="' +
       value +
       '" ' +
       (place === value ? 'checked' : '') +
       '><span><strong>' +
       esc(title) +
-      '</strong><small>' +
-      esc(text) +
-      '</small></span></label>';
+      '</strong></span></label>';
     return (
-      '<fieldset class="vq-place"><legend>Onde quer o serviço?</legend><div class="vq-place-grid">' +
-      option('home', 'Ao domicílio', 'A profissional vai até si · +10 € de deslocação') +
-      option('studio', studioInfo().label, 'Morada da profissional: ' + studioInfo().address) +
+      '<fieldset class="vq-place"><legend>Como pretende o atendimento?</legend><div class="vq-place-grid">' +
+      option('studio', 'Sem deslocação') +
+      option('home', 'Com deslocação +10 €') +
       '</div>' +
+      '<div class="vq-home-address"><p class="vq-home-title">' +
       (place === 'home'
-        ? '<div class="vq-home-address"><p class="vq-home-title">A sua morada</p><div class="guest-form-grid">' +
-          select('municipality', 'Município', [
-            ['', 'Escolhe o município'],
-            ...catalogue.municipalities,
-          ]) +
-          field(
-            'address',
-            'Morada completa',
-            'text',
-            'required maxlength="500" autocomplete="street-address" placeholder="Rua, número, andar e código postal"',
-          ) +
-          '</div></div>'
-        : '') +
-      '</fieldset>' +
+        ? 'Morada onde será feito o atendimento'
+        : 'A sua morada · para encontrarmos a profissional mais próxima') +
+      '</p><div class="guest-form-grid">' +
+      select('municipality', 'Município', [
+        ['', 'Escolhe o município'],
+        ...catalogue.municipalities,
+      ]) +
+      field(
+        'address',
+        'Morada completa',
+        'text',
+        'required maxlength="500" autocomplete="street-address" placeholder="Rua, número, andar e código postal"',
+      ) +
+      '</div></div></fieldset>' +
       ([1, 5, 6, 7, 8, 9].includes(id)
-        ? '<div class="vq-first-extra">' + check('stretch', 'Esticar o cabelo · +5 €') + '</div>'
+        ? '<label class="vq-stretch"><input type="checkbox" name="stretch" ' +
+          (d.stretch ? 'checked' : '') +
+          '><span>Esticar o cabelo connosco +5 €</span></label>'
         : '')
     );
-  }
-  function syncLocation() {
-    const s = studioInfo();
-    if (d.location_type === 'studio') {
-      d.municipality = s.municipality;
-      d.address = s.address;
-    } else if (d.address === s.address) {
-      d.address = '';
-      d.municipality = '';
-    }
   }
   function config() {
     const id = Number(d.category_id),
@@ -1018,8 +1002,7 @@
       d.extras = fd.getAll('extras');
       d.shape = fd.has('shape');
       d.stretch = fd.has('stretch');
-      d.location_type = d.location_type === 'studio' ? 'studio' : 'home';
-      syncLocation();
+      d.location_type = d.location_type === 'home' ? 'home' : 'studio';
       if (!String(d.kind).endsWith('Gel')) d.shape = false;
     }
     if (step === 2 && kind === 'workshop') {
@@ -1347,25 +1330,17 @@
             workshopMaterials()
           : field('date', 'Dia', 'date', 'required min="' + today() + '"') +
             '<h2>Hora</h2><div id="guest-slots"></div>' +
-            (d.location_type === 'studio'
-              ? '<input type="hidden" name="municipality" value="' +
-                esc(studioInfo().municipality) +
-                '"><input type="hidden" name="address" value="' +
-                esc(studioInfo().address) +
-                '"><div class="vq-place-info"><strong>📍 ' +
-                esc(studioInfo().label) +
-                '</strong><span>' +
-                esc(studioInfo().address) +
-                '</span><button type="button" class="text-btn" data-guest-edit="1">Prefiro ao domicílio</button></div>'
-              : '<input type="hidden" name="municipality" value="' +
-                esc(d.municipality || '') +
-                '"><input type="hidden" name="address" value="' +
-                esc(d.address || '') +
-                '"><div class="vq-place-info"><strong>📍 Ao domicílio · ' +
-                esc(d.municipality || '') +
-                '</strong><span>' +
-                esc(d.address || '') +
-                '</span><button type="button" class="text-btn" data-guest-edit="1">Alterar morada</button></div>'));
+            '<input type="hidden" name="municipality" value="' +
+            esc(d.municipality || '') +
+            '"><input type="hidden" name="address" value="' +
+            esc(d.address || '') +
+            '"><div class="vq-place-info"><strong>📍 ' +
+            placeLabel() +
+            ' · ' +
+            esc(d.municipality || '') +
+            '</strong><span>' +
+            esc(d.address || '') +
+            '</span><button type="button" class="text-btn" data-guest-edit="1">Alterar</button></div>');
     if (step === 3 && kind === 'client')
       body =
         '<h1>Os seus dados</h1><p class="guest-lead">Usamos estes dados apenas para esta marcação.</p><div class="guest-form-grid">' +
@@ -1525,12 +1500,8 @@
     collect(form);
     if (step === 1) {
       if (kind === 'client' && !quote) throw Error('Escolhe o serviço e aguarda o preço.');
-      if (
-        kind === 'client' &&
-        d.location_type !== 'studio' &&
-        (!d.municipality || !d.address?.trim())
-      )
-        throw Error('Indica o município e a morada completa para o serviço ao domicílio.');
+      if (kind === 'client' && (!d.municipality || !d.address?.trim()))
+        throw Error('Indica o município e a morada completa.');
       if (kind === 'workshop') {
         if (!d.course) throw Error('Escolhe uma técnica.');
         catalogue = await api('catalogue');

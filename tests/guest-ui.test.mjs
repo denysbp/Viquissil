@@ -235,9 +235,12 @@ assert.match(html, /data-guest-category="1"/);
 click({ guestCategory: '1' });
 await tick();
 // First choices: at home (default, +10 €, asks the client's address) or going to the professional.
-assert.match(html, /name="location_type" value="home" checked/);
-assert.match(html, /Vou até à profissional/);
+assert.match(html, /name="location_type" value="studio" checked/);
+assert.match(html, /Como pretende o atendimento\?/);
+assert.match(html, /Com deslocação \+10 €/);
+assert.match(html, /Sem deslocação/);
 assert.match(html, /A sua morada/);
+assert.match(html, /Esticar o cabelo connosco \+5 €/);
 assert(html.indexOf('name="location_type"') < html.indexOf('name="stretch"'));
 assert(html.indexOf('name="stretch"') < html.indexOf('name="hairTechnique"'));
 await submit();
@@ -249,7 +252,7 @@ await submit([
   ['address', 'Rua 1'],
 ]);
 assert.match(html, /<h1>Dia e local/);
-assert.match(html, /Ao domicílio · Lisboa/);
+assert.match(html, /Com deslocação · Lisboa/);
 assert(html.indexOf('name="date"') < html.indexOf('id="guest-slots"'));
 await change('date', [['date', '2026-11-14']]);
 // The municipality is already known from step 1, so real availability is checked at once.
