@@ -150,7 +150,11 @@
             ? '<p class="vq-summary-meta">' +
               esc(prettyDate(d.date)) +
               (d.time ? ' · ' + esc(d.time) : '') +
-              (d.municipality ? '<br>' + esc(d.municipality) : '') +
+              (d.location_type === 'studio'
+                ? '<br>' + esc(studioInfo().label)
+                : d.municipality
+                  ? '<br>Ao domicílio · ' + esc(d.municipality)
+                  : '') +
               '</p>'
             : '') +
           (quote
@@ -181,7 +185,9 @@
       '</strong>' +
       (quote?.minutes ? ' · ' + duration(quote.minutes) : '') +
       '<br>' +
-      esc(d.municipality) +
+      (d.location_type === 'studio'
+        ? '<strong>' + esc(studioInfo().label) + '</strong>'
+        : 'Ao domicílio · ' + esc(d.municipality)) +
       '<br>' +
       esc(d.address || '') +
       '</p></section>' +
@@ -701,7 +707,48 @@
       weavePart: 'middle',
       weaveLeaveBack: 'no',
       journey_version: 25,
+      location_type: d.location_type === 'studio' ? 'studio' : 'home',
     });
+  }
+  // First choices right after picking a service: where it happens and hair stretching (+5 €).
+  const studioInfo = () =>
+    catalogue?.studio || {
+      label: 'No espaço Viquissil',
+      address: 'Praceta Carlos Vilhena 17, 2835-123 Baixa da Banheira',
+      municipality: 'Moita',
+    };
+  function first() {
+    const id = Number(d.category_id);
+    const place = d.location_type === 'studio' ? 'studio' : 'home';
+    const option = (value, title, text) =>
+      '<label class="vq-place-option"><input type="radio" name="location_type" value="' +
+      value +
+      '" ' +
+      (place === value ? 'checked' : '') +
+      '><span><strong>' +
+      esc(title) +
+      '</strong><small>' +
+      esc(text) +
+      '</small></span></label>';
+    return (
+      '<fieldset class="vq-place"><legend>Onde quer o serviço?</legend><div class="vq-place-grid">' +
+      option('home', 'Ao domicílio', 'Vamos até à sua morada · deslocação 0 €') +
+      option('studio', studioInfo().label, studioInfo().address) +
+      '</div></fieldset>' +
+      ([1, 5, 6, 7, 8, 9].includes(id)
+        ? '<div class="vq-first-extra">' + check('stretch', 'Esticar o cabelo · +5 €') + '</div>'
+        : '')
+    );
+  }
+  function syncLocation() {
+    const s = studioInfo();
+    if (d.location_type === 'studio') {
+      d.municipality = s.municipality;
+      d.address = s.address;
+    } else if (d.address === s.address) {
+      d.address = '';
+      d.municipality = '';
+    }
   }
   function config() {
     const id = Number(d.category_id),
@@ -865,7 +912,6 @@
           )
           .join('') +
         '</fieldset>';
-    if ([1, 5, 6, 7, 8, 9].includes(id)) out += check('stretch', 'Esticar o cabelo · +5 €');
     if ([1, 6, 7, 8].includes(id))
       out +=
         select('material', 'Material', [
@@ -913,7 +959,7 @@
               ['yes', 'Sim'],
             ])
           : '');
-    return '<div class="guest-form-grid">' + out + '</div>';
+    return first() + '<div class="guest-form-grid">' + out + '</div>';
   }
   function summary() {
     const q = quote;
@@ -953,6 +999,8 @@
       d.extras = fd.getAll('extras');
       d.shape = fd.has('shape');
       d.stretch = fd.has('stretch');
+      d.location_type = d.location_type === 'studio' ? 'studio' : 'home';
+      syncLocation();
       if (!String(d.kind).endsWith('Gel')) d.shape = false;
     }
     if (step === 2 && kind === 'workshop') {
@@ -1280,16 +1328,26 @@
             workshopMaterials()
           : field('date', 'Dia', 'date', 'required min="' + today() + '"') +
             '<h2>Hora</h2><div id="guest-slots"></div>' +
-            select('municipality', 'Município', [
-              ['', 'Escolhe o município'],
-              ...catalogue.municipalities,
-            ]) +
-            field(
-              'address',
-              'Morada completa',
-              'text',
-              'required maxlength="500" autocomplete="street-address" placeholder="Rua, número, andar e código postal"',
-            ));
+            (d.location_type === 'studio'
+              ? '<input type="hidden" name="municipality" value="' +
+                esc(studioInfo().municipality) +
+                '"><input type="hidden" name="address" value="' +
+                esc(studioInfo().address) +
+                '"><div class="vq-place-info"><strong>📍 ' +
+                esc(studioInfo().label) +
+                '</strong><span>' +
+                esc(studioInfo().address) +
+                '</span><button type="button" class="text-btn" data-guest-edit="1">Prefiro ao domicílio</button></div>'
+              : select('municipality', 'Município', [
+                  ['', 'Escolhe o município'],
+                  ...catalogue.municipalities,
+                ]) +
+                field(
+                  'address',
+                  'Morada completa',
+                  'text',
+                  'required maxlength="500" autocomplete="street-address" placeholder="Rua, número, andar e código postal"',
+                )));
     if (step === 3 && kind === 'client')
       body =
         '<h1>Os seus dados</h1><p class="guest-lead">Usamos estes dados apenas para esta marcação.</p><div class="guest-form-grid">' +
