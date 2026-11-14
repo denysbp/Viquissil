@@ -8,10 +8,11 @@ import {
   readSessionToken,
   safeReturnTo,
   sessionCookie,
+  adminCookie,
   sha256,
   withTrustedIdentity,
 } from '../lib/auth.mjs';
-import { authPage } from '../lib/auth-page.mjs';
+import { adminPage, authPage } from '../lib/auth-page.mjs';
 
 const htmlHeaders = {
   'Content-Type': 'text/html; charset=utf-8',
@@ -47,6 +48,8 @@ async function authenticate(request: Request, env: Cloudflare.Env): Promise<Requ
       `${url.origin}/entrar?return_to=${encodeURIComponent(safeReturnTo(url.searchParams.get('return_to')))}`,
       302,
     );
+  if (path === '/admin' && request.method === 'GET')
+    return new Response(adminPage(), { headers: htmlHeaders });
   if (path === '/entrar' && request.method === 'GET')
     return new Response(authPage(url, { emailDelivery: emailConfigured(env) }), {
       headers: htmlHeaders,
@@ -58,16 +61,12 @@ async function authenticate(request: Request, env: Cloudflare.Env): Promise<Requ
         .prepare('DELETE FROM auth_sessions WHERE id = ?')
         .bind(await sha256(token))
         .run();
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: '/',
-        'Set-Cookie': sessionCookie('', url.protocol === 'https:', 0),
-        'Cache-Control': 'no-store',
-      },
-    });
+    const out = new Headers({ Location: '/', 'Cache-Control': 'no-store' });
+    out.append('Set-Cookie', sessionCookie('', url.protocol === 'https:', 0));
+    out.append('Set-Cookie', adminCookie('', url.protocol === 'https:', 0));
+    return new Response(null, { status: 303, headers: out });
   }
-  return withTrustedIdentity(db || null, request, 'local');
+  return withTrustedIdentity(db || null, request, 'local', env);
 }
 
 const worker = {

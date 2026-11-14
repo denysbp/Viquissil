@@ -68,6 +68,14 @@ Settings → Build):
 5. Defina os segredos do Worker em Settings → Variables and Secrets (ver passo 5 abaixo). O deploy
    mantém as variáveis definidas no painel.
 
+## Entrar como direção (`/admin`)
+
+Abra `https://O-SEU-DOMINIO/admin` e entre com o e-mail de `VQ_OWNER_EMAIL` e o valor de
+`VQ_OWNER_SETUP_TOKEN`. Não é preciso conta registada: a sessão fica num cookie assinado
+(HttpOnly, Secure, 12 horas), sem nada guardado na base de dados. Tentativas limitadas por IP.
+Para terminar todas as sessões da direção, mude o `VQ_OWNER_SETUP_TOKEN` no Cloudflare.
+Guarde o token como **Secret** e use um valor longo e aleatório: funciona como palavra-passe.
+
 ## Publicação em produção
 
 ### 1. Autenticar o Wrangler
