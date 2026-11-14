@@ -585,32 +585,31 @@ test('workshop: a non-client account (e.g. the direction) can register with the 
   assert.equal(state.users.find((u) => u.id === 1).role, 'admin');
 });
 
-test('service location: at home (+10 €) or going to the professional; stretching adds 5 €', async () => {
+test('atendimento: com deslocação (+10 €) ou sem deslocação; client address in both; stretching +5 €', async () => {
   const db = createD1();
   const base = { ...choice, material: 'own' };
   const home = await guestService(db, 'public/quote', 'POST', { ...base, location_type: 'home' });
-  const studioQ = await guestService(db, 'public/quote', 'POST', {
+  const noTravel = await guestService(db, 'public/quote', 'POST', {
     ...base,
     location_type: 'studio',
   });
-  assert.equal(home.total - studioQ.total, 1000); // home service: +10 € travel
-  assert.equal(home.service_total - studioQ.service_total, 1000);
-  assert.equal(home.service_deposit, Math.round(home.service_total * 0.2)); // 20% rule includes travel
+  assert.equal(home.total - noTravel.total, 1000); // com deslocação: +10 €
+  assert.equal(home.service_deposit, Math.round(home.service_total * 0.2)); // 20% includes travel
   assert.equal(home.upfront_total, home.service_deposit + home.material_total);
-  assert(home.lines.includes('Deslocação ao domicílio · 10.00 €'));
-  assert(studioQ.lines.some((l) => /Local: na profissional · Praceta Carlos Vilhena 17/.test(l)));
-  assert(!studioQ.lines.some((l) => /Deslocação/.test(l)));
+  assert(home.lines.includes('Com deslocação · 10.00 €'));
+  assert(noTravel.lines.some((l) => /sem deslocação/.test(l)));
+  assert(!noTravel.lines.some((l) => /Com deslocação/.test(l)));
   const stretched = await guestService(db, 'public/quote', 'POST', {
     ...base,
     location_type: 'studio',
     stretch: true,
   });
-  assert.equal(stretched.total - studioQ.total, 500);
+  assert.equal(stretched.total - noTravel.total, 500);
   await assert.rejects(
     guestService(db, 'public/quote', 'POST', { ...base, location_type: 'outro' }),
-    /onde/,
+    /atendimento/,
   );
-  // Booking at the space: no client address needed; the space address is stored.
+  // "Sem deslocação" keeps the client's own address and area (to match a nearby professional).
   const receipt = await guestService(
     db,
     'public/bookings',
@@ -620,6 +619,8 @@ test('service location: at home (+10 €) or going to the professional; stretchi
       location_type: 'studio',
       date: future,
       time: '10:00',
+      municipality: 'Lisboa',
+      address: 'Rua da Cliente 5, 1000-000 Lisboa',
       name: client.name,
       age: 30,
       phone: '+351912345678',
@@ -632,8 +633,7 @@ test('service location: at home (+10 €) or going to the professional; stretchi
   const { state } = await readState(db);
   const b = state.bookings.find((x) => x.id === receipt.id);
   assert.equal(b.location_type, 'studio');
-  assert.match(b.address, /Praceta Carlos Vilhena 17/);
-  assert.equal(b.city, 'Margem Sul');
-  assert(JSON.parse(b.options).some((l) => /Local: na profissional/.test(l)));
-  assert.equal(b.total, studioQ.total);
+  assert.equal(b.address, 'Rua da Cliente 5, 1000-000 Lisboa');
+  assert.equal(b.city, 'Lisboa');
+  assert.equal(b.total, noTravel.total);
 });

@@ -6471,3 +6471,34 @@ button.stat-link:focus-visible {
   font-weight: 700;
   color: var(--vq-ink);
 }
+/* Location options as simple cards (centred title) and a prominent stretch option */
+.vq-place-option {
+  align-items: center;
+  justify-content: center;
+  min-height: 84px;
+  font-size: 16px;
+}
+.vq-stretch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--vq-line);
+  border-radius: var(--vq-radius);
+  padding: 18px 20px;
+  margin: 0 0 22px;
+  background: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--vq-ink);
+  cursor: pointer;
+}
+.vq-stretch input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--vq-plum);
+}
+.vq-stretch:has(input:checked) {
+  border: 2px solid var(--vq-plum);
+  padding: 17px 19px;
+  background: var(--vq-rose);
+}
