@@ -1032,6 +1032,7 @@ document.addEventListener('submit', (e) => {
               ? `Pedido enviado a ${result.eligible} profissionais elegíveis.`
               : 'Pedido criado. A equipa vai procurar uma profissional para a sua zona.',
           );
+          await startCheckout96('booking', result);
           break;
         }
         case 'profile-form':
@@ -1136,7 +1137,7 @@ navItems = () => {
 content = () =>
   page === 'regions' ? regions() : page === 'marketing' ? marketing() : oldContent();
 const shell = (body, step = 0, total = 1) =>
-  `<main class="journey"><a class="wordmark" href="/">VIQUISSIL<span>SERVIÇOS DE BELEZA</span></a><div class="progress"><i style="width:${(100 * step) / total}%"></i></div><section class="journey-body">${body}</section><p class="tiny">Dados guardados na Viquissil · pagamento por Instagram</p></main>`;
+  `<main class="journey"><a class="wordmark" href="/">VIQUISSIL<span>SERVIÇOS DE BELEZA</span></a><div class="progress"><i style="width:${(100 * step) / total}%"></i></div><section class="journey-body">${body}</section><p class="tiny">Dados guardados na Viquissil · ${S?.payments_online ? 'pagamento seguro com Stripe' : 'pagamento por Instagram'}</p></main>`;
 login = () => {
   if (location.hash === '#direcao' || location.hash === '#equipa') {
     const admin = location.hash === '#direcao';
@@ -1234,7 +1235,10 @@ function registration() {
 }
 const terms = (role) =>
   role === 'client'
-    ? 'O pedido só é aprovado após a direção verificar o recebimento do sinal de 20%, combinado por Instagram. Não expira automaticamente. As marcações apenas podem ser remarcadas. O valor já pago mantém-se como saldo associado à marcação na aplicação. O sinal corresponde a 20% apenas do serviço. O material é pago na totalidade com o sinal. ' +
+    ? (S?.payments_online
+        ? 'O pedido é aprovado assim que o sinal de 20% for pago online, com segurança, através da Stripe.'
+        : 'O pedido só é aprovado após a direção verificar o recebimento do sinal de 20%, combinado por Instagram.') +
+      ' Não expira automaticamente. As marcações apenas podem ser remarcadas. O valor já pago mantém-se como saldo associado à marcação na aplicação. O sinal corresponde a 20% apenas do serviço. O material é pago na totalidade com o sinal. ' +
       (Number(draft?.category_id) === 3
         ? 'Manutenção de cílios: até 7 dias aplica-se a primeira tabela; 8–14 dias, a segunda; 15–21 dias, confirme com a direção; após 3 semanas, nova aplicação.'
         : '') +
@@ -1552,7 +1556,12 @@ document.addEventListener(
         pageNumber = 1;
         await refresh();
         detail(result.id);
-        toast('Pedido recebido. Contacte a direção no Instagram para combinar o sinal.');
+        toast(
+          S.payments_online
+            ? 'Pedido recebido. Pague o sinal para confirmar a marcação.'
+            : 'Pedido recebido. Contacte a direção no Instagram para combinar o sinal.',
+        );
+        await startCheckout96('booking', result);
       }
       if (f.getAttribute('id') === 'zones-new') {
         await api('availability', 'PATCH', { available: true, zones: fd.getAll('zones') });
@@ -1796,7 +1805,7 @@ customize = () => {
     title = 'Confirme o seu momento.';
     try {
       const q = currentQuote();
-      body = `${q.lines.map((l) => `<p>${esc(l)}</p>`).join('')}<p>${esc(draft.date)} · ${esc(draft.time)} · ${esc(draft.city)}</p>${paymentBreakdown(q)}<p class="notice">Pagamento combinado por mensagem no Instagram. Nenhum pagamento é feito neste site.</p><p class="notice">${terms('client')}</p><label class="choice-small"><input type="checkbox" name="accept" required> Aceito as condições de reserva e remarcação.</label><p class="tiny">Envie o resumo e o comprovativo por mensagem no Instagram. O pedido fica pendente até a direção verificar a receção do sinal; não expira automaticamente.</p>`;
+      body = `${q.lines.map((l) => `<p>${esc(l)}</p>`).join('')}<p>${esc(draft.date)} · ${esc(draft.time)} · ${esc(draft.city)}</p>${paymentBreakdown(q)}<p class="notice">${S.payments_online ? 'Depois de enviar o pedido, é redirecionada para a página segura da Stripe para pagar o sinal.' : 'Pagamento combinado por mensagem no Instagram. Nenhum pagamento é feito neste site.'}</p><p class="notice">${terms('client')}</p><label class="choice-small"><input type="checkbox" name="accept" required> Aceito as condições de reserva e remarcação.</label><p class="tiny">Envie o resumo e o comprovativo por mensagem no Instagram. O pedido fica pendente até a direção verificar a receção do sinal; não expira automaticamente.</p>`;
     } catch (e) {
       body = `<p class="notice">${esc(e.message)} Volte atrás para ajustar.</p>`;
     }
@@ -2301,12 +2310,13 @@ document.addEventListener(
               await api('login', 'POST', { email: workshopDraft.email, password: d.password });
             }
             const { password, account, consent, ...application } = workshopDraft;
-            await api('workshops', 'POST', application);
+            const created96 = await api('workshops', 'POST', application);
             workshopEntry = false;
             workshopDraft = {};
             page = 'workshops';
             await refresh();
             toast('Candidatura recebida. Pode acompanhar a resposta da direção neste espaço.');
+            await startCheckout96('workshop', created96);
           } finally {
             submit.disabled = false;
           }
@@ -2540,12 +2550,13 @@ window.addEventListener(
               });
           }
           const { password, account, consent, ...application } = workshopDraft;
-          await api('workshops', 'POST', application);
+          const created96 = await api('workshops', 'POST', application);
           workshopEntry = false;
           workshopDraft = {};
           page = 'workshops';
           await refresh();
           toast('Candidatura enviada à direção e guardada na base de dados.');
+          await startCheckout96('workshop', created96);
         }
       } catch (error) {
         const output = $('#workshop-error') || $('#reg-error');
@@ -2860,7 +2871,7 @@ function openServiceReview(id) {
 const paperServices = services;
 services = () =>
   paperServices() +
-  `<section class="panel"><h2>Como funciona a sua marcação?</h2><ol class="booking-flow"><li>Escolha o serviço e personalize o seu pedido.</li><li>Guarde o resumo com o ID e envie-o pelo Instagram para combinar o sinal de 20%.</li><li>Acompanhe aqui a verificação do pagamento e a aceitação da profissional.</li><li>Após a confirmação, consulte o nome, contacto, avaliação e serviços concluídos da profissional.</li><li>No final, avalie a experiência. Pode voltar a pedir a mesma profissional.</li></ol><p class="tiny">Serviços em Lisboa e Margem Sul. Os pedidos não expiram automaticamente.</p></section>`;
+  `<section class="panel"><h2>Como funciona a sua marcação?</h2><ol class="booking-flow"><li>Escolha o serviço e personalize o seu pedido.</li>${S?.payments_online ? '<li>Pague o sinal de 20% (e o material, se aplicável) online, em segurança, com a Stripe.</li><li>O pagamento é confirmado automaticamente; acompanhe aqui a aceitação da profissional.</li>' : '<li>Guarde o resumo com o ID e envie-o pelo Instagram para combinar o sinal de 20%.</li><li>Acompanhe aqui a verificação do pagamento e a aceitação da profissional.</li>'}<li>Após a confirmação, consulte o nome, contacto, avaliação e serviços concluídos da profissional.</li><li>No final, avalie a experiência. Pode voltar a pedir a mesma profissional.</li></ol><p class="tiny">Serviços em Lisboa e Margem Sul. Os pedidos não expiram automaticamente.</p></section>`;
 const paperCustomize = customize;
 customize = () =>
   paperCustomize() +
@@ -3289,12 +3300,13 @@ window.addEventListener(
           d.dates = [d.date1].filter(Boolean);
           d.fullDay = fd.has('fullDay');
           d.intent = team ? 'team' : 'workshop';
-          await api('workshops', 'POST', d);
+          const created96 = await api('workshops', 'POST', d);
           workshopEntry = false;
           workshopDraft = {};
           page = 'workshops';
           await refresh();
           toast('Inscrição recebida. Pode acompanhar a decisão neste painel.');
+          await startCheckout96('workshop', created96);
         } else if (f.getAttribute('id') === 'confirm-booking-form') {
           await api(`bookings/${d.id}/confirm_booking`, 'POST', {
             professional_id: d.professional_id,
@@ -3701,11 +3713,12 @@ async function sendGuided() {
     });
     cloudIdentity.registered = true;
   }
-  await api('workshops', 'POST', d);
+  const created96 = await api('workshops', 'POST', d);
   S = await api('state');
   workshopEntry = false;
   workshopDraft = {};
   showSent(false);
+  await startCheckout96('workshop', created96);
 }
 function showSent(professional) {
   $('#app').innerHTML =
@@ -4675,7 +4688,9 @@ customize = () => {
     return (
       head(
         'Confirme o seu pedido.',
-        'O pagamento é combinado por Instagram. Nenhuma cobrança é feita no site.',
+        S.payments_online
+          ? 'Depois de enviar, paga online, em segurança, na página da Stripe.'
+          : 'O pagamento é combinado por Instagram. Nenhuma cobrança é feita no site.',
       ) +
       `<section class="panel"><p>${esc(S.catalog.find((c) => c.id === id)?.name)} · ${esc(draft.date)} às ${esc(draft.time)} · ${esc(draft.city)}</p><div id="service-price-error" class="form-error" role="alert"></div>${q && q.total !== null ? `${q.lines.map((l) => '<p>' + esc(l) + '</p>').join('')}<p>Tempo médio: <strong>${q.minutes ? window.VQPricing.duration(q.minutes) : 'Por confirmar'}</strong></p>${vipMode ? `<p>Atendimento com Iliana: ${euro(q.service)} · deslocação: ${euro(q.travel)}</p>` : ''}<h2>Total: ${euro(q.total)}</h2>${paymentBreakdown(q)}<p>Restante ${euro(q.remaining_due ?? q.total - Math.round(q.total * 0.2))}, em mãos, em numerário e trocado, no final do serviço.</p>` : q ? '<h2>Orçamento por confirmar</h2><p>A direção vai indicar o preço e a duração. Só depois de aceitar o orçamento poderá reservar e combinar o sinal.</p>' : '<p>A calcular o preço final…</p>'}<form id="special-final-form"><label class="field">Informações adicionais${q?.total === null ? ' *' : ' (opcional)'}<textarea name="notes" maxlength="2000" ${q?.total === null ? 'required' : ''}>${esc(draft.notes || '')}</textarea></label><label class="choice-small"><input type="checkbox" name="accept" required> Confirmo as respostas e aceito as condições de reserva e remarcação.</label><p class="form-error" role="alert"></p><button class="btn back-visible" type="button" data-special-back>← Voltar</button><button class="btn primary confirmation-main" type="submit" ${q ? '' : 'disabled'}>${q?.total === null ? 'PEDIR ORÇAMENTO' : 'ENVIAR PEDIDO E OBTER RESUMO'} →</button></form></section>`
     );
@@ -4768,6 +4783,7 @@ window.addEventListener(
         page = vipMode ? 'vip' : 'bookings';
         await refresh();
         detail(result.id);
+        await startCheckout96('booking', result);
       } catch (err) {
         out.textContent = err.message;
       } finally {
@@ -8030,7 +8046,7 @@ render = () => {
     !['profile', 'materials', 'workshops'].includes(page)
   ) {
     $('#app').innerHTML = shell(interviewCandidate38()).replace(
-      'Dados guardados na Viquissil · pagamento por Instagram',
+      /Dados guardados na Viquissil · pagamento (por Instagram|seguro com Stripe)/,
       'Videochamada pelo WhatsApp · acesso profissional sujeito à aprovação final',
     );
     return;
@@ -10655,10 +10671,16 @@ render = () => {
   renderBefore96();
   if (!S) return;
   decoratePayments96($('#app'));
-  if (S.user.role === 'client' && S.payments_online) {
+  if (['client', 'professional'].includes(S.user.role) && S.payments_online) {
     const due = (S.bookings || []).filter(
       (b) => b.client_id === S.user.id && ['pending', 'failed', 'expired'].includes(payState96(b)),
     );
+    const dueWs = typeof myWorkshopsDue96 === 'function' ? myWorkshopsDue96() : [];
+    if (!due.length && dueWs.length && page !== 'workshops' && !$('.vq-due-banner'))
+      $('.content')?.insertAdjacentHTML(
+        'afterbegin',
+        `<section class="vq-due-banner" role="status"><div><strong>${dueWs.length === 1 ? 'Tem 1 workshop a aguardar pagamento' : `Tem ${dueWs.length} workshops a aguardar pagamento`}</strong><span>Pague a inscrição para garantir a sua vaga.</span></div><button class="btn primary" data-page="workshops">Ver e pagar</button></section>`,
+      );
     if (due.length && !$('.vq-due-banner'))
       $('.content')?.insertAdjacentHTML(
         'afterbegin',
@@ -10704,6 +10726,166 @@ window.addEventListener(
   true,
 );
 
+// After creating a booking/registration inside the panel, go straight to Stripe Checkout when
+// payments are online and the item belongs to the person paying. Never throws: on failure the
+// item stays saved and the "Pagar agora" button remains available.
+async function startCheckout96(kind, created) {
+  try {
+    const id = Number(created?.id);
+    if (!S?.payments_online || !id) return false;
+    if (kind === 'booking') {
+      const b = (S.bookings || []).find((x) => x.id === id);
+      if (
+        !b ||
+        b.client_id !== S.user.id ||
+        !['pending', 'failed', 'expired'].includes(payState96(b))
+      )
+        return false;
+    } else if (!(Number(created.price) > 0)) return false;
+    toast('A abrir a página segura de pagamento…');
+    const out = await api(
+      'payments/checkout',
+      'POST',
+      kind === 'workshop' ? { workshop_id: id } : { booking_id: id },
+    );
+    if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
+      throw Error('Ligação de pagamento inválida.');
+    location.assign(out.url);
+    return true;
+  } catch (err) {
+    toast(err.message + ' Pode pagar mais tarde em «Pagar agora».');
+    return false;
+  }
+}
+// Workshop registrations: full price paid online (Stripe) or verified manually by the direction.
+const WS_PAYABLE96 = ['Recebida', 'Aceite · aguarda turma', 'Confirmada'];
+function wsPayState96(a) {
+  if (!a || !(Number(a.price) > 0)) return null;
+  if (a.payment_status === 'confirmed') return 'confirmed';
+  if (a.payment_status === 'processing') return 'processing';
+  if (!WS_PAYABLE96.includes(a.status)) return null;
+  if (['failed', 'expired'].includes(a.stripe_status)) return a.stripe_status;
+  return 'pending';
+}
+function wsPayBox96(a, admin = false) {
+  const st = wsPayState96(a);
+  if (!st) return '';
+  const mine = a.user_id === S.user.id;
+  const canPay = mine && S.payments_online && ['pending', 'failed', 'expired'].includes(st);
+  return `<section class="vq-paybox vq-paybox-${st}"><header><h3>Pagamento · Workshop de ${esc(a.course)}</h3><span class="pay-chip pay-${st}">${payLabels96[st]}${st === 'confirmed' && a.payment_method === 'stripe' ? ' · Stripe' : ''}</span>${S.payments_mode === 'test' && canPay ? '<span class="vq-test-badge">Modo de testes</span>' : ''}</header><dl class="vq-price"><div><dt>Workshop · 10 horas (08h–18h)</dt><dd>${euro(a.price)}</dd></div><div class="vq-price-now"><dt>${st === 'confirmed' ? 'Pago' : 'A pagar'}</dt><dd>${euro(st === 'confirmed' ? a.paid_amount || a.price : a.price)}</dd></div></dl>${
+    canPay
+      ? `<button type="button" class="btn primary vq-pay-btn" data-pay-workshop96="${a.id}">🔒 Pagar agora · ${euro(a.price)}</button><p class="vq-stripe-note"><span class="vq-stripe-logo" aria-hidden="true">stripe</span> Pagamento seguro na página da Stripe.</p>`
+      : st === 'processing'
+        ? '<p class="tiny">A Stripe está a confirmar o pagamento. O estado atualiza automaticamente.</p>'
+        : st === 'confirmed'
+          ? `<p class="tiny">${a.payment_method === 'stripe' ? 'Pago online e confirmado pela Stripe' : 'Pagamento verificado pela direção'}${a.payment_confirmed_at ? ' · ' + esc(new Date(a.payment_confirmed_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' })) : ''}.</p>`
+          : mine && !S.payments_online
+            ? '<p class="tiny">Os pagamentos online ainda não estão ativos. A direção indica como pagar.</p>'
+            : ''
+  }${admin && a.stripe_attention ? `<p class="notice notice-danger">${esc(a.stripe_attention)}</p>` : ''}${
+    admin && st !== 'confirmed' && st !== 'processing'
+      ? `<form class="vq-ws-manual96" data-workshop="${a.id}"><label class="choice-small"><input type="checkbox" name="verified"> Verifiquei a receção de ${euro(a.price)} fora da Stripe (ex.: transferência).</label><p class="form-error" role="alert"></p><button type="submit" class="btn">Confirmar pagamento recebido</button></form>`
+      : ''
+  }</section>`;
+}
+function myWorkshopsDue96() {
+  return (S?.workshops || []).filter(
+    (a) => a.user_id === S.user.id && ['pending', 'failed', 'expired'].includes(wsPayState96(a)),
+  );
+}
+function decorateWorkshopPayments96(root) {
+  if (S?.user.role !== 'admin' || !root) return;
+  root.querySelectorAll('[data-open-application43^="w-"]').forEach((el) => {
+    if (el.querySelector('.pay-chip') || el.closest('.vq-pay-table')) return;
+    const a = (S.workshops || []).find(
+      (x) => x.id === Number(el.dataset.openApplication43.slice(2)),
+    );
+    const st = wsPayState96(a);
+    if (st)
+      (el.querySelector('small') || el).insertAdjacentHTML(
+        'beforeend',
+        ` <span class="pay-chip pay-${st}">${payLabels96[st]}</span>`,
+      );
+  });
+}
+const renderBeforeWs96 = render;
+render = () => {
+  renderBeforeWs96();
+  decorateWorkshopPayments96($('#app'));
+  if (!S || S.user.role === 'admin' || page === 'agenda') return;
+  // Students have their own workshop screen ("Os meus workshops"); others use the panel page.
+  const heading = [...document.querySelectorAll('#app h1')].find((h) =>
+    /Os meus workshops/.test(h.textContent),
+  );
+  if (page !== 'workshops' && !heading) return;
+  const mine = (S.workshops || []).filter((a) => a.user_id === S.user.id && wsPayState96(a));
+  if (!mine.length || $('.vq-ws-payments96')) return;
+  const html = `<div class="vq-ws-payments96">${mine.map((a) => wsPayBox96(a)).join('')}</div>`;
+  if (heading) heading.insertAdjacentHTML('afterend', html);
+  else $('.content')?.insertAdjacentHTML('afterbegin', html);
+};
+const wsDetails96 = applicationDetails43;
+applicationDetails43 = (key) => {
+  wsDetails96(key);
+  if (!String(key).startsWith('w-') || S?.user.role !== 'admin') return;
+  const a = (S.workshops || []).find((x) => x.id === Number(String(key).slice(2)));
+  const box = a && wsPayBox96(a, true);
+  if (!box) return;
+  const title = $('#modal h2');
+  if (title) title.insertAdjacentHTML('afterend', box);
+  else $('#modal')?.insertAdjacentHTML('beforeend', box);
+};
+window.addEventListener(
+  'click',
+  (e) => {
+    const el = e.target.closest('[data-pay-workshop96]');
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (el.disabled) return;
+    const label = el.textContent;
+    el.disabled = true;
+    el.innerHTML = '<span class="vq-spinner" aria-hidden="true"></span> A abrir a página segura…';
+    api('payments/checkout', 'POST', { workshop_id: Number(el.dataset.payWorkshop96) })
+      .then((out) => {
+        if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
+          throw Error('Ligação de pagamento inválida.');
+        location.assign(out.url);
+      })
+      .catch((err) => {
+        el.disabled = false;
+        el.textContent = label;
+        toast(err.message);
+      });
+  },
+  true,
+);
+window.addEventListener(
+  'submit',
+  (e) => {
+    const f = e.target.closest?.('.vq-ws-manual96');
+    if (!f) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const out = f.querySelector('[role=alert]');
+    if (!f.querySelector('[name=verified]').checked) {
+      out.textContent = 'Assinale a caixa depois de verificar que o valor foi recebido.';
+      return;
+    }
+    run(async () => {
+      try {
+        await api(`workshops/${f.dataset.workshop}/confirm_payment`, 'POST', { verified: true });
+        close();
+        await refresh();
+        toast('Pagamento do workshop confirmado.');
+      } catch (err) {
+        out.textContent = err.message;
+      }
+    });
+  },
+  true,
+);
+
 // Direction: payments overview (data from D1, updated by Stripe webhooks).
 let payData96 = null,
   payLoading96 = false,
@@ -10734,7 +10916,7 @@ function paymentsPage96() {
     return (
       head(
         'Pagamentos',
-        'Sinais pagos online e estados atualizados automaticamente pela Stripe.',
+        'Sinais de marcações e inscrições em workshops, com estados atualizados automaticamente pela Stripe.',
         '',
         'FINANCEIRO',
       ) +
@@ -10764,7 +10946,7 @@ function paymentsPage96() {
   return (
     head(
       'Pagamentos',
-      'Sinais pagos online e estados atualizados automaticamente pela Stripe.',
+      'Sinais de marcações e inscrições em workshops, com estados atualizados automaticamente pela Stripe.',
       `<button class="btn" data-pay-refresh96>${icon('down')} Atualizar</button>`,
       'FINANCEIRO',
     ) +
@@ -10811,7 +10993,7 @@ function paymentsPage96() {
       rows
         .map(
           (p) =>
-            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Total">${euro(p.booking?.total)}<small>Restante ${euro(p.remaining_due)}</small></td><td data-label="Pago / a pagar"><strong>${euro(p.amount)}</strong><small>Sinal ${euro(p.deposit_amount)}${p.material_total ? ' + material ' + euro(p.material_total) : ''}</small></td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
+            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Total">${euro(p.booking?.total)}<small>Restante ${euro(p.remaining_due)}</small></td><td data-label="Pago / a pagar"><strong>${euro(p.amount)}</strong><small>${p.kind === 'workshop' ? 'Inscrição · valor total' : `Sinal ${euro(p.deposit_amount)}${p.material_total ? ' + material ' + euro(p.material_total) : ''}`}</small></td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
         )
         .join('') || '<tr><td colspan="7" class="empty">Sem pagamentos neste estado.</td></tr>'
     }</tbody></table></div></section>`

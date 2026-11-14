@@ -18,6 +18,8 @@ export const payments = sqliteTable(
   'payments',
   {
     id: text('id').primaryKey(),
+    // 'booking' (marcação) or 'workshop' (inscrição); booking_id holds the item id of that kind.
+    kind: text('kind').notNull().default('booking'),
     bookingId: integer('booking_id').notNull(),
     clientIdentity: text('client_identity').notNull(),
     stripeSessionId: text('stripe_session_id'),
@@ -42,8 +44,8 @@ export const payments = sqliteTable(
     uniqueIndex('payments_session_unique').on(t.stripeSessionId),
     index('payments_booking_idx').on(t.bookingId),
     // At most one open/paid checkout per booking: blocks duplicate payments at the database level.
-    uniqueIndex('payments_one_open_per_booking')
-      .on(t.bookingId)
+    uniqueIndex('payments_one_open_per_item')
+      .on(t.kind, t.bookingId)
       .where(sql`status in ('pending','processing','confirmed')`),
   ],
 );

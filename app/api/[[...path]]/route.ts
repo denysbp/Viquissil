@@ -6,7 +6,7 @@ import { readState, HttpError } from '../../../lib/store.mjs';
 import { smsConfigured } from '../../../lib/sms.mjs';
 import { stripeConfig } from '../../../lib/stripe.mjs';
 import {
-  createBookingCheckout,
+  createItemCheckout,
   handleStripeWebhook,
   listPayments,
   paymentStatus,
@@ -161,13 +161,13 @@ async function handle(request: Request) {
           return json({ error: 'Formato inválido.' }, 415);
         const raw = await request.text();
         if (raw.length > 2000) return json({ error: 'Pedido demasiado grande.' }, 413);
-        let data: { booking_id?: unknown };
+        let data: { booking_id?: unknown; workshop_id?: unknown };
         try {
           data = JSON.parse(raw);
         } catch {
           return json({ error: 'Pedido inválido.' }, 400);
         }
-        return json(await createBookingCheckout(db, env, who, data, url.origin));
+        return json(await createItemCheckout(db, env, who, data, url.origin));
       }
       if (path === 'payments/status' && request.method === 'GET')
         return json(await paymentStatus(db, who, Object.fromEntries(url.searchParams)));
