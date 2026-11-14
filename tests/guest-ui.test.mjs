@@ -234,21 +234,34 @@ click({ guest: 'back' });
 assert.match(html, /data-guest-category="1"/);
 click({ guestCategory: '1' });
 await tick();
+// First choices: at home (default, +10 €, asks the client's address) or going to the professional.
+assert.match(html, /name="location_type" value="home" checked/);
+assert.match(html, /Vou até à profissional/);
+assert.match(html, /A sua morada/);
+assert(html.indexOf('name="location_type"') < html.indexOf('name="stretch"'));
+assert(html.indexOf('name="stretch"') < html.indexOf('name="hairTechnique"'));
 await submit();
+assert.match(html, /<h1>Personaliza o serviço/);
+assert.match(nodes['#guest-error'].textContent, /morada/);
+await submit([
+  ['location_type', 'home'],
+  ['municipality', 'Lisboa'],
+  ['address', 'Rua 1'],
+]);
 assert.match(html, /<h1>Dia e local/);
+assert.match(html, /Ao domicílio · Lisboa/);
 assert(html.indexOf('name="date"') < html.indexOf('id="guest-slots"'));
-assert(html.indexOf('id="guest-slots"') < html.indexOf('name="municipality"'));
-assert(html.indexOf('name="municipality"') < html.indexOf('name="address"'));
 await change('date', [['date', '2026-11-14']]);
-assert.equal(slotCalls, 0);
+// The municipality is already known from step 1, so real availability is checked at once.
+assert.equal(slotCalls, 1);
 assert.match(nodes['#guest-slots'].innerHTML, /10:00/);
-click({ guestSlot: '2' });
+click({ guestSlot: '0' });
 await change('municipality', [
   ['date', '2026-11-14'],
   ['municipality', 'Lisboa'],
   ['address', 'Rua 1'],
 ]);
-assert.equal(slotCalls, 1);
+assert.equal(slotCalls, 2);
 assert.match(nodes['#guest-slots'].innerHTML, /aria-pressed="true"/);
 offeredTime = '11:00';
 await change('municipality', [
@@ -375,7 +388,11 @@ assert.doesNotMatch(html, /Sou cliente/);
 await win.VQGuest.open({ clientAuthenticated: false });
 click({ guestCategory: '1' });
 await tick();
-await submit();
+await submit([
+  ['location_type', 'home'],
+  ['municipality', 'Lisboa'],
+  ['address', 'Rua 1'],
+]);
 await change('date', [
   ['date', '2026-11-14'],
   ['municipality', 'Lisboa'],
