@@ -10713,8 +10713,7 @@ window.addEventListener(
     el.innerHTML = '<span class="vq-spinner" aria-hidden="true"></span> A abrir a página segura…';
     api('payments/checkout', 'POST', { booking_id: Number(el.dataset.payBooking96) })
       .then((out) => {
-        if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
-          throw Error('Ligação de pagamento inválida.');
+        if (!/^https:\/\/[^/\s]+\//.test(out.url)) throw Error('Ligação de pagamento inválida.');
         location.assign(out.url);
       })
       .catch((err) => {
@@ -10748,8 +10747,7 @@ async function startCheckout96(kind, created) {
       'POST',
       kind === 'workshop' ? { workshop_id: id } : { booking_id: id },
     );
-    if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
-      throw Error('Ligação de pagamento inválida.');
+    if (!/^https:\/\/[^/\s]+\//.test(out.url)) throw Error('Ligação de pagamento inválida.');
     location.assign(out.url);
     return true;
   } catch (err) {
@@ -10848,8 +10846,7 @@ window.addEventListener(
     el.innerHTML = '<span class="vq-spinner" aria-hidden="true"></span> A abrir a página segura…';
     api('payments/checkout', 'POST', { workshop_id: Number(el.dataset.payWorkshop96) })
       .then((out) => {
-        if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
-          throw Error('Ligação de pagamento inválida.');
+        if (!/^https:\/\/[^/\s]+\//.test(out.url)) throw Error('Ligação de pagamento inválida.');
         location.assign(out.url);
       })
       .catch((err) => {
