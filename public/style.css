@@ -6377,3 +6377,85 @@ button.stat-link:focus-visible {
     width: auto;
   }
 }
+
+/* Service location (home / Viquissil space) + hair stretching, shown first */
+.vq-place {
+  border: 0;
+  padding: 0;
+  margin: 4px 0 18px;
+}
+.vq-place legend {
+  font-weight: 700;
+  color: var(--vq-ink);
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.vq-place-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.vq-place-option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--vq-line);
+  border-radius: var(--vq-radius);
+  padding: 16px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.vq-place-option:hover {
+  border-color: var(--vq-plum);
+}
+.vq-place-option:has(input:checked) {
+  border: 2px solid var(--vq-plum);
+  padding: 15px;
+  background: var(--vq-rose);
+  box-shadow: var(--vq-shadow);
+}
+.vq-place-option input {
+  margin-top: 3px;
+  accent-color: var(--vq-plum);
+}
+.vq-place-option span {
+  display: grid;
+  gap: 4px;
+}
+.vq-place-option small {
+  color: var(--vq-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.vq-first-extra {
+  border: 1px dashed #dcc3d0;
+  border-radius: var(--vq-radius-sm);
+  padding: 4px 14px;
+  margin: 0 0 20px;
+  background: #fff;
+}
+.vq-place-info {
+  display: grid;
+  gap: 4px;
+  border: 1px solid #dcc3d0;
+  background: var(--vq-rose);
+  border-radius: var(--vq-radius);
+  padding: 14px 16px;
+  margin: 14px 0;
+}
+.vq-place-info span {
+  color: var(--vq-text);
+}
+.vq-place-info .text-btn {
+  justify-self: start;
+  padding: 0;
+  margin-top: 4px;
+}
+@media (max-width: 640px) {
+  .vq-place-grid {
+    grid-template-columns: 1fr;
+  }
+}

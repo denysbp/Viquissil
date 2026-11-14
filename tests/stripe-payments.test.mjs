@@ -542,3 +542,89 @@ test('workshop: refused registration paid later is flagged; manual confirmation 
   const list = await listPayments(db, env, { ...owner }).catch(() => null);
   assert.equal(list, null); // db has no admin bound: list stays restricted
 });
+
+test('workshop: a non-client account (e.g. the direction) can register with the age typed in the form', async () => {
+  const db = createD1();
+  await service(db, owner, OWNER, 'identity', 'GET', {});
+  await transact(db, (s) => {
+    if (!s.users.some((u) => u.id === 1))
+      s.users.push({
+        id: 1,
+        identity_id: owner.id,
+        email: OWNER,
+        name: 'Direção',
+        role: 'admin',
+        active: 1,
+      });
+    return null;
+  });
+  const receipt = await guestService(
+    db,
+    'public/workshops',
+    'POST',
+    {
+      course: 'Locs',
+      date: '2026-11-21',
+      municipality: 'Moita',
+      name: 'Iliana Teste',
+      age: 18,
+      phone: '+351914444444',
+      accept: true,
+      request_id: crypto.randomUUID(),
+      materials_commitment: kit(['Locs']),
+    },
+    'fp-owner',
+    owner,
+  );
+  assert.equal(receipt.kind, 'workshop');
+  const { state } = await readState(db);
+  const a = state.workshops.find((w) => w.id === receipt.id);
+  assert.equal(a.age, 18);
+  assert.equal(a.name, 'Iliana Teste');
+  // The direction profile itself is not overwritten by the form.
+  assert.equal(state.users.find((u) => u.id === 1).role, 'admin');
+});
+
+test('service location: at home or at the Viquissil space; stretching adds 5 €', async () => {
+  const db = createD1();
+  const base = { ...choice, material: 'own' };
+  const home = await guestService(db, 'public/quote', 'POST', { ...base, location_type: 'home' });
+  const studioQ = await guestService(db, 'public/quote', 'POST', {
+    ...base,
+    location_type: 'studio',
+  });
+  assert.equal(home.total, studioQ.total); // same price (travel currently 0 €)
+  assert(home.lines.includes('Local: ao domicílio'));
+  assert(studioQ.lines.some((l) => /No espaço Viquissil · Praceta Carlos Vilhena 17/.test(l)));
+  const stretched = await guestService(db, 'public/quote', 'POST', { ...base, stretch: true });
+  assert.equal(stretched.total - home.total, 500);
+  await assert.rejects(
+    guestService(db, 'public/quote', 'POST', { ...base, location_type: 'outro' }),
+    /onde/,
+  );
+  // Booking at the space: no client address needed; the space address is stored.
+  const receipt = await guestService(
+    db,
+    'public/bookings',
+    'POST',
+    {
+      ...base,
+      location_type: 'studio',
+      date: future,
+      time: '10:00',
+      name: client.name,
+      age: 30,
+      phone: '+351912345678',
+      accept: true,
+      request_id: crypto.randomUUID(),
+    },
+    'fp',
+    client,
+  );
+  const { state } = await readState(db);
+  const b = state.bookings.find((x) => x.id === receipt.id);
+  assert.equal(b.location_type, 'studio');
+  assert.match(b.address, /Praceta Carlos Vilhena 17/);
+  assert.equal(b.city, 'Margem Sul');
+  assert(JSON.parse(b.options).some((l) => /No espaço Viquissil/.test(l)));
+});
