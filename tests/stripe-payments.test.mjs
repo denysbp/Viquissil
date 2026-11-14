@@ -585,7 +585,7 @@ test('workshop: a non-client account (e.g. the direction) can register with the 
   assert.equal(state.users.find((u) => u.id === 1).role, 'admin');
 });
 
-test('service location: at home or at the Viquissil space; stretching adds 5 €', async () => {
+test('service location: at home (+10 €) or going to the professional; stretching adds 5 €', async () => {
   const db = createD1();
   const base = { ...choice, material: 'own' };
   const home = await guestService(db, 'public/quote', 'POST', { ...base, location_type: 'home' });
@@ -593,11 +593,19 @@ test('service location: at home or at the Viquissil space; stretching adds 5 €
     ...base,
     location_type: 'studio',
   });
-  assert.equal(home.total, studioQ.total); // same price (travel currently 0 €)
-  assert(home.lines.includes('Local: ao domicílio'));
-  assert(studioQ.lines.some((l) => /No espaço Viquissil · Praceta Carlos Vilhena 17/.test(l)));
-  const stretched = await guestService(db, 'public/quote', 'POST', { ...base, stretch: true });
-  assert.equal(stretched.total - home.total, 500);
+  assert.equal(home.total - studioQ.total, 1000); // home service: +10 € travel
+  assert.equal(home.service_total - studioQ.service_total, 1000);
+  assert.equal(home.service_deposit, Math.round(home.service_total * 0.2)); // 20% rule includes travel
+  assert.equal(home.upfront_total, home.service_deposit + home.material_total);
+  assert(home.lines.includes('Deslocação ao domicílio · 10.00 €'));
+  assert(studioQ.lines.some((l) => /Local: na profissional · Praceta Carlos Vilhena 17/.test(l)));
+  assert(!studioQ.lines.some((l) => /Deslocação/.test(l)));
+  const stretched = await guestService(db, 'public/quote', 'POST', {
+    ...base,
+    location_type: 'studio',
+    stretch: true,
+  });
+  assert.equal(stretched.total - studioQ.total, 500);
   await assert.rejects(
     guestService(db, 'public/quote', 'POST', { ...base, location_type: 'outro' }),
     /onde/,
@@ -626,5 +634,6 @@ test('service location: at home or at the Viquissil space; stretching adds 5 €
   assert.equal(b.location_type, 'studio');
   assert.match(b.address, /Praceta Carlos Vilhena 17/);
   assert.equal(b.city, 'Margem Sul');
-  assert(JSON.parse(b.options).some((l) => /No espaço Viquissil/.test(l)));
+  assert(JSON.parse(b.options).some((l) => /Local: na profissional/.test(l)));
+  assert.equal(b.total, studioQ.total);
 });

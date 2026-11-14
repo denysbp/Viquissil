@@ -6459,3 +6459,15 @@ button.stat-link:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+.vq-home-address {
+  margin-top: 12px;
+  border: 1px solid #dcc3d0;
+  background: var(--vq-rose);
+  border-radius: var(--vq-radius);
+  padding: 14px 16px 4px;
+}
+.vq-home-title {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--vq-ink);
+}
