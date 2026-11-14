@@ -542,3 +542,45 @@ test('workshop: refused registration paid later is flagged; manual confirmation 
   const list = await listPayments(db, env, { ...owner }).catch(() => null);
   assert.equal(list, null); // db has no admin bound: list stays restricted
 });
+
+test('workshop: a non-client account (e.g. the direction) can register with the age typed in the form', async () => {
+  const db = createD1();
+  await service(db, owner, OWNER, 'identity', 'GET', {});
+  await transact(db, (s) => {
+    if (!s.users.some((u) => u.id === 1))
+      s.users.push({
+        id: 1,
+        identity_id: owner.id,
+        email: OWNER,
+        name: 'Direção',
+        role: 'admin',
+        active: 1,
+      });
+    return null;
+  });
+  const receipt = await guestService(
+    db,
+    'public/workshops',
+    'POST',
+    {
+      course: 'Locs',
+      date: '2026-11-21',
+      municipality: 'Moita',
+      name: 'Iliana Teste',
+      age: 18,
+      phone: '+351914444444',
+      accept: true,
+      request_id: crypto.randomUUID(),
+      materials_commitment: kit(['Locs']),
+    },
+    'fp-owner',
+    owner,
+  );
+  assert.equal(receipt.kind, 'workshop');
+  const { state } = await readState(db);
+  const a = state.workshops.find((w) => w.id === receipt.id);
+  assert.equal(a.age, 18);
+  assert.equal(a.name, 'Iliana Teste');
+  // The direction profile itself is not overwritten by the form.
+  assert.equal(state.users.find((u) => u.id === 1).role, 'admin');
+});
