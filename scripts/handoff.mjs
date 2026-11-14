@@ -84,6 +84,12 @@ if (['dev', 'start'].includes(action)) {
     warn('VQ_OWNER_EMAIL está vazio no .env: as contas com sessão recebem erro 503.');
   if (!process.env.VQ_OWNER_SETUP_TOKEN || process.env.VQ_OWNER_SETUP_TOKEN.length < 16)
     warn('VQ_OWNER_SETUP_TOKEN em falta ou curto (mín. 16): não é possível criar a conta da direção.');
+  const sk = process.env.STRIPE_SECRET_KEY || '';
+  if (!sk)
+    warn('STRIPE_SECRET_KEY vazio: pagamentos online DESATIVADOS (aparece o recibo manual com IBAN).');
+  else if (!/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/.test(sk))
+    warn('STRIPE_SECRET_KEY com formato inválido (deve começar por sk_test_): pagamentos online DESATIVADOS.');
+  else console.log('✓ Stripe ativa em modo ' + (sk.includes('_live_') ? 'LIVE' : 'de testes'));
   if (/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || ''))
     warn('STRIPE_SECRET_KEY é uma chave LIVE: os pagamentos locais seriam cobranças reais. Use sk_test_.');
   if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_WEBHOOK_SECRET)
