@@ -5,17 +5,18 @@ import { readExecutionProfile } from './scripts/execution-profile.mjs';
 import { configureToolEnvironment } from './scripts/tool-environment.mjs';
 import { sites } from './scripts/vite/sites-vite-plugin';
 import { connectorPreview } from './scripts/vite/connector-preview-plugin.mjs';
-
-const SITE_CREATOR_PLACEHOLDER_DATABASE_ID = '00000000-0000-4000-8000-000000000000';
+import { cloudflareResources } from './scripts/cf-resources.mjs';
 
 const { d1, r2 } = hostingConfig;
+// Worker name, D1 database and R2 bucket: wrangler.local.jsonc, overridable by CF_* variables.
+const resources = cloudflareResources();
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === 'seatbelt';
 const managedLinux = readExecutionProfile() === 'managed-linux';
 
 const localBindingConfig = {
-  ...(process.env.CF_WORKER_NAME ? { name: process.env.CF_WORKER_NAME } : {}),
+  name: resources.workerName,
   main: './worker/index.ts',
   compatibility_flags: ['nodejs_compat'],
   // Do not wipe variables configured in the Cloudflare dashboard on deploy.
@@ -24,9 +25,8 @@ const localBindingConfig = {
     ? [
         {
           binding: d1,
-          // Production deploys set these to the real D1 database (see DEPLOY-CLOUDFLARE.md).
-          database_name: process.env.CF_D1_DATABASE_NAME || 'site-creator-d1',
-          database_id: process.env.CF_D1_DATABASE_ID || SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+          database_name: resources.d1Name,
+          database_id: resources.d1Id,
           migrations_dir: 'drizzle',
         },
       ]
@@ -35,7 +35,7 @@ const localBindingConfig = {
     ? [
         {
           binding: r2,
-          bucket_name: process.env.CF_R2_BUCKET_NAME || 'site-creator-r2',
+          bucket_name: resources.r2Bucket,
         },
       ]
     : [],

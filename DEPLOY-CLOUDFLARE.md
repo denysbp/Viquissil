@@ -52,6 +52,22 @@ de palavra-passe ficam indisponíveis.
 Perfis existentes criados com identidade ChatGPT são preservados: quando a pessoa cria uma conta
 local com o **mesmo e-mail verificado**, o perfil antigo (marcações, histórico) é-lhe associado.
 
+## Publicação automática a partir do GitHub (Workers Builds)
+
+Se o Worker está ligado ao repositório no painel Cloudflare (Workers & Pages → o Worker →
+Settings → Build):
+
+1. Confirme em `wrangler.local.jsonc` o `database_id` real da sua D1 e o `bucket_name` do R2
+   (são lidos pelo build; não são segredos). O nome do Worker é `viquissil` (pode mudar com a
+   variável de build `CF_WORKER_NAME`).
+2. **Build command:** `pnpm run build`
+3. **Deploy command:** `pnpm run cf:release` — aplica as migrações D1 em falta e publica.
+   (Com `npx wrangler deploy` a publicação funciona, mas as tabelas novas não são criadas.)
+4. O *build token* precisa de permissão **D1 · Edit** para as migrações (Account API Tokens →
+   o token do build → Edit). Se faltar, o passo de migração falha com erro de autorização.
+5. Defina os segredos do Worker em Settings → Variables and Secrets (ver passo 5 abaixo). O deploy
+   mantém as variáveis definidas no painel.
+
 ## Publicação em produção
 
 ### 1. Autenticar o Wrangler
@@ -74,11 +90,8 @@ Copie o `database_id` mostrado pelo primeiro comando.
 
 ### 3. Configurar os recursos
 
-```bash
-cp .env.cloudflare.example .env.cloudflare
-```
-
-Preencha `CF_D1_DATABASE_ID` (e ajuste os nomes se usou outros).
+Coloque o `database_id` (e os nomes, se usou outros) em `wrangler.local.jsonc`. Em alternativa,
+use `.env.cloudflare` (a partir de `.env.cloudflare.example`) ou variáveis `CF_*`.
 
 ### 4. Aplicar as migrações
 
