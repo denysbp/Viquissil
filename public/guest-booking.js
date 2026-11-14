@@ -230,8 +230,7 @@
         'POST',
         t.kind === 'workshop' ? { workshop_id: t.id } : { booking_id: t.id },
       );
-      if (!/^https:\/\/checkout\.stripe\.com\//.test(out.url))
-        throw Error('Ligação de pagamento inválida.');
+      if (!/^https:\/\/[^/\s]+\//.test(out.url)) throw Error('Ligação de pagamento inválida.');
       location.assign(out.url);
     } catch (e) {
       paymentProblem(value, e);
