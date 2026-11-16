@@ -6502,3 +6502,14 @@ button.stat-link:focus-visible {
   padding: 17px 19px;
   background: var(--vq-rose);
 }
+
+
+/* Identidade Viquissil: nome da marca em rosa, sem alterar o restante texto. */
+.brand,
+.brand span,
+.guest-brand,
+.auth-brand,
+.team-welcome-brand,
+.team-welcome-brand span {
+  color: #e86aa6 !important;
+}
