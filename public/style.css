@@ -6513,3 +6513,9 @@ button.stat-link:focus-visible {
 .team-welcome-brand span {
   color: #e86aa6 !important;
 }
+
+/* Nome do painel principal em preto; outros logótipos mantêm a sua cor. */
+.sidebar .brand,
+.sidebar .brand span {
+  color: #000000 !important;
+}
