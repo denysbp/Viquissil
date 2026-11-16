@@ -35,15 +35,21 @@ await service(db, owner, owner.email, 'state', 'GET');
 const catalogue = await guestService(db, 'public/catalogue', 'GET');
 assert.deepEqual(
   catalogue.catalog.map((c) => c.id),
-  [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  [1, 2, 3, 4, 5, 7, 8, 9],
 );
 assert.equal(catalogue.workshop_price, 20000);
 for (const name of ['Unhas', 'Cílios', 'Tissagem', 'Penteado elaborado'])
   assert(catalogue.workshops.includes(name));
 // Restored categories are visible and available in the public catalogue.
-for (const id of [2, 3, 6, 8, 9]) {
+for (const id of [2, 3, 8, 9]) {
   assert(catalogue.catalog.some((c) => c.id === id));
 }
+assert(!catalogue.catalog.some((c) => c.id === 6));
+assert.equal((await service(db, owner, owner.email, 'state', 'GET')).service_availability[6], false);
+await assert.rejects(
+  guestService(db, 'public/quote', 'POST', { category_id: 6 }),
+  /Serviço não encontrado/,
+);
 const quote = await guestService(db, 'public/quote', 'POST', {
   category_id: 1,
   hairTechnique: 'braids',
@@ -101,7 +107,7 @@ await transact(db, (s) => {
 const view = await service(db, owner, owner.email, 'state', 'GET');
 assert.deepEqual(
   view.catalog.map((c) => c.id),
-  [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  [1, 2, 3, 4, 5, 7, 8, 9],
 );
 assert.equal(view.bookings.find((b) => b.id === 100).category, 'Unhas');
 assert.equal(view.workshops[0].price, 0);
