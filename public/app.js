@@ -1148,7 +1148,7 @@ login = () => {
   }
   if (entry === 0) {
     $('#app').innerHTML =
-      `<main class="splash"><img src="/assets/logo.png" alt="Viquissil · Serviços de beleza"><button data-v="start" aria-label="Continuar">→</button><small>O seu momento. No seu espaço.</small></main>`;
+      `<main class="splash"><img src="/assets/logo.png?v=black-1" alt="Viquissil · Serviços de beleza"><button data-v="start" aria-label="Continuar">→</button><small>O seu momento. No seu espaço.</small></main>`;
     return;
   }
   if (entry === 1) {
@@ -10199,7 +10199,7 @@ myAgenda = () => {
     days =
       agendaMode65 === 'day' ? [day] : Array.from({ length: 7 }, (_, i) => dayShift43(monday, i)),
     view = S.ceo_calendar || { start: '08:00', end: '21:00', interval: 60 };
-  return `<section class="ceo-calendar67"><header class="ceo-brand67"><h1><img class="ceo-logo69" src="/assets/viquissil-original.png" alt="Viquissil — Serviços de beleza"></h1><p>Calendário CEO</p></header><div class="ceo-tools67"><button class="btn" data-personal-new65>+ Pessoal</button><button class="btn ${agendaMode65 === 'day' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="day">Dia</button><button class="btn ${agendaMode65 === 'week' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="week">Semana</button><button class="btn ${monthOpen46 ? 'primary' : ''}" data-month-toggle46 aria-expanded="${monthOpen46}">Mês</button></div><nav class="ceo-navigation67"><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? -1 : -7}" aria-label="Período anterior">‹</button><label><input type="date" aria-label="Data do calendário" value="${day}" data-overview-date65></label><button class="btn" data-agenda-today43>Hoje</button><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? 1 : 7}" aria-label="Período seguinte">›</button></nav>${monthOpen46 ? calendarMonth46() : ceoGrid67(days)}
+  return `<section class="ceo-calendar67"><header class="ceo-brand67"><h1><img class="ceo-logo69" src="/assets/viquissil-original.png?v=black-1" alt="Viquissil — Serviços de beleza"></h1><p>Calendário CEO</p></header><div class="ceo-tools67"><button class="btn" data-personal-new65>+ Pessoal</button><button class="btn ${agendaMode65 === 'day' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="day">Dia</button><button class="btn ${agendaMode65 === 'week' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="week">Semana</button><button class="btn ${monthOpen46 ? 'primary' : ''}" data-month-toggle46 aria-expanded="${monthOpen46}">Mês</button></div><nav class="ceo-navigation67"><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? -1 : -7}" aria-label="Período anterior">‹</button><label><input type="date" aria-label="Data do calendário" value="${day}" data-overview-date65></label><button class="btn" data-agenda-today43>Hoje</button><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? 1 : 7}" aria-label="Período seguinte">›</button></nav>${monthOpen46 ? calendarMonth46() : ceoGrid67(days)}
 <div class="ceo-legend68" aria-label="Tipos de compromisso">
   <span class="ceo-kind-service">Cliente</span>
   <span class="ceo-kind-workshop">Workshop</span>
