@@ -474,8 +474,13 @@ function services() {
       '',
       'O SEU MOMENTO, ONDE ESTIVER',
     ) +
-    `<div class="hero"><div class="eyebrow">O SALÃO VAI ATÉ SI</div><h2>A sua beleza.<br>O conforto da sua casa.</h2><p>Escolha o serviço, dê-lhe o seu toque e deixe o resto connosco. Profissionais de confiança, ao seu domicílio.</p></div><div class="overview-title"><h3>O que vamos cuidar hoje?</h3><span class="tiny">Personalizado por si, cuidado por nós</span></div><div class="cards">${S.catalog.map((c, i) => `<button class="category-card" data-category="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>A partir de <strong>${euro(c.base_price)}</strong></span>${icon('arrow')}</div></section></button>`).join('')}</div>`
+    `<div class="hero"><div class="eyebrow">O SALÃO VAI ATÉ SI</div><h2>A sua beleza.<br>O conforto da sua casa.</h2><p>Escolha o serviço, dê-lhe o seu toque e deixe o resto connosco. Profissionais de confiança, ao seu domicílio.</p></div><div class="overview-title"><h3>O que vamos cuidar hoje?</h3><span class="tiny">Personalizado por si, cuidado por nós</span></div><div class="cards">${S.catalog.map((c, i) => `<button class="category-card" data-category="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>A partir de ${campaignPriceHTML(c.base_price)}</span>${icon('arrow')}</div></section></button>`).join('')}</div>`
   );
+}
+function campaignPriceHTML(price) {
+  if (price === null || price === undefined) return 'Preço a confirmar';
+  if (!window.VQPricing?.campaignActive()) return '<strong>' + euro(price) + '</strong>';
+  return '<span class="vq-promo-list"><small class="vq-promo-tag">-30%</small><del class="vq-old-price">' + euro(price) + '</del><strong class="vq-new-price">' + euro(Math.round(price * 0.7)) + '</strong></span>';
 }
 function art(i) {
   if (i % 3 === 0)
@@ -5548,7 +5553,7 @@ function remainingDue(b) {
 function paymentBreakdown(q) {
   if (q.service_total === undefined)
     return `<p><strong>Sinal de 10%: ${euro(q.service_deposit ?? Math.round(q.total * 0.1))}</strong></p>`;
-  return `<section class="payment-breakdown"><p>Serviço: ${q.campaign_discount ? `<del>${euro(q.original_service_total)}</del> <small>−30% no preço base</small> ` : ''}<strong class="vq-new-price">${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de 10% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
+  return `<section class="payment-breakdown"><p>Serviço: ${q.campaign_discount ? `<del>${euro(q.original_service_total)}</del> <small>−30% no preço base</small> ` : ''}<strong class="vq-new-price">${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de ${q.deposit_percent ?? 10}% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
 }
 const detailBeforeMaterial = detail;
 detail = (id) => {
@@ -5561,6 +5566,7 @@ detail = (id) => {
         service_total: b.service_total,
         material_total: b.material_total,
         service_deposit: b.commission,
+        deposit_percent: b.deposit_percent ?? 20,
         upfront_total: dueNow(b),
         remaining_due: remainingDue(b),
       }),
@@ -6005,7 +6011,7 @@ detail = (id) => {
   if (manual) {
     manual.insertAdjacentHTML(
       'afterbegin',
-      `<h2 class="request-heading">PEDIDO #${requestRef(b)}</h2><p>Cliente #${clientRef(b)} · ${esc(labels[b.status] || b.status)}</p><div class="signal-highlight">10% VIQUISSIL: <strong>${euro(b.commission)}</strong></div>${b.material_total ? `<p>Material: ${euro(b.material_total)} · <strong>A pagar agora: ${euro(dueNow(b))}</strong></p>` : ''}${bankInfo()}`,
+      `<h2 class="request-heading">PEDIDO #${requestRef(b)}</h2><p>Cliente #${clientRef(b)} · ${esc(labels[b.status] || b.status)}</p><div class="signal-highlight">${b.deposit_percent ?? 20}% VIQUISSIL: <strong>${euro(b.commission)}</strong></div>${b.material_total ? `<p>Material: ${euro(b.material_total)} · <strong>A pagar agora: ${euro(dueNow(b))}</strong></p>` : ''}${bankInfo()}`,
     );
     box.insertBefore(manual, box.children[1] || null);
   }
@@ -6033,7 +6039,7 @@ printRequest = (b) => {
   const receipt = $('#modal .receipt-print');
   receipt.insertAdjacentHTML(
     'afterbegin',
-    `<div class="receipt-key"><strong>PEDIDO #${requestRef(b)}</strong><strong>${b.vip ? '100% ILIANA' : '${b.deposit_percent ?? 20}% VIQUISSIL'}: ${euro(b.commission)}</strong></div>`,
+    `<div class="receipt-key"><strong>PEDIDO #${requestRef(b)}</strong><strong>${b.vip ? '100% ILIANA' : (b.deposit_percent ?? 20) + '% VIQUISSIL'}: ${euro(b.commission)}</strong></div>`,
   );
   receipt.querySelector('.receipt-signal')?.insertAdjacentHTML('beforeend', bankInfo());
 };
