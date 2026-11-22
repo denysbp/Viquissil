@@ -143,9 +143,9 @@
     if (id === 1) {
       if (!['own', 'brand', undefined].includes(d.material)) throw Error('Escolha o material.');
       packages = [
-        [2, 2, 3, 4],
-        [2, 2, 3, 4],
-        [2, 3, 3, 4],
+        [2, 2, 2, 2],
+        [2, 2, 3, 3],
+        [2, 3, 3, 3],
       ][Number(d.thickness || 0)][Number(d.length || 0)];
       if (d.material === 'brand') {
         if (
@@ -153,8 +153,12 @@
           !['Preto', 'Castanho escuro', 'Caramelo', 'Loiro'].includes(d.materialColor)
         )
           throw Error('Escolha a cor do postiço.');
-        material = packages * 400 + ((d.extras || []).includes('curls') ? 600 : 0);
-        lines.push('Material Viquissil · ' + (material / 100).toFixed(2) + ' €');
+        const posticoCost = packages * 300;
+        const curlsCost = (d.extras || []).includes('curls') ? 600 : 0;
+        material = posticoCost + curlsCost;
+        lines.push('Postiço Viquissil · ' + packages + ' pacotes × 3,00 € = ' + (posticoCost / 100).toFixed(2) + ' €');
+        if (curlsCost) lines.push('Material de cachos soltos · 1 pacote × 6,00 €');
+        lines.push('Total do material Viquissil · ' + (material / 100).toFixed(2) + ' €');
         if (d.materialColor) lines.push('Cor do postiço: ' + d.materialColor);
       } else
         lines.push(
