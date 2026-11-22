@@ -6531,3 +6531,5 @@ button.stat-link:focus-visible {
 .guest-service .vq-promo-list{gap:1px}
 .guest-service .vq-promo-list .vq-new-price{font-size:1.3em}
 .vq-price-total .vq-old-price{margin-left:8px}
+
+.vq-promo-banner{font-weight:800;letter-spacing:.015em;font-size:.92rem;margin:12px 0 0;padding:11px 14px;background:#f1f1f1;color:#111;border-radius:10px;max-width:48rem}
