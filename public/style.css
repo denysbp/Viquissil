@@ -6519,3 +6519,15 @@ button.stat-link:focus-visible {
 .sidebar .brand span {
   color: #000000 !important;
 }
+
+/* Campanha Viquissil: preço promocional em destaque, preço anterior discreto. */
+.vq-promo-list{display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:6px;vertical-align:middle}
+.vq-promo-tag{display:inline-block;font-size:.74em;font-weight:800;letter-spacing:.015em;color:inherit}
+.vq-old-price{display:inline-block;color:#777;font-size:.8em;font-weight:400;text-decoration:line-through;margin-right:8px}
+.vq-new-price{display:inline-block;font-size:1.17em;font-weight:800;color:inherit}
+.vq-price .vq-promo-service dd{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.vq-price .vq-promo-service .vq-new-price{font-size:1.35em}
+.vq-price .vq-promo-service dt{max-width:65%}
+.guest-service .vq-promo-list{gap:1px}
+.guest-service .vq-promo-list .vq-new-price{font-size:1.3em}
+.vq-price-total .vq-old-price{margin-left:8px}
