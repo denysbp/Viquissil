@@ -1112,6 +1112,8 @@
           )
           .join('') +
         '</div>' +
+        (result.manual_confirmation
+          ? '<p class="notice">Horários pretendidos · sujeitos à confirmação da direção, após verificar profissionais disponíveis neste distrito.</p>' : '') +
         (!slots.length
           ? '<p>Sem horários para este dia. Escolhe outra data.</p>'
           : previous && !selected
