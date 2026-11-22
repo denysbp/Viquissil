@@ -1750,7 +1750,7 @@ customize = () => {
       body = `<div class="option-grid">${Object.entries(PN.extra)
         .map(
           ([v, l]) =>
-            `<button type="button" class="option ${draft.extras.includes(v) ? 'selected' : ''}" data-extra="${v}">${esc(l)}<small>${v === 'tipCurls' ? 'GRÁTIS' : vipMode ? '+ 50 €' : '+ 5 €'} · + 30 min</small></button>`,
+            `<button type="button" class="option ${draft.extras.includes(v) ? 'selected' : ''}" data-extra="${v}">${esc(l)}<small>${vipMode && v !== 'tipCurls' ? '+ 50 €' : '<b class="vq-free-tag">GRÁTIS · 0 €</b>'} · + 30 min</small></button>`,
         )
         .join('')}</div>`;
     else if (id === 2) {
@@ -1769,13 +1769,13 @@ customize = () => {
                     ['Base gel', 'Base gel', '15 € · 60 min'],
                   ])
                 : '<p>Alongamento de gel nos pés: 20 € · 90 min.</p>'
-          }<label class="field">Nail art simples · 0,50 € e 5 min por unha<input data-number="art" type="number" min="0" max="10" step="1" value="${draft.art}"></label><label class="field">Nail art elaborada / 3D · 1 € e 5 min por unha<input data-number="art3d" type="number" min="0" max="10" step="1" value="${draft.art3d}"></label><p class="tiny">Indique o número exato. Até 10 unhas no total, sem sobrepor os dois tipos.</p>${gel ? `<button type="button" class="option ${draft.shape ? 'selected' : ''}" data-shape="1">Mudança de formato · + 5 € · + 20 min</button>` : ''}${draft.action !== 'remove' ? `<h3>Qual cor?</h3><div class="colour-palette">${colours.map(([n, h]) => `<button type="button" class="option ${draft.color === n ? 'selected' : ''}" data-config="color" data-value="${n}"><span style="display:inline-block;width:28px;height:28px;border-radius:50%;border:1px solid #ccc;background:${h}"></span> ${n}</button>`).join('')}</div>` : ''}<p class="tiny">Manutenção de unhas tem o mesmo preço da nova aplicação. Remoção para refazer: + 10 € e + 60 min.</p>`;
+          }<label class="field">Nail art simples · GRÁTIS · 0 € · 5 min por unha<input data-number="art" type="number" min="0" max="10" step="1" value="${draft.art}"></label><label class="field">Nail art elaborada / 3D · GRÁTIS · 0 € · 5 min por unha<input data-number="art3d" type="number" min="0" max="10" step="1" value="${draft.art3d}"></label><p class="tiny">Indique o número exato. Até 10 unhas no total, sem sobrepor os dois tipos.</p>${gel ? `<button type="button" class="option ${draft.shape ? 'selected' : ''}" data-shape="1">Mudança de formato · GRÁTIS · 0 € · + 20 min</button>` : ''}${draft.action !== 'remove' ? `<h3>Qual cor?</h3><div class="colour-palette">${colours.map(([n, h]) => `<button type="button" class="option ${draft.color === n ? 'selected' : ''}" data-config="color" data-value="${n}"><span style="display:inline-block;width:28px;height:28px;border-radius:50%;border:1px solid #ccc;background:${h}"></span> ${n}</button>`).join('')}</div>` : ''}<p class="tiny">Manutenção de unhas tem o mesmo preço da nova aplicação. Remoção para refazer: GRÁTIS · 0 € e + 60 min.</p>`;
     } else if (draft.action === 'maintenance') {
       const past = S.bookings.filter((b) => b.category_id === 3 && b.status === 'completed');
       body = `<p>Exclusivo de clientes Viquissil. A data registada determina o preço.</p><label class="field">Aplicação anterior<select data-source="1"><option value="">Escolha a marcação</option>${past.map((b) => `<option value="${b.id}" ${Number(draft.source) === b.id ? 'selected' : ''}>#${b.id} · ${esc(b.date)}</option>`).join('')}</select></label><p>Até 7 dias: 10 € / 15 € / 20 €.<br>8–14 dias: 15 € / 20 € / 25 €.<br>15–21 dias: preço a confirmar com a direção.<br>Mais de 3 semanas: nova aplicação.</p>${!past.length ? '<p class="notice">Ainda não tem uma aplicação Viquissil concluída registada.</p>' : ''}`;
     } else
       body =
-        '<p>Remoção: 10 €. Remoção para refazer: + 6 € ao valor da nova aplicação.</p><p>Tempo médio de cílios: 2h.</p>';
+        '<p>Remoção: 10 €. Remoção para refazer: GRÁTIS · 0 €.</p><p>Tempo médio de cílios: 2h.</p>';
   }
   if (bookStep === 3) {
     title = 'O material do seu serviço.';
@@ -2605,7 +2605,7 @@ function signInFor(returnTo) {
 }
 function showPublicPrices() {
   modal(
-    `<span class="eyebrow">VIQUISSIL · SERVIÇOS DE BELEZA</span><h2>Escolha o seu próximo cuidado.</h2><div class="public-price-list"><article><h3>Tranças <span>desde ${campaignPriceHTML(3000)}</span></h3><p>Escolha grossura, comprimento e extras. Deslocação opcional +10 €. Material pago integralmente com o sinal.</p></article><article><h3>Unhas <span>desde ${campaignPriceHTML(1500)}</span></h3><p>Manicure e pedicure, com ou sem alongamento em gel. Material incluído. Nail art a partir de 0,50 € por unha.</p></article><article><h3>Cílios <span>desde ${campaignPriceHTML(2000)}</span></h3><p>Nova aplicação, manutenção de serviços Viquissil e remoção. Material incluído.</p></article><article><h3>Workshops <span>${workshopPrice()}</span></h3><p>Unhas, locs, twist, tranças soltas com postiço, corridas / viradas com postiço, penteado simples e aplicação de tissagem. 10h; até 5 alunas, sem mínimo. Inscrição até 10/11/2026: uma técnica gratuita.</p></article></div><p class="notice">O sinal (10% do serviço + material) é pago online, em segurança, com a Stripe. Para enviar um pedido, entre ou crie a sua conta.</p><button class="btn primary" data-action="close">Continuar a explorar →</button>`,
+    `<span class="eyebrow">VIQUISSIL · SERVIÇOS DE BELEZA</span><h2>Escolha o seu próximo cuidado.</h2><div class="public-price-list"><article><h3>Tranças <span>desde ${campaignPriceHTML(3000)}</span></h3><p>Escolha grossura, comprimento e extras. Deslocação GRÁTIS · 0 €. Extras GRÁTIS. Material pago integralmente com o sinal.</p></article><article><h3>Unhas <span>desde ${campaignPriceHTML(1500)}</span></h3><p>Manicure e pedicure, com ou sem alongamento em gel. Material incluído. Nail art GRÁTIS · 0 € por unha.</p></article><article><h3>Cílios <span>desde ${campaignPriceHTML(2000)}</span></h3><p>Nova aplicação, manutenção de serviços Viquissil e remoção. Material incluído.</p></article><article><h3>Workshops <span>${workshopPrice()}</span></h3><p>Unhas, locs, twist, tranças soltas com postiço, corridas / viradas com postiço, penteado simples e aplicação de tissagem. 10h; até 5 alunas, sem mínimo. Inscrição até 10/11/2026: uma técnica gratuita.</p></article></div><p class="notice">O sinal (10% do serviço + material) é pago online, em segurança, com a Stripe. Para enviar um pedido, entre ou crie a sua conta.</p><button class="btn primary" data-action="close">Continuar a explorar →</button>`,
   );
 }
 function publicWorkshops() {
@@ -4545,8 +4545,8 @@ function specialStages() {
       'stretch',
       'Quer esticar o cabelo antes do penteado?',
       [
-        ['no', 'Não'],
-        ['yes', 'Sim', '+5 € · 30 min'],
+        ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+        ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
       ],
     ]);
     return stages;
@@ -4557,8 +4557,8 @@ function specialStages() {
       'stretch',
       'Quer esticar o cabelo antes do penteado?',
       [
-        ['no', 'Não'],
-        ['yes', 'Sim', '+5 € · 30 min'],
+        ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+        ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
       ],
     ],
   ];
@@ -5486,7 +5486,7 @@ specialStages = () => {
         'Quer deixar cabelo atrás?',
         [
           ['yes', 'Sim'],
-          ['no', 'Não'],
+          ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
         ],
       ],
     );
@@ -5494,8 +5494,8 @@ specialStages = () => {
     'stretch',
     'Quer esticar o cabelo antes da aplicação?',
     [
-      ['no', 'Não', 'Responsabilizo-me por esticar o meu cabelo.'],
-      ['yes', 'Sim', '+5 € · 30 min'],
+      ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+      ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
     ],
   ]);
   return stages;
@@ -6115,7 +6115,7 @@ settings = () => operationalSettings() + (S.user.role === 'admin' ? adminSetting
 function priceEditor() {
   return (
     head('Preços e tempos dos serviços', '') +
-    `<section class="panel"><p>As alterações aplicam-se a novos pedidos. Os pedidos existentes mantêm os valores guardados. Nas tranças, os extras e o material são somados ao preço base.</p>${S.catalog
+    `<section class="panel"><p>As alterações aplicam-se a novos pedidos. Os pedidos existentes mantêm os valores guardados. Nas tranças, os extras e a deslocação são grátis. O material é cobrado separadamente.</p>${S.catalog
       .filter((c) => c.id !== 6)
       .map((c) => {
         const rows =
@@ -6793,8 +6793,8 @@ const naturalTextures = [
   ['cacheado', 'Cacheado'],
 ];
 const straightOptions = () => [
-  ['no', 'Não', 'Responsabilizo-me por ter o cabelo devidamente esticado com o secador.'],
-  ['yes', 'Sim', (vipMode ? '+50 €' : '+5 €') + ' · 30 min'],
+  ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+  ['yes', 'Quero que estiquem o meu cabelo', (vipMode ? '+50 €' : 'GRÁTIS · 0 €') + ' · 30 min'],
 ];
 const extensionColorsStep = () => [
   'materialColor',
@@ -6805,7 +6805,7 @@ const curlExtraOptions = () =>
   Object.entries(PN.extra).map(([v, label]) => [
     v,
     label,
-    (v === 'tipCurls' ? 'GRÁTIS' : vipMode ? '+50 €' : '+5 €') + ' · 30 min',
+    (vipMode && v !== 'tipCurls' ? '+50 €' : 'GRÁTIS · 0 €') + ' · 30 min',
   ]);
 function cornrowMaterialAmount() {
   return (
@@ -7530,7 +7530,7 @@ function nailQuestions() {
       'Quer mudar o formato?',
       [
         [false, 'Não'],
-        [true, 'Sim', vipMode ? '+33,33 € · 20 min' : '+5 € · 20 min'],
+        [true, 'Sim', vipMode ? '+33,33 € · 20 min' : 'GRÁTIS · 0 € · 20 min'],
       ],
     ]);
   qs.push(
@@ -7540,7 +7540,7 @@ function nailQuestions() {
       Array.from({ length: 11 }, (_, i) => [
         i,
         i === 0 ? 'Sem nail art simples' : String(i) + ' unha(s)',
-        i ? euro(vipMode ? Math.round((i * 5 * 10000) / 60) : i * 50) : '',
+        i ? (vipMode ? euro(Math.round((i * 5 * 10000) / 60)) : 'GRÁTIS · 0 €') : '',
       ]),
     ],
     [
