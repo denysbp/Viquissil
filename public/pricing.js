@@ -153,7 +153,7 @@
           !['Preto', 'Castanho escuro', 'Caramelo', 'Loiro'].includes(d.materialColor)
         )
           throw Error('Escolha a cor do postiço.');
-        material = packages * 500 + ((d.extras || []).includes('curls') ? 700 : 0);
+        material = packages * 400 + ((d.extras || []).includes('curls') ? 600 : 0);
         lines.push('Material Viquissil · ' + (material / 100).toFixed(2) + ' €');
         if (d.materialColor) lines.push('Cor do postiço: ' + d.materialColor);
       } else
