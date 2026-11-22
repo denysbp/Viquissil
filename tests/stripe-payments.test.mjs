@@ -123,11 +123,11 @@ test('price breakdown: 20% deposit on the service + full materials', async () =>
   const db = createD1();
   const q = await guestService(db, 'public/quote', 'POST', choice);
   assert.equal(q.service_total, 4500);
-  assert.equal(q.material_total, 1000);
+  assert.equal(q.material_total, 800);
   assert.equal(q.service_deposit, 900); // 20% of 45 €
-  assert.equal(q.upfront_total, 1900); // 9 € + 10 € material
+  assert.equal(q.upfront_total, 1700); // 9 € + 8 € material
   assert.equal(q.remaining_due, 3600);
-  assert.equal(q.total, 5500);
+  assert.equal(q.total, 5300);
   // The example from the brief: 50 € service, 5 € material → 15 € now, 40 € later.
   const ex = paymentBreakdown({ total: 5500, service_total: 5000, material_total: 500 });
   assert.deepEqual([ex.deposit, ex.upfront_total, ex.remaining_due], [1000, 1500, 4000]);
@@ -180,7 +180,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   const db = createD1();
   const { env, calls } = stripeEnv();
   const receipt = await makeBooking(db);
-  assert.equal(receipt.upfront_total, 1900);
+  assert.equal(receipt.upfront_total, 1700);
   assert.equal(receipt.status, 'awaiting_payment');
 
   // Client tampering: amounts in the request body are ignored; only booking_id is read.
@@ -198,7 +198,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   assert.match(calls[0].init.headers['Idempotency-Key'], /^vq-checkout-/);
   assert.equal(p.get('mode'), 'payment');
   assert.equal(p.get('line_items[0][price_data][unit_amount]'), '900');
-  assert.equal(p.get('line_items[1][price_data][unit_amount]'), '1000');
+  assert.equal(p.get('line_items[1][price_data][unit_amount]'), '800');
   assert.equal(p.get('line_items[0][price_data][currency]'), 'eur');
   assert.equal(p.get('metadata[booking_id]'), String(receipt.id));
   assert.equal(
@@ -239,7 +239,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   assert.equal(res.result, 'confirmed');
   status = await paymentStatus(db, client, { session_id: 'cs_test_session1' });
   assert.equal(status.status, 'confirmed');
-  assert.equal(status.amount, 1900);
+  assert.equal(status.amount, 1700);
   assert.equal(status.remaining_due, 3600);
   ({ state } = await readState(db));
   const b = state.bookings.find((x) => x.id === receipt.id);
@@ -250,7 +250,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   const finance = state.finance.filter((f) => f.booking_id === b.id);
   assert.deepEqual(
     finance.map((f) => f.incoming).sort((a, c) => a - c),
-    [900, 1000],
+    [800, 900],
   );
   assert(finance.every((f) => /Stripe/.test(f.method)));
   assert(
