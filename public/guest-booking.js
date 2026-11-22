@@ -930,7 +930,7 @@
             ])
           : '');
     if ([1, 6, 7].includes(id) && d.material === 'brand' && d.extras.includes('curls'))
-      out += '<p class="tiny">Cachos Viquissil: +7 € de material, além dos 5 € de aplicação.</p>';
+      out += '<p class="tiny">Cachos Viquissil: +6 € de material, além dos 5 € de aplicação.</p>';
     if (id === 9)
       out +=
         select('weaveMaterial', 'Material da tissagem', [
