@@ -6809,7 +6809,7 @@ const curlExtraOptions = () =>
   ]);
 function cornrowMaterialAmount() {
   return (
-    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 400 +
+    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 300 +
     (draft.extras.includes('curls') ? 600 : 0)
   );
 }
