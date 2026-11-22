@@ -12,11 +12,11 @@ for (const hairTechnique of ['braids', 'twist'])
           own = VQPricing.quote({ ...d, material: 'own' }),
           brand = VQPricing.quote({ ...d, material: 'brand' }),
           packets = [
-            [2, 2, 3, 4],
-            [2, 2, 3, 4],
-            [2, 3, 3, 4],
+            [2, 2, 2, 2],
+            [2, 2, 3, 3],
+            [2, 3, 3, 3],
           ][thickness][length];
-        assert.equal(brand.material_total, packets * 400 + (extras.includes('curls') ? 600 : 0));
+        assert.equal(brand.material_total, packets * 300 + (extras.includes('curls') ? 600 : 0));
         assert.equal(brand.service_total, own.service_total);
         assert.equal(brand.service_deposit, Math.round(own.total * 0.2));
         assert.equal(brand.upfront_total, brand.service_deposit + brand.material_total);
@@ -26,7 +26,7 @@ for (const hairTechnique of ['braids', 'twist'])
           own.total,
           3000 + thickness * 1000 + length * 500,
         );
-        assert.doesNotMatch(brand.lines.join(' '), /pacotes|× 5|7 €/);
+        assert.match(brand.lines.join(' '), /pacotes × 3,00 €/);
         if (extras.includes('tipCurls') && !extras.includes('curls'))
           assert(!own.lines.join(' ').includes('e cachos soltos'));
       }
@@ -93,16 +93,16 @@ const draft = {
 };
 const id = (await call(2, 'bookings', draft)).id;
 let b = db.bookings.find((x) => x.id === id);
-assert.equal(b.material_total, 1800);
-assert.equal(b.commission, 385);
-assert.equal(b.upfront_total, 2185);
-assert.equal(b.remaining_due, 3465);
+assert.equal(b.material_total, 1500);
+assert.equal(b.commission, 330);
+assert.equal(b.upfront_total, 1830);
+assert.equal(b.remaining_due, 2970);
 await call(6, `bookings/${id}/confirm_payment`, { verified: true });
 await call(3, `bookings/${id}/accept`);
 assert.equal(b.status, 'confirmed');
 assert.equal(
   db.finance.reduce((n, x) => n + x.incoming, 0),
-  2185,
+  1830,
 );
 await assert.rejects(() => call(7, 'bookings', { ...draft, time: '15:00' }), /disponível/);
 assert(!capacityFree(db, db.professionals[0], { ...b, id: 999, time: '17:00' }));
@@ -191,11 +191,11 @@ const rule = {
 };
 await call(1, 'catalogue-rule', rule);
 const price = await call(2, 'service-quote', draft);
-assert.equal(price.service_total, 4550);
+assert.equal(price.service_total, 3900);
 assert.equal(price.minutes, 390);
-assert.equal(price.material_total, 1800);
-assert.equal(price.service_deposit, 455);
-assert.equal(b.total, 5650);
+assert.equal(price.material_total, 1500);
+assert.equal(price.service_deposit, 390);
+assert.equal(b.total, 4800);
 await call(1, 'catalogue-rule', { category_id: 7, match: {}, price: 5000, minutes: 300 });
 const fixed = await call(2, 'service-quote', {
   category_id: 7,
@@ -203,7 +203,7 @@ const fixed = await call(2, 'service-quote', {
   cornrowCount: '4-6',
   material: 'own',
 });
-assert.equal(fixed.total, 3500);
+assert.equal(fixed.total, 3000);
 assert.equal(fixed.minutes, 300);
 const state = await call(2, 'state', {}, 'GET');
 assert.equal(state.bookings[0].professional_photo, '/api/uploads/3');
