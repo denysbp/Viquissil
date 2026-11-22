@@ -1965,7 +1965,7 @@ catalog = () =>
     'Preços e tempos médios.',
     'Tabela atual de serviços. Os tempos são estimativas e podem variar.',
   ) +
-  `<section class="panel"><h2>Tranças</h2><div class="table-scroll"><table><thead><tr><th>Grossura</th><th>Ombro</th><th>Costas</th><th>Cintura</th><th>Rabo</th></tr></thead><tbody>${PN.thickness.map((n, t) => `<tr><td>${n}</td>${[0, 1, 2, 3].map((l) => `<td>${30 + t * 10 + l * 5} € · ${180 + t * 60 + l * 30} min</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>Cachos soltos, queimar pontas, missangas ou trançar até à ponta: + 5 € e + 30 min por extra.</p></section><section class="panel"><h2>Unhas · material incluído</h2><p>Gel nas mãos: curto 25 € / 90 min; médio 30 € / 120 min; comprido 35 € / 150 min.</p><p>Manicure ou pedicure sem alongamento, verniz gel ou base gel: 15 € / 60 min.<br>Alongamento de gel nos pés: 20 € / 90 min.</p><p>Nail art: 0,50 € por unha / 5 min. Elaborada ou 3D: 1 € por unha / 5 min.<br>Mudança de formato: 5 € / 20 min, apenas no alongamento em gel.</p><p>Remoção total: 15 € / 60 min. Remoção para refazer: + 10 € / + 60 min.<br>Manutenção: o mesmo preço da nova aplicação.</p></section><section class="panel"><h2>Cílios · material incluído</h2><table><thead><tr><th>Serviço</th><th>Vazios</th><th>Não muito cheio</th><th>Cheio</th></tr></thead><tbody><tr><td>Nova aplicação</td><td>20 €</td><td>25 €</td><td>30 €</td></tr><tr><td>Manutenção até 7 dias</td><td>10 €</td><td>15 €</td><td>20 €</td></tr><tr><td>Manutenção 8–14 dias</td><td>15 €</td><td>20 €</td><td>25 €</td></tr></tbody></table><p>15–21 dias: confirmar preço com a direção. Mais de 3 semanas: nova aplicação. Apenas manutenção de aplicações Viquissil registadas.</p><p>Remoção: 10 €. Remoção para refazer: + 6 €. Tempos médios por confirmar.</p></section>`;
+  `<section class="panel"><h2>Tranças</h2><div class="table-scroll"><table><thead><tr><th>Grossura</th><th>Ombro</th><th>Costas</th><th>Cintura</th><th>Rabo</th></tr></thead><tbody>${PN.thickness.map((n, t) => `<tr><td>${n}</td>${[0, 1, 2, 3].map((l) => `<td>${30 + t * 10 + l * 5} € · ${180 + t * 60 + l * 30} min</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>Cachos soltos, queimar pontas, missangas ou trançar até à ponta: GRÁTIS · 0 € · + 30 min por extra. Material pago à parte quando escolhido.</p></section><section class="panel"><h2>Unhas · material incluído</h2><p>Gel nas mãos: curto 25 € / 90 min; médio 30 € / 120 min; comprido 35 € / 150 min.</p><p>Manicure ou pedicure sem alongamento, verniz gel ou base gel: 15 € / 60 min.<br>Alongamento de gel nos pés: 20 € / 90 min.</p><p>Nail art simples, elaborada ou 3D: GRÁTIS · 0 € por unha / 5 min.<br>Mudança de formato: GRÁTIS · 0 € / 20 min, apenas no alongamento em gel.</p><p>Remoção total: 15 € / 60 min. Remoção para refazer: GRÁTIS · 0 € / + 60 min.<br>Manutenção: o mesmo preço da nova aplicação.</p></section><section class="panel"><h2>Cílios · material incluído</h2><table><thead><tr><th>Serviço</th><th>Vazios</th><th>Não muito cheio</th><th>Cheio</th></tr></thead><tbody><tr><td>Nova aplicação</td><td>20 €</td><td>25 €</td><td>30 €</td></tr><tr><td>Manutenção até 7 dias</td><td>10 €</td><td>15 €</td><td>20 €</td></tr><tr><td>Manutenção 8–14 dias</td><td>15 €</td><td>20 €</td><td>25 €</td></tr></tbody></table><p>15–21 dias: confirmar preço com a direção. Mais de 3 semanas: nova aplicação. Apenas manutenção de aplicações Viquissil registadas.</p><p>Remoção: 10 €. Remoção para refazer: GRÁTIS · 0 €. Tempos médios por confirmar.</p></section>`;
 // App shell: mobile navigation and home-screen installation.
 const appNavIds = {
   client: ['dashboard', 'services', 'bookings', 'profile'],
@@ -5101,7 +5101,7 @@ customize = () => {
     id = Number(draft?.category_id),
     guide = S.service_guides?.[id];
   const stretch = false
-    ? `<section class="panel"><h2>Preparação do cabelo</h2><button type="button" class="guided-option ${draft.stretch ? 'selected' : ''}" data-toggle-stretch>${draft.stretch ? '✓ ' : ''}Esticar o cabelo · +5 € · 30 min</button><p>Opcional. Se não precisar, continue sem selecionar.</p></section>`
+    ? `<section class="panel"><h2>Preparação do cabelo</h2><button type="button" class="guided-option ${draft.stretch ? 'selected' : ''}" data-toggle-stretch>${draft.stretch ? '✓ ' : ''}Esticar o cabelo · GRÁTIS · 0 € · 30 min</button><p>Opcional. Se não precisar, continue sem selecionar.</p></section>`
     : '';
   return (
     (guide && bookStep === 0
@@ -6959,7 +6959,7 @@ function estimate31() {
       (draft.menStyle === 'cornrows' && draft.cornrowCount !== '12-16' ? 3000 : 3500) +
       (draft.menLength === 'long' ? 500 : 0);
     minutes += stretch;
-    service += stretch ? 500 : 0;
+    service += 0; // Preparação gratuita na Viquissil.
   }
   if (id === 7) {
     const n = Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount)),
@@ -6969,13 +6969,12 @@ function estimate31() {
       2000 +
       n * 500 +
       l * 500 +
-      500 * (draft.extras || []).filter((x) => x !== 'tipCurls').length +
-      (stretch ? 500 : 0);
+      0; // Extras e preparação gratuitos.
     material = draft.material === 'brand' ? cornrowMaterialAmount() : 0;
   }
   if (id === 8 || id === 9) {
     minutes = 180 + stretch;
-    service = (id === 8 ? 3000 : 4000) + (stretch ? 500 : 0);
+    service = id === 8 ? 3000 : 4000;
     material = (id === 8 ? draft.material : draft.weaveMaterial) === 'brand' ? 3000 : 0;
   }
   if (!minutes) return null;
@@ -6992,7 +6991,7 @@ function estimate31() {
           10000) /
           60,
       ) + travel
-    : service;
+    : Math.round(service * (window.VQPricing.campaignActive() ? 0.7 : 1));
   return {
     minutes,
     total: service + material,
@@ -7396,7 +7395,7 @@ detail = (id) => {
   }
 };
 
-const freeTravelBanner = () => '<p class="free-travel"><strong>DESLOCAÇÃO GRÁTIS!!!</strong></p>';
+const freeTravelBanner = () => '<p class="free-travel"><strong>DESLOCAÇÃO GRÁTIS · 0 €</strong></p>';
 const travelServices = services;
 services = () => (vipMode ? '' : freeTravelBanner()) + travelServices();
 const travelCustomize = customize;
@@ -7549,7 +7548,7 @@ function nailQuestions() {
       Array.from({ length: 11 - Number(draft.art || 0) }, (_, i) => [
         i,
         i === 0 ? 'Sem nail art elaborada' : String(i) + ' unha(s)',
-        i ? euro(vipMode ? Math.round((i * 5 * 10000) / 60) : i * 100) : '',
+        i ? (vipMode ? euro(Math.round((i * 5 * 10000) / 60)) : 'GRÁTIS · 0 €') : '',
       ]),
     ],
   );
