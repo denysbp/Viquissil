@@ -105,7 +105,7 @@
     return (
       '<dl class="vq-price">' +
       '<div class="' + (q.campaign_discount ? 'vq-promo-service' : '') + '"><dt>Serviço' +
-      (q.campaign_discount ? ' · <span class="vq-promo-tag">-30% no preço base</span>' : '') +
+      (q.campaign_discount ? ' · <span class="vq-promo-tag">-40% no preço base</span>' : '') +
       '</dt><dd>' +
       (q.campaign_discount ? '<del class="vq-old-price">' + money(q.original_service_total) + '</del>' : '') +
       '<strong class="vq-new-price">' + money(service) + '</strong>' +
@@ -658,7 +658,7 @@
     receipt = null;
     frame(
       '<section class="guest-intro"><p class="eyebrow">BELEZA AO DOMICÍLIO</p><h1>Marcações rápidas</h1>' +
-      (window.VQPricing.campaignActive() ? '<p class="vq-promo-banner">30% DE DESCONTO NOS SERVIÇOS ATÉ 31/12 · EXTRAS E DESLOCAÇÃO GRÁTIS · MATERIAL À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
+      (window.VQPricing.campaignActive() ? '<p class="vq-promo-banner">40% DE DESCONTO NOS SERVIÇOS ATÉ 31/12 · EXTRAS E DESLOCAÇÃO GRÁTIS · MATERIAL À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
     );
   }
   function start(type) {
@@ -1291,7 +1291,7 @@
                   (c.base_price === null
                     ? 'Escolher →'
                     : 'desde ' + (c.discounted_base_price !== null && c.discounted_base_price !== undefined
-                      ? '<span class="vq-promo-list"><small class="vq-promo-tag">-30%</small><del class="vq-old-price">' + money(c.base_price) + '</del><b class="vq-new-price">' + money(c.discounted_base_price) + '</b></span>'
+                      ? '<span class="vq-promo-list"><small class="vq-promo-tag">-40%</small><del class="vq-old-price">' + money(c.base_price) + '</del><b class="vq-new-price">' + money(c.discounted_base_price) + '</b></span>'
                       : '<b>' + money(c.base_price) + '</b>')) +
                   '</span></button>',
               )
