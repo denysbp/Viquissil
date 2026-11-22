@@ -6802,8 +6802,8 @@ const curlExtraOptions = () =>
   ]);
 function cornrowMaterialAmount() {
   return (
-    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 500 +
-    (draft.extras.includes('curls') ? 700 : 0)
+    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 400 +
+    (draft.extras.includes('curls') ? 600 : 0)
   );
 }
 const specialStages31 = specialStages;
