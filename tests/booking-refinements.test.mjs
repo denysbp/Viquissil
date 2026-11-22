@@ -28,9 +28,9 @@ for (let n = 0; n < 4; n++)
           q.service_total,
           2000 + n * 500 + l * 500,
         );
-        assert.equal(q.material_total, [1, 2, 2, 3][n] * 400 + (curls ? 600 : 0));
+        assert.equal(q.material_total, [1, 2, 2, 3][n] * 300 + (curls ? 600 : 0));
         assert.equal(q.curl_packages, curls ? 1 : 0);
-        assert.doesNotMatch(q.lines.join(' '), /pacotes|×/);
+        assert.match(q.lines.join(' '), /pacotes × 3,00 €/);
         const vip = vipQuote(q, 'Fora da União Europeia');
         assert.equal(vip.total, ((q.minutes - 30) * 10000) / 60 + 20000 + q.material_total);
         assert.equal(vip.upfront_total, vip.total);

@@ -1791,14 +1791,7 @@ customize = () => {
             [
               'brand',
               'Com o nosso material',
-              '+ ' +
-                euro(
-                  window.VQPricing.quote(
-                    { ...draft, journey_version: undefined, material: 'brand' },
-                    S.bookings,
-                    S.user.id,
-                  ).material_total,
-                ),
+              braidMaterialPreview(),
             ],
           ])
         : '<p class="notice">Unhas e cílios são sempre realizados com o nosso material, incluído no preço.</p>';
@@ -6807,11 +6800,28 @@ const curlExtraOptions = () =>
     label,
     (vipMode && v !== 'tipCurls' ? '+50 €' : 'GRÁTIS · 0 €') + ' · 30 min',
   ]);
+function braidMaterialPreview() {
+  const q = window.VQPricing.quote(
+    { ...draft, journey_version: undefined, material: 'brand' },
+    S.bookings,
+    S.user.id,
+  );
+  const curls = (draft.extras || []).includes('curls');
+  return q.packages + ' pacotes × 3 €' +
+    (curls ? ' + 1 pacote de cachos × 6 €' : '') +
+    ' = ' + euro(q.material_total);
+}
 function cornrowMaterialAmount() {
   return (
-    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 400 +
+    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 300 +
     (draft.extras.includes('curls') ? 600 : 0)
   );
+}
+function cornrowMaterialBreakdown() {
+  const packages = [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))];
+  return packages + ' pacotes × 3 €' +
+    ((draft.extras || []).includes('curls') ? ' + 1 pacote de cachos × 6 €' : '') +
+    ' = ' + euro(cornrowMaterialAmount());
 }
 const specialStages31 = specialStages;
 specialStages = () => {
@@ -6884,7 +6894,7 @@ specialStages = () => {
             'Comprometo-me a trazer o postiço' +
               (draft.extras.includes('curls') ? ' e os cachos.' : '.'),
           ],
-          ['brand', 'Com o nosso material', '+ ' + euro(cornrowMaterialAmount())],
+          ['brand', 'Com o nosso material', cornrowMaterialBreakdown()],
         ],
       ],
     ];

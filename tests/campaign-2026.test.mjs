@@ -21,14 +21,14 @@ test('40% sobre o serviço base, material integral e sinal de 10%', () => {
   const initial = VQPricing.quote(d);
   const quote = VQPricing.discountQuote(initial, d, '2026-11-22');
   assert.equal(initial.service_total, 6000);
-  assert.equal(initial.material_total, 1200);
+  assert.equal(initial.material_total, 900);
   assert.equal(quote.original_service_total, 6000);
   assert.equal(quote.campaign_discount, 2400);
   assert.equal(quote.service_total, 3600);
-  assert.equal(quote.material_total, 1200);
-  assert.equal(quote.total, 4800);
+  assert.equal(quote.material_total, 900);
+  assert.equal(quote.total, 4500);
   assert.equal(quote.service_deposit, 360);
-  assert.equal(quote.upfront_total, 1560);
+  assert.equal(quote.upfront_total, 1260);
   assert.equal(quote.remaining_due, 3240);
   const browser = web.window.VQPricing.discountQuote(
     web.window.VQPricing.quote(d), d, '2026-11-22'
@@ -41,10 +41,10 @@ test('cachos, missangas, esticar cabelo e outros extras são GRÁTIS; materiais 
   const choice = { ...d, extras: ['curls', 'beads', 'burn', 'ends', 'tipCurls'], stretch: true };
   const q = VQPricing.discountQuote(VQPricing.quote(choice), choice, '2026-11-22');
   assert.equal(q.campaign_discount, 2400);
-  assert.equal(q.material_total, 1800); // 3 pacotes de postiço + material de cachos 6 €
+  assert.equal(q.material_total, 1500); // 3 pacotes de postiço × 3 € + material de cachos 6 €
   assert.equal(q.service_total, 3600);
-  assert.equal(q.total, 5400);
-  assert.equal(q.upfront_total, 2160); // 10% do serviço mais 100% do material
+  assert.equal(q.total, 5100);
+  assert.equal(q.upfront_total, 1860); // 10% do serviço mais 100% do material
   assert.equal(q.remaining_due, 3240);
   assert(q.lines.some((line) => line.includes('Esticar cabelo') || line.includes('esticar cabelo')));
 });
@@ -112,8 +112,8 @@ test('tissagem e corridas: desconto no serviço e materiais separados', () => {
     material: 'brand', extras: ['curls'] };
   const c = VQPricing.discountQuote(specialQuote(cornrows), cornrows, '2026-11-22');
   assert.equal(c.service_total, 1200);
-  assert.equal(c.material_total, 1000);
-  assert.equal(c.upfront_total, 1120);
+  assert.equal(c.material_total, 900);
+  assert.equal(c.upfront_total, 1020);
 });
 
 test('tranças continuam com preço base de 10 €/hora e ficam a 6 €/hora na campanha', () => {
