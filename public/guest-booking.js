@@ -822,7 +822,7 @@
             ]) +
             select(
               'art',
-              'Quantas unhas com nail art simples? · 0,50 €/unha',
+              'Quantas unhas com nail art simples? · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>',
               Array.from({ length: 11 }, (_, i) => [
                 i,
                 i === 0 ? 'Nenhuma' : i === 1 ? '1 unha' : i + ' unhas',
@@ -830,14 +830,14 @@
             ) +
             select(
               'art3d',
-              'Quantas unhas com nail art elaborada / 3D? · 1 €/unha',
+              'Quantas unhas com nail art elaborada / 3D? · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>',
               Array.from({ length: 11 }, (_, i) => [
                 i,
                 i === 0 ? 'Nenhuma' : i === 1 ? '1 unha' : i + ' unhas',
               ]),
             ) +
             '<p class="tiny">Escolhe até 10 unhas no total entre os dois tipos de nail art.</p>' +
-            (d.kind.endsWith('Gel') ? check('shape', 'Mudança de formato · +5 €') : '')
+            (d.kind.endsWith('Gel') ? check('shape', 'Mudança de formato · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>') : '')
           : '');
     if (id === 3)
       out +=
