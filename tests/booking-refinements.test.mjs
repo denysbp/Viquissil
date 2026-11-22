@@ -28,7 +28,7 @@ for (let n = 0; n < 4; n++)
           q.service_total,
           2000 + n * 500 + l * 500 + (curls ? 500 : 0) + (stretch ? 500 : 0),
         );
-        assert.equal(q.material_total, [1, 2, 2, 3][n] * 500 + (curls ? 700 : 0));
+        assert.equal(q.material_total, [1, 2, 2, 3][n] * 400 + (curls ? 600 : 0));
         assert.equal(q.curl_packages, curls ? 1 : 0);
         assert.doesNotMatch(q.lines.join(' '), /pacotes|×/);
         const vip = vipQuote(q, 'Fora da União Europeia');
