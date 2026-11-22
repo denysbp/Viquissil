@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { VQPricing } from '../lib/rules.mjs';
 import { specialQuote } from '../lib/catalogue.mjs';
+import { HOME_TRAVEL_FEE } from '../lib/engine.mjs';
 import { paymentBreakdown } from '../lib/payments.mjs';
+import { guestService } from '../lib/guest-booking.mjs';
+import { createD1 } from './fixtures/d1.mjs';
 
 const web = { window: {} };
 runInNewContext(readFileSync('public/pricing.js', 'utf8'), web);
@@ -13,7 +16,8 @@ const d = {
   category_id: 1, hairTechnique: 'braids', thickness: 2, length: 2,
   material: 'brand', materialColor: 'Preto', extras: [], stretch: false,
 };
-test('30% sobre o serviço base; materiais a 4 euros e sinal de 10%', () => {
+
+test('30% sobre o serviço base, material integral e sinal de 10%', () => {
   const initial = VQPricing.quote(d);
   const quote = VQPricing.discountQuote(initial, d, '2026-11-22');
   assert.equal(initial.service_total, 6000);
@@ -33,25 +37,50 @@ test('30% sobre o serviço base; materiais a 4 euros e sinal de 10%', () => {
   assert.equal(browser.upfront_total, quote.upfront_total);
 });
 
-test('cachos e esticar cabelo ficam a preço inteiro', () => {
-  const choice = { ...d, extras: ['curls'], stretch: true };
+test('cachos, missangas, esticar cabelo e outros extras são GRÁTIS; materiais pagos', () => {
+  const choice = { ...d, extras: ['curls', 'beads', 'burn', 'ends', 'tipCurls'], stretch: true };
   const q = VQPricing.discountQuote(VQPricing.quote(choice), choice, '2026-11-22');
-  assert.equal(q.campaign_discount, 1800); // apenas os 60 euros de serviço base
-  assert.equal(q.material_total, 1800); // 3 postiços x4 + cachos x6
-  assert.equal(q.service_total, 5200); // 42 euros +5 cachos +5 esticar
-  assert.equal(q.upfront_total, 2320); // 10% dos 52 euros +18 euros de material
-  assert.equal(q.remaining_due, 4680);
+  assert.equal(q.campaign_discount, 1800);
+  assert.equal(q.material_total, 1800); // 3 pacotes de postiço + material de cachos 6 €
+  assert.equal(q.service_total, 4200);
+  assert.equal(q.total, 6000);
+  assert.equal(q.upfront_total, 2220); // 10% do serviço mais 100% do material
+  assert.equal(q.remaining_due, 3780);
+  assert(q.lines.some((line) => line.includes('Esticar cabelo') || line.includes('esticar cabelo')));
 });
 
-test('nail art e remoção adicional não recebem desconto', () => {
+test('nail art, mudança de formato e remoção para nova aplicação grátis', () => {
   const choice = {
     category_id: 2, kind: 'handsGel', action: 'replace',
     nailLength: 1, art: 2, art3d: 1, shape: true, material: 'brand',
   };
   const q = VQPricing.discountQuote(VQPricing.quote(choice), choice, '2026-11-22');
   assert.equal(q.campaign_discount, 900);
-  assert.equal(q.service_total, 3800);
-  assert.equal(q.service_deposit, 380);
+  assert.equal(q.service_total, 2100);
+  assert.equal(q.service_deposit, 210);
+  assert.equal(q.upfront_total, 210);
+  assert(q.lines.some((line) => line.includes('Nail art') && line.includes('GRÁTIS')));
+  const lashes = { category_id: 3, action: 'replace', volume: 1, material: 'brand' };
+  const l = VQPricing.discountQuote(VQPricing.quote(lashes), lashes, '2026-11-22');
+  assert.equal(l.service_total, 1750);
+  assert.equal(l.upfront_total, 175);
+});
+
+test('deslocação grátis e duas opções de esticar cabelo no formulário', async () => {
+  assert.equal(HOME_TRAVEL_FEE, 0);
+  const db = createD1();
+  const choice = { ...d, extras: ['curls'], stretch: true };
+  const studio = await guestService(db, 'public/quote', 'POST', { ...choice, location_type: 'studio' });
+  const home = await guestService(db, 'public/quote', 'POST', { ...choice, location_type: 'home' });
+  assert.equal(home.total, studio.total);
+  assert.equal(home.service_deposit, studio.service_deposit);
+  assert.equal(home.upfront_total, studio.upfront_total);
+  assert.equal(home.travel_total, 0);
+  assert(home.lines.some((line) => line.includes('GRÁTIS') && line.includes('deslocação')));
+  const page = readFileSync('public/guest-booking.js', 'utf8');
+  assert(page.includes('Vou esticar o meu cabelo'));
+  assert(page.includes('Quero que estiquem o meu cabelo'));
+  assert(page.includes('name="stretch_choice"'));
 });
 
 test('promoção termina em dezembro, mantendo sinal de 10%', () => {
@@ -62,7 +91,7 @@ test('promoção termina em dezembro, mantendo sinal de 10%', () => {
   assert.equal(after.upfront_total, 1800);
 });
 
-test('clientes com reservas antigas continuam com o sinal original de 20%', () => {
+test('reservas antigas mantêm os 20%; novas reservas 10%', () => {
   const old = paymentBreakdown({ total: 6200, service_total: 5000, material_total: 1200 });
   const latest = paymentBreakdown({
     total: 6200, service_total: 5000, material_total: 1200, deposit_percent: 10,
@@ -72,11 +101,9 @@ test('clientes com reservas antigas continuam com o sinal original de 20%', () =
   assert.equal(latest.remaining_due, 4500);
 });
 
-test('tissagem e corridas/viradas descontam só o serviço', () => {
-  const weave = { category_id: 9, weaveMaterial: 'brand' };
-  // Os restantes campos são necessários quando o material é da Viquissil.
-  Object.assign(weave, { weaveSize: 'short', weaveTexture: 'straight',
-    weaveColor: 'black', weavePart: 'middle', weaveLeaveBack: 'no' });
+test('tissagem e corridas: desconto no serviço e materiais separados', () => {
+  const weave = { category_id: 9, weaveMaterial: 'brand', weaveSize: 'short',
+    weaveTexture: 'straight', weaveColor: 'black', weavePart: 'middle', weaveLeaveBack: 'no' };
   const w = VQPricing.discountQuote(specialQuote(weave), weave, '2026-11-22');
   assert.equal(w.service_total, 2800);
   assert.equal(w.material_total, 3000);
@@ -84,7 +111,7 @@ test('tissagem e corridas/viradas descontam só o serviço', () => {
   const cornrows = { category_id: 7, cornrowCount: '4-6', hairLength: 'shoulder',
     material: 'brand', extras: ['curls'] };
   const c = VQPricing.discountQuote(specialQuote(cornrows), cornrows, '2026-11-22');
-  assert.equal(c.service_total, 1900); // 20 euros -30% +5 euros aplicação
-  assert.equal(c.material_total, 1000); // 4 euros postiço +6 euros cachos
-  assert.equal(c.upfront_total, 1190);
+  assert.equal(c.service_total, 1400);
+  assert.equal(c.material_total, 1000);
+  assert.equal(c.upfront_total, 1140);
 });
