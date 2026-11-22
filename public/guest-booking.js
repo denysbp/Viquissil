@@ -1475,6 +1475,7 @@
       r.name +
       ' · Pedido nº ' +
       r.reference +
+      (r.client_instagram ? ' · Instagram: ' + r.client_instagram : '') +
       ' · Valor a pagar: ' +
       money(r.upfront_total) +
       '. Vou enviar o comprovativo de pagamento.'
