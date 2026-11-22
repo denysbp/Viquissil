@@ -16,7 +16,7 @@ for (const hairTechnique of ['braids', 'twist'])
             [2, 2, 3, 4],
             [2, 3, 3, 4],
           ][thickness][length];
-        assert.equal(brand.material_total, packets * 500 + (extras.includes('curls') ? 700 : 0));
+        assert.equal(brand.material_total, packets * 400 + (extras.includes('curls') ? 600 : 0));
         assert.equal(brand.service_total, own.service_total);
         assert.equal(brand.service_deposit, Math.round(own.total * 0.2));
         assert.equal(brand.upfront_total, brand.service_deposit + brand.material_total);
@@ -96,16 +96,16 @@ const draft = {
 };
 const id = (await call(2, 'bookings', draft)).id;
 let b = db.bookings.find((x) => x.id === id);
-assert.equal(b.material_total, 2200);
+assert.equal(b.material_total, 1800);
 assert.equal(b.commission, 1200);
-assert.equal(b.upfront_total, 3400);
+assert.equal(b.upfront_total, 3000);
 assert.equal(b.remaining_due, 4800);
 await call(6, `bookings/${id}/confirm_payment`, { verified: true });
 await call(3, `bookings/${id}/accept`);
 assert.equal(b.status, 'confirmed');
 assert.equal(
   db.finance.reduce((n, x) => n + x.incoming, 0),
-  3400,
+  3000,
 );
 await assert.rejects(() => call(7, 'bookings', { ...draft, time: '15:00' }), /disponível/);
 assert(!capacityFree(db, db.professionals[0], { ...b, id: 999, time: '17:00' }));
@@ -196,9 +196,9 @@ await call(1, 'catalogue-rule', rule);
 const price = await call(2, 'service-quote', draft);
 assert.equal(price.service_total, 7000);
 assert.equal(price.minutes, 390);
-assert.equal(price.material_total, 2200);
+assert.equal(price.material_total, 1800);
 assert.equal(price.service_deposit, 1400);
-assert.equal(b.total, 8200);
+assert.equal(b.total, 7800);
 await call(1, 'catalogue-rule', { category_id: 7, match: {}, price: 5000, minutes: 300 });
 const fixed = await call(2, 'service-quote', {
   category_id: 7,
