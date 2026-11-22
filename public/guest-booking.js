@@ -153,7 +153,7 @@
             ? '<p class="vq-summary-meta">' +
               esc(prettyDate(d.date)) +
               (d.time ? ' · ' + esc(d.time) : '') +
-              (d.municipality ? '<br>' + placeLabel() + ' · ' + esc(d.municipality) : '') +
+              (d.district ? '<br>' + placeLabel() + ' · ' + esc(d.district) : '') +
               '</p>'
             : '') +
           (quote
@@ -187,7 +187,7 @@
       '<strong>' +
       placeLabel() +
       '</strong> · ' +
-      esc(d.municipality) +
+      esc(d.district) +
       '<br>' +
       esc(d.address || '') +
       '</p></section>' +
@@ -197,6 +197,7 @@
       esc(d.age) +
       ' anos<br>' +
       esc(d.phone) +
+      (d.client_instagram ? '<br>Instagram: ' + esc(d.client_instagram) : '') +
       (d.notes ? '<br><em>' + esc(d.notes) + '</em>' : '') +
       '</p></section>' +
       '<section class="vq-review vq-review-pay"><header><h2>Pagamento</h2>' +
@@ -469,7 +470,7 @@
     '<select name="' +
     key +
     '" ' +
-    (key === 'municipality' ? 'required' : '') +
+    (['municipality', 'district'].includes(key) ? 'required' : '') +
     '>' +
     values
       .map((v) => {
@@ -619,12 +620,13 @@
       if ((kind === 'client' && !d.category_id) || (kind === 'workshop' && !d.course))
         mark('.guest-catalogue', 'Escolhe uma opção.');
       if (kind === 'client' && d.category_id) {
-        if (!d.municipality) mark('[name="municipality"]', 'Escolhe o município.');
+        if (!d.district) mark('[name="district"]', 'Escolhe o distrito.');
         if (!d.address?.trim()) mark('[name="address"]', 'Preenche a morada.');
       }
     }
     if (step === 2) {
-      if (!d.municipality) mark('[name="municipality"]', 'Escolhe o município.');
+      if (kind === 'client' && !d.district) mark('[name="district"]', 'Escolhe o distrito.');
+      if (kind === 'workshop' && !d.municipality) mark('[name="municipality"]', 'Escolhe o município.');
       if (kind === 'workshop')
         for (const key of ['date2', 'date3'])
           if (d[key] && !window.VQWorkshop.bookable(d[key]))
@@ -672,6 +674,8 @@
       professional: new URLSearchParams(location.search).get('profissional') || '',
       category_id: null,
       municipality: '',
+      district: '',
+      client_instagram: '',
       extras: [],
       time: '',
       date: '',
@@ -738,9 +742,9 @@
         ? 'Morada onde será feito o atendimento'
         : 'A sua morada · para encontrarmos a profissional mais próxima') +
       '</p><div class="guest-form-grid">' +
-      select('municipality', 'Município', [
-        ['', 'Escolhe o município'],
-        ...catalogue.municipalities,
+      select('district', 'Distrito', [
+        ['', 'Escolhe o distrito'],
+        ...(catalogue.districts || []),
       ]) +
       field(
         'address',
@@ -1062,7 +1066,7 @@
       out.innerHTML = '<p>Escolhe o dia.</p>';
       return;
     }
-    if (!d.municipality) {
+    if (!d.district) {
       slots = Array.from({ length: 13 }, (_, i) => ({
         time: String(i + 8).padStart(2, '0') + ':00',
         professional_id: null,
@@ -1081,7 +1085,7 @@
               '</button>',
           )
           .join('') +
-        '</div><p class="tiny">O horário será verificado quando escolheres o município.</p>';
+        '</div><p class="tiny">O horário será verificado quando escolheres o distrito.</p>';
       d.time = slots.some((s) => s.time === previous) ? previous : '';
       return;
     }
@@ -1108,10 +1112,12 @@
           )
           .join('') +
         '</div>' +
+        (result.manual_confirmation
+          ? '<p class="notice">Horários pretendidos · sujeitos à confirmação da direção, após verificar profissionais disponíveis neste distrito.</p>' : '') +
         (!slots.length
           ? '<p>Sem horários para este dia. Escolhe outra data.</p>'
           : previous && !selected
-            ? '<p role="alert">Esse horário não está disponível neste município. Escolhe outro.</p>'
+            ? '<p role="alert">Esse horário não está disponível neste distrito. Escolhe outro.</p>'
             : '');
     } catch (e) {
       if (serial === slotSerial) error(e);
@@ -1336,14 +1342,14 @@
             workshopMaterials()
           : field('date', 'Dia', 'date', 'required min="' + today() + '"') +
             '<h2>Hora</h2><div id="guest-slots"></div>' +
-            '<input type="hidden" name="municipality" value="' +
-            esc(d.municipality || '') +
+            '<input type="hidden" name="district" value="' +
+            esc(d.district || '') +
             '"><input type="hidden" name="address" value="' +
             esc(d.address || '') +
             '"><div class="vq-place-info"><strong>📍 ' +
             placeLabel() +
             ' · ' +
-            esc(d.municipality || '') +
+            esc(d.district || '') +
             '</strong><span>' +
             esc(d.address || '') +
             '</span><button type="button" class="text-btn" data-guest-edit="1">Alterar</button></div>');
@@ -1353,6 +1359,7 @@
         field('name', 'Nome completo', 'text', 'required maxlength="200" autocomplete="name"') +
         field('age', 'Idade', 'number', 'required min="1" max="120" step="1"') +
         phoneFields82() +
+        field('client_instagram', 'Instagram (opcional)', 'text', 'maxlength="31" pattern="@?[A-Za-z0-9._]{1,30}" placeholder="@oseuinstagram" autocomplete="off"') +
         '</div><label class="field">Observações (opcional)<textarea name="notes" maxlength="2000" placeholder="Alguma informação útil para a profissional?">' +
         esc(d.notes || '') +
         '</textarea></label>';
@@ -1468,6 +1475,7 @@
       r.name +
       ' · Pedido nº ' +
       r.reference +
+      (r.client_instagram ? ' · Instagram: ' + r.client_instagram : '') +
       ' · Valor a pagar: ' +
       money(r.upfront_total) +
       '. Vou enviar o comprovativo de pagamento.'
@@ -1506,8 +1514,8 @@
     collect(form);
     if (step === 1) {
       if (kind === 'client' && !quote) throw Error('Escolhe o serviço e aguarda o preço.');
-      if (kind === 'client' && (!d.municipality || !d.address?.trim()))
-        throw Error('Indica o município e a morada completa.');
+      if (kind === 'client' && (!d.district || !d.address?.trim()))
+        throw Error('Indica o distrito e a morada completa.');
       if (kind === 'workshop') {
         if (!d.course) throw Error('Escolhe uma técnica.');
         catalogue = await api('catalogue');
@@ -1518,7 +1526,8 @@
       return;
     }
     if (step === 2) {
-      if (!d.date || !d.municipality) throw Error('Escolhe o município e a data.');
+      if (!d.date || (kind === 'client' ? !d.district : !d.municipality))
+        throw Error(kind === 'client' ? 'Escolhe o distrito e a data.' : 'Escolhe o município e a data.');
       if (kind === 'client' && (!d.time || !d.address?.trim()))
         throw Error('Escolhe a hora e indica a morada.');
       if (kind === 'workshop') {
