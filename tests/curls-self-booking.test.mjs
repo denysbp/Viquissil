@@ -22,7 +22,7 @@ for (const material of ['own', 'brand'])
         },
         base = VQPricing.quote(d),
         extra = VQPricing.quote({ ...d, extras: ['curls', 'curls'] });
-      assert.equal(extra.total - base.total, material === 'brand' ? 1100 : 500);
+      assert.equal(extra.total - base.total, material === 'brand' ? 600 : 0);
       assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 600 : 0));
       assert.equal(extra.minutes - base.minutes, 30);
       assert.equal(window.VQPricing.quote({ ...d, extras: ['curls'] }).total, extra.total);
@@ -33,7 +33,7 @@ for (const material of ['own', 'brand'])
       const d = { category_id: 7, material, cornrowCount, hairLength },
         base = specialQuote(d),
         extra = specialQuote({ ...d, extras: ['curls', 'curls'] });
-      assert.equal(extra.total - base.total, material === 'brand' ? 1100 : 500);
+      assert.equal(extra.total - base.total, material === 'brand' ? 600 : 0);
       assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 600 : 0));
       assert.equal(extra.minutes - base.minutes, 30);
     }
@@ -112,11 +112,11 @@ for (let i = 0; i < roles.length; i++) {
   assert.equal(u.role, roles[i]);
   assert.equal(b.client_id, u.id);
   assert.equal(b.professional_id, null);
-  assert.equal(b.total, 4900);
+  assert.equal(b.total, 3500);
   assert.equal(b.material_total, 1400);
-  assert.equal(b.service_total, 3500);
-  assert.equal(b.commission, 700);
-  assert.equal(b.upfront_total, 2100);
+  assert.equal(b.service_total, 2100);
+  assert.equal(b.commission, 210);
+  assert.equal(b.upfront_total, 1610);
   assert.equal(b.status, 'awaiting_payment');
   const view = await service(db, identity, owner.email, 'client-state', 'GET');
   assert.equal(view.user.role, 'client');

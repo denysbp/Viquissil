@@ -658,7 +658,7 @@
     receipt = null;
     frame(
       '<section class="guest-intro"><p class="eyebrow">BELEZA AO DOMICÍLIO</p><h1>Marcações rápidas</h1>' +
-      (window.VQPricing.campaignActive() ? '<p class="vq-promo-banner">30% DE DESCONTO NOS SERVIÇOS ATÉ 31/12 · EXTRAS E MATERIAL NÃO INCLUÍDOS</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
+      (window.VQPricing.campaignActive() ? '<p class="vq-promo-banner">30% DE DESCONTO NOS SERVIÇOS ATÉ 31/12 · EXTRAS E DESLOCAÇÃO GRÁTIS · MATERIAL À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
     );
   }
   function start(type) {
@@ -715,8 +715,7 @@
       location_type: d.location_type === 'home' ? 'home' : 'studio',
     });
   }
-  // First choices right after picking a service: "Sem deslocação" / "Com deslocação +10 €",
-  // the client's address (needed in both cases) and "Esticar o cabelo connosco +5 €".
+  // Local, morada e quem prepara o cabelo (todas as opções grátis no lançamento).
   const placeLabel = () => (d.location_type === 'home' ? 'Com deslocação' : 'Sem deslocação');
   function first() {
     const id = Number(d.category_id);
@@ -728,11 +727,11 @@
       (place === value ? 'checked' : '') +
       '><span><strong>' +
       esc(title) +
-      '</strong></span></label>';
+      '</strong>' + (value === 'home' ? '<b class="vq-free-tag">GRÁTIS · 0 €</b>' : '') + '</span></label>';
     return (
       '<fieldset class="vq-place"><legend>Como pretende o atendimento?</legend><div class="vq-place-grid">' +
       option('studio', 'Sem deslocação') +
-      option('home', 'Com deslocação +10 €') +
+      option('home', 'Com deslocação') +
       '</div>' +
       '<div class="vq-home-address"><p class="vq-home-title">' +
       (place === 'home'
@@ -751,9 +750,9 @@
       ) +
       '</div></div></fieldset>' +
       ([1, 5, 6, 7, 8, 9].includes(id)
-        ? '<label class="vq-stretch"><input type="checkbox" name="stretch" ' +
-          (d.stretch ? 'checked' : '') +
-          '><span>Esticar o cabelo connosco +5 €</span></label>'
+        ? '<fieldset class="vq-stretch-choices"><legend>Preparação do cabelo <b class="vq-free-tag">GRÁTIS · 0 €</b></legend>' +
+          '<label><input type="radio" name="stretch_choice" value="own" ' + (!d.stretch ? 'checked' : '') + '>Vou esticar o meu cabelo</label>' +
+          '<label><input type="radio" name="stretch_choice" value="brand" ' + (d.stretch ? 'checked' : '') + '>Quero que estiquem o meu cabelo</label></fieldset>'
         : '')
     );
   }
@@ -823,7 +822,7 @@
             ]) +
             select(
               'art',
-              'Quantas unhas com nail art simples? · 0,50 €/unha',
+              'Quantas unhas com nail art simples? · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>',
               Array.from({ length: 11 }, (_, i) => [
                 i,
                 i === 0 ? 'Nenhuma' : i === 1 ? '1 unha' : i + ' unhas',
@@ -831,14 +830,14 @@
             ) +
             select(
               'art3d',
-              'Quantas unhas com nail art elaborada / 3D? · 1 €/unha',
+              'Quantas unhas com nail art elaborada / 3D? · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>',
               Array.from({ length: 11 }, (_, i) => [
                 i,
                 i === 0 ? 'Nenhuma' : i === 1 ? '1 unha' : i + ' unhas',
               ]),
             ) +
             '<p class="tiny">Escolhe até 10 unhas no total entre os dois tipos de nail art.</p>' +
-            (d.kind.endsWith('Gel') ? check('shape', 'Mudança de formato · +5 €') : '')
+            (d.kind.endsWith('Gel') ? check('shape', 'Mudança de formato · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>') : '')
           : '');
     if (id === 3)
       out +=
@@ -914,7 +913,7 @@
               (d.extras.includes(v) ? 'checked' : '') +
               '> ' +
               l +
-              (v === 'tipCurls' ? ' · grátis' : ' · +5 €') +
+              ' · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>' +
               '</label>',
           )
           .join('') +
@@ -934,7 +933,7 @@
             ])
           : '');
     if ([1, 6, 7].includes(id) && d.material === 'brand' && d.extras.includes('curls'))
-      out += '<p class="tiny">Cachos Viquissil: +6 € de material, além dos 5 € de aplicação.</p>';
+      out += '<p class="tiny">Material de cachos Viquissil: +6 €. <strong class="vq-free-tag">Aplicação GRÁTIS.</strong></p>';
     if (id === 9)
       out +=
         select('weaveMaterial', 'Material da tissagem', [
@@ -1006,7 +1005,7 @@
       }
       d.extras = fd.getAll('extras');
       d.shape = fd.has('shape');
-      d.stretch = fd.has('stretch');
+      d.stretch = fd.get('stretch_choice') === 'brand';
       d.location_type = d.location_type === 'home' ? 'home' : 'studio';
       if (!String(d.kind).endsWith('Gel')) d.shape = false;
     }
