@@ -6991,7 +6991,7 @@ function estimate31() {
           10000) /
           60,
       ) + travel
-    : Math.round(service * (window.VQPricing.campaignActive() ? 0.7 : 1));
+    : Math.round(service * (typeof window !== 'undefined' && window.VQPricing?.campaignActive() ? 0.7 : 1));
   return {
     minutes,
     total: service + material,
