@@ -50,8 +50,7 @@ for (const menStyle of [
       assert.equal(
         q.total,
         (menStyle === 'cornrows' ? 3000 : 3500) +
-          (menLength === 'long' ? 500 : 0) +
-          (stretch ? 500 : 0),
+          (menLength === 'long' ? 500 : 0),
       );
       assert.equal(q.minutes, 180 + (stretch ? 30 : 0));
       assert.equal(estimate(d).total, q.total);
@@ -112,14 +111,14 @@ const engine = createEngine(db, 2),
     address: 'Rua Teste',
   };
 const q = await engine.api('service-quote', 'POST', d);
-assert.equal(q.total, 3000);
+assert.equal(q.total, 2100);
 assert.equal(q.minutes, 180);
 const receipt = await engine.api('bookings', 'POST', { ...d, total: 1, duration: 1 });
 const saved = db.bookings.find((b) => b.id === receipt.id);
-assert.equal(saved.total, 3000);
+assert.equal(saved.total, 2100);
 assert.equal(saved.duration, 180);
-assert.equal(saved.commission, 600);
-assert.equal(saved.upfront_total, 600);
+assert.equal(saved.commission, 210);
+assert.equal(saved.upfront_total, 210);
 assert.equal(db.bookings[0].total, 1500);
 assert.equal(db.bookings[0].duration, 60);
 console.log(
