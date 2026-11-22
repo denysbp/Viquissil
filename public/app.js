@@ -480,7 +480,7 @@ function services() {
 function campaignPriceHTML(price) {
   if (price === null || price === undefined) return 'Preço a confirmar';
   if (!window.VQPricing?.campaignActive()) return '<strong>' + euro(price) + '</strong>';
-  return '<span class="vq-promo-list"><small class="vq-promo-tag">-30%</small><del class="vq-old-price">' + euro(price) + '</del><strong class="vq-new-price">' + euro(Math.round(price * 0.7)) + '</strong></span>';
+  return '<span class="vq-promo-list"><small class="vq-promo-tag">-40%</small><del class="vq-old-price">' + euro(price) + '</del><strong class="vq-new-price">' + euro(Math.round(price * 0.6)) + '</strong></span>';
 }
 function art(i) {
   if (i % 3 === 0)
@@ -5553,7 +5553,7 @@ function remainingDue(b) {
 function paymentBreakdown(q) {
   if (q.service_total === undefined)
     return `<p><strong>Sinal de 10%: ${euro(q.service_deposit ?? Math.round(q.total * 0.1))}</strong></p>`;
-  return `<section class="payment-breakdown"><p>Serviço: ${q.campaign_discount ? `<del>${euro(q.original_service_total)}</del> <small>−30% no preço base</small> ` : ''}<strong class="vq-new-price">${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de ${q.deposit_percent ?? 10}% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
+  return `<section class="payment-breakdown"><p>Serviço: ${q.campaign_discount ? `<del>${euro(q.original_service_total)}</del> <small>−40% no preço base</small> ` : ''}<strong class="vq-new-price">${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de ${q.deposit_percent ?? 10}% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
 }
 const detailBeforeMaterial = detail;
 detail = (id) => {
@@ -6991,7 +6991,7 @@ function estimate31() {
           10000) /
           60,
       ) + travel
-    : Math.round(service * (typeof window !== 'undefined' && window.VQPricing?.campaignActive() ? 0.7 : 1));
+    : Math.round(service * (typeof window !== 'undefined' && window.VQPricing?.campaignActive() ? 0.6 : 1));
   return {
     minutes,
     total: service + material,

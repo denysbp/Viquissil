@@ -17,19 +17,19 @@ const d = {
   material: 'brand', materialColor: 'Preto', extras: [], stretch: false,
 };
 
-test('30% sobre o serviço base, material integral e sinal de 10%', () => {
+test('40% sobre o serviço base, material integral e sinal de 10%', () => {
   const initial = VQPricing.quote(d);
   const quote = VQPricing.discountQuote(initial, d, '2026-11-22');
   assert.equal(initial.service_total, 6000);
   assert.equal(initial.material_total, 1200);
   assert.equal(quote.original_service_total, 6000);
-  assert.equal(quote.campaign_discount, 1800);
-  assert.equal(quote.service_total, 4200);
+  assert.equal(quote.campaign_discount, 2400);
+  assert.equal(quote.service_total, 3600);
   assert.equal(quote.material_total, 1200);
-  assert.equal(quote.total, 5400);
-  assert.equal(quote.service_deposit, 420);
-  assert.equal(quote.upfront_total, 1620);
-  assert.equal(quote.remaining_due, 3780);
+  assert.equal(quote.total, 4800);
+  assert.equal(quote.service_deposit, 360);
+  assert.equal(quote.upfront_total, 1560);
+  assert.equal(quote.remaining_due, 3240);
   const browser = web.window.VQPricing.discountQuote(
     web.window.VQPricing.quote(d), d, '2026-11-22'
   );
@@ -40,12 +40,12 @@ test('30% sobre o serviço base, material integral e sinal de 10%', () => {
 test('cachos, missangas, esticar cabelo e outros extras são GRÁTIS; materiais pagos', () => {
   const choice = { ...d, extras: ['curls', 'beads', 'burn', 'ends', 'tipCurls'], stretch: true };
   const q = VQPricing.discountQuote(VQPricing.quote(choice), choice, '2026-11-22');
-  assert.equal(q.campaign_discount, 1800);
+  assert.equal(q.campaign_discount, 2400);
   assert.equal(q.material_total, 1800); // 3 pacotes de postiço + material de cachos 6 €
-  assert.equal(q.service_total, 4200);
-  assert.equal(q.total, 6000);
-  assert.equal(q.upfront_total, 2220); // 10% do serviço mais 100% do material
-  assert.equal(q.remaining_due, 3780);
+  assert.equal(q.service_total, 3600);
+  assert.equal(q.total, 5400);
+  assert.equal(q.upfront_total, 2160); // 10% do serviço mais 100% do material
+  assert.equal(q.remaining_due, 3240);
   assert(q.lines.some((line) => line.includes('Esticar cabelo') || line.includes('esticar cabelo')));
 });
 
@@ -55,15 +55,15 @@ test('nail art, mudança de formato e remoção para nova aplicação grátis', 
     nailLength: 1, art: 2, art3d: 1, shape: true, material: 'brand',
   };
   const q = VQPricing.discountQuote(VQPricing.quote(choice), choice, '2026-11-22');
-  assert.equal(q.campaign_discount, 900);
-  assert.equal(q.service_total, 2100);
-  assert.equal(q.service_deposit, 210);
-  assert.equal(q.upfront_total, 210);
+  assert.equal(q.campaign_discount, 1200);
+  assert.equal(q.service_total, 1800);
+  assert.equal(q.service_deposit, 180);
+  assert.equal(q.upfront_total, 180);
   assert(q.lines.some((line) => line.includes('Nail art') && line.includes('GRÁTIS')));
   const lashes = { category_id: 3, action: 'replace', volume: 1, material: 'brand' };
   const l = VQPricing.discountQuote(VQPricing.quote(lashes), lashes, '2026-11-22');
-  assert.equal(l.service_total, 1750);
-  assert.equal(l.upfront_total, 175);
+  assert.equal(l.service_total, 1500);
+  assert.equal(l.upfront_total, 150);
 });
 
 test('deslocação grátis e duas opções de esticar cabelo no formulário', async () => {
@@ -105,13 +105,25 @@ test('tissagem e corridas: desconto no serviço e materiais separados', () => {
   const weave = { category_id: 9, weaveMaterial: 'brand', weaveSize: 'short',
     weaveTexture: 'straight', weaveColor: 'black', weavePart: 'middle', weaveLeaveBack: 'no' };
   const w = VQPricing.discountQuote(specialQuote(weave), weave, '2026-11-22');
-  assert.equal(w.service_total, 2800);
+  assert.equal(w.service_total, 2400);
   assert.equal(w.material_total, 3000);
-  assert.equal(w.upfront_total, 3280);
+  assert.equal(w.upfront_total, 3240);
   const cornrows = { category_id: 7, cornrowCount: '4-6', hairLength: 'shoulder',
     material: 'brand', extras: ['curls'] };
   const c = VQPricing.discountQuote(specialQuote(cornrows), cornrows, '2026-11-22');
-  assert.equal(c.service_total, 1400);
+  assert.equal(c.service_total, 1200);
   assert.equal(c.material_total, 1000);
-  assert.equal(c.upfront_total, 1140);
+  assert.equal(c.upfront_total, 1120);
+});
+
+test('tranças continuam com preço base de 10 €/hora e ficam a 6 €/hora na campanha', () => {
+  for (const [thickness, hours] of [[0, 3], [1, 4], [2, 5]]) {
+    const options = { category_id: 1, hairTechnique: 'braids', thickness, length: 0, material: 'own', extras: [] };
+    const original = VQPricing.quote(options);
+    const promo = VQPricing.discountQuote(original, options, '2026-11-22');
+    assert.equal(original.service_total, hours * 1000);
+    assert.equal(promo.service_total, hours * 600);
+    assert.equal(promo.campaign_percent, 40);
+    assert.equal(promo.deposit_percent, 10);
+  }
 });
