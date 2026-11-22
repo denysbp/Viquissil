@@ -107,6 +107,13 @@
       '<div><dt>Serviço</dt><dd>' +
       money(service) +
       '</dd></div>' +
+      (q.discount_total
+        ? '<div class="vq-price-sub"><dt>Antes da promoção</dt><dd><s>' +
+          money(q.original_total) +
+          '</s></dd></div><div class="vq-price-sub"><dt>30% no serviço base</dt><dd>−' +
+          money(q.discount_total) +
+          '</dd></div>'
+        : '') +
       (material ? '<div><dt>Material</dt><dd>' + money(material) + '</dd></div>' : '') +
       '<div class="vq-price-total"><dt>Total</dt><dd>' +
       money(q.total) +
@@ -978,7 +985,12 @@
           (q.minutes % 60 ? String(q.minutes % 60).padStart(2, '0') : '') +
           '</small>'
         : '') +
-      '</section>'
+      '</section>' +
+      (q.discount_total
+        ? '<p class="tiny">30% de desconto só no serviço base. Poupas <strong>' +
+          money(q.discount_total) +
+          '</strong> nesta marcação.</p>'
+        : '')
     );
   }
   function collect(form) {
@@ -1271,6 +1283,9 @@
     if (step === 1 && kind === 'client')
       body =
         (d.category_id ? '<h1>Personaliza o serviço</h1>' : '<h1>Escolhe o serviço</h1>') +
+        (catalogue.promotion?.active
+          ? '<p class="tiny"><strong>30% de desconto no serviço base até 31 de dezembro.</strong> Material, adicionais, esticar cabelo e deslocação mantêm o preço normal.</p>'
+          : '') +
         (catalogue.professional
           ? '<p>Reserva com <strong>' + esc(catalogue.professional.name) + '</strong>.</p>'
           : '') +
@@ -1286,7 +1301,10 @@
                   '</strong></span><span>' +
                   (c.base_price === null
                     ? 'Escolher →'
-                    : 'desde <b>' + money(c.base_price) + '</b>') +
+                    : 'desde <b>' + money(c.base_price) + '</b>' +
+                      (catalogue.promotion?.active && c.base_price_original > c.base_price
+                        ? ' <s>' + money(c.base_price_original) + '</s>'
+                        : '')) +
                   '</span></button>',
               )
               .join('') +
