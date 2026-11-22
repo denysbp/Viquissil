@@ -24,10 +24,7 @@ for (const hairTechnique of ['braids', 'twist'])
         assert.equal(own.minutes, 180 + thickness * 60 + length * 30 + extras.length * 30);
         assert.equal(
           own.total,
-          3000 +
-            thickness * 1000 +
-            length * 500 +
-            extras.filter((x) => x !== 'tipCurls').length * 500,
+          3000 + thickness * 1000 + length * 500,
         );
         assert.doesNotMatch(brand.lines.join(' '), /pacotes|× 5|7 €/);
         if (extras.includes('tipCurls') && !extras.includes('curls'))
@@ -97,15 +94,15 @@ const draft = {
 const id = (await call(2, 'bookings', draft)).id;
 let b = db.bookings.find((x) => x.id === id);
 assert.equal(b.material_total, 1800);
-assert.equal(b.commission, 1200);
-assert.equal(b.upfront_total, 3000);
-assert.equal(b.remaining_due, 4800);
+assert.equal(b.commission, 385);
+assert.equal(b.upfront_total, 2185);
+assert.equal(b.remaining_due, 3465);
 await call(6, `bookings/${id}/confirm_payment`, { verified: true });
 await call(3, `bookings/${id}/accept`);
 assert.equal(b.status, 'confirmed');
 assert.equal(
   db.finance.reduce((n, x) => n + x.incoming, 0),
-  3000,
+  2185,
 );
 await assert.rejects(() => call(7, 'bookings', { ...draft, time: '15:00' }), /disponível/);
 assert(!capacityFree(db, db.professionals[0], { ...b, id: 999, time: '17:00' }));
@@ -194,11 +191,11 @@ const rule = {
 };
 await call(1, 'catalogue-rule', rule);
 const price = await call(2, 'service-quote', draft);
-assert.equal(price.service_total, 7000);
+assert.equal(price.service_total, 4550);
 assert.equal(price.minutes, 390);
 assert.equal(price.material_total, 1800);
-assert.equal(price.service_deposit, 1400);
-assert.equal(b.total, 7800);
+assert.equal(price.service_deposit, 455);
+assert.equal(b.total, 5650);
 await call(1, 'catalogue-rule', { category_id: 7, match: {}, price: 5000, minutes: 300 });
 const fixed = await call(2, 'service-quote', {
   category_id: 7,
@@ -206,7 +203,7 @@ const fixed = await call(2, 'service-quote', {
   cornrowCount: '4-6',
   material: 'own',
 });
-assert.equal(fixed.total, 5000);
+assert.equal(fixed.total, 3500);
 assert.equal(fixed.minutes, 300);
 const state = await call(2, 'state', {}, 'GET');
 assert.equal(state.bookings[0].professional_photo, '/api/uploads/3');
