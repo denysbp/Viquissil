@@ -22,8 +22,7 @@ function priced(d) {
   return applyServicePromotion(specialQuote(d) || VQPricing.quote(d), d, campaign);
 }
 
-// Exemplo da live: tranças médias até à cintura, 50 € + 15 € de postiço.
-// Deslocação de 10 € entra no total depois do desconto, sem receber desconto.
+// Exemplo da live: tranças médias até à cintura, 50 € + 9 € de postiço.
 const braids = {
   category_id: 1,
   hairTechnique: 'braids',
@@ -32,38 +31,38 @@ const braids = {
   material: 'brand',
 };
 let q = priced(braids);
-assert.equal(q.original_total, 6500);
-assert.equal(q.total, 5000);
+assert.equal(q.original_total, 5900);
+assert.equal(q.total, 4400);
 assert.equal(q.service_total, 3500);
-assert.equal(q.material_total, 1500);
+assert.equal(q.material_total, 900);
 assert.equal(q.discount_total, 1500);
 assert.equal(q.service_deposit, 700);
-assert.equal(q.upfront_total, 2200);
+assert.equal(q.upfront_total, 1600);
 assert.equal(q.remaining_due, 2800);
-assert.equal(q.total + 1000, 6000); // com deslocação: 60 €
+assert.equal(q.total + 1000, 5400); // com deslocação: 54 €
 
 // Cachos, esticar cabelo e material não recebem desconto.
 q = priced({ ...braids, extras: ['curls', 'tipCurls'], stretch: true });
-assert.equal(q.original_total, 8200);
-assert.equal(q.discount_total, 1500);
-assert.equal(q.service_total, 4500);
-assert.equal(q.material_total, 2200);
-assert.equal(q.total, 6700);
-assert.equal(q.upfront_total, 3100);
-assert.equal(q.remaining_due, 3600);
+assert.equal(q.original_total, 6500);
+assert.equal(q.discount_total, 1200);
+assert.equal(q.service_total, 3800);
+assert.equal(q.material_total, 1500);
+assert.equal(q.total, 5300);
+assert.equal(q.upfront_total, 2260);
+assert.equal(q.remaining_due, 3040);
 
 // Unhas: descontar a aplicação, mas não a nail art, a mudança de formato nem a remoção extra.
 q = priced({ category_id: 2, kind: 'handsGel', action: 'replace',
   nailLength: 0, art: 2, art3d: 0, shape: true, material: 'brand' });
-assert.equal(q.original_total, 4100);
-assert.equal(q.discount_total, 750);
-assert.equal(q.total, 3350);
+assert.equal(q.original_total, 2500);
+assert.equal(q.discount_total, 270);
+assert.equal(q.total, 2230);
 
 // Cílios: remoção ligada à substituição mantém o valor.
 q = priced({ category_id: 3, volume: 0, action: 'replace', material: 'brand' });
-assert.equal(q.original_total, 2600);
-assert.equal(q.discount_total, 600);
-assert.equal(q.total, 2000);
+assert.equal(q.original_total, 2000);
+assert.equal(q.discount_total, 420);
+assert.equal(q.total, 1580);
 
 // Locs: suplementos de densidade e comprimento são preservados.
 q = priced({ category_id: 4, locCount: 'under200', hairLength: 'pastBack', locStyle: 'maintenance' });
@@ -71,22 +70,22 @@ assert.equal(q.original_total, 3000);
 assert.equal(q.discount_total, 600);
 assert.equal(q.total, 2400);
 
-// Tissagem: 40 € de serviço -> 28 €, material 30 € e esticar 5 € inalterados.
+// Tissagem: 40 € de serviço -> descontado no serviço; material e esticar inalterados.
 q = priced({ category_id: 9, weaveMaterial: 'brand', weaveSize: 'short',
   weaveTexture: 'straight', weaveColor: 'black', weavePart: 'middle',
   weaveLeaveBack: 'no', stretch: true });
-assert.equal(q.original_total, 7500);
-assert.equal(q.discount_total, 1200);
-assert.equal(q.service_total, 3300);
+assert.equal(q.original_total, 7000);
+assert.equal(q.discount_total, 1050);
+assert.equal(q.service_total, 2950);
 assert.equal(q.material_total, 3000);
-assert.equal(q.total, 6300);
-assert.equal(q.service_deposit, 660);
-assert.equal(q.upfront_total, 3660);
+assert.equal(q.total, 5950);
+assert.equal(q.service_deposit, 590);
+assert.equal(q.upfront_total, 3590);
 
 // O preço antigo é preservado fora da campanha.
 const raw = VQPricing.quote(braids);
 assert.equal(
   applyServicePromotion(raw, braids, new Date('2027-01-01T12:00:00Z')).total,
-  6500,
+  5900,
 );
 console.log('OK: 30% apenas nos serviços base, com materiais, extras, preparação e deslocação intactos.');

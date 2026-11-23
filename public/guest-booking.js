@@ -99,7 +99,7 @@
     if (!q || q.total === null || q.total === undefined) return '';
     const material = q.material_total || 0,
       service = q.service_total ?? q.total - material,
-      deposit = q.service_deposit ?? Math.round(service * 0.1),
+      deposit = q.service_deposit ?? Math.round(service * 0.2),
       upfront = q.upfront_total ?? deposit + material,
       rest = q.remaining_due ?? q.total - upfront;
     return (
