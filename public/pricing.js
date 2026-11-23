@@ -64,7 +64,7 @@
       );
       for (const x of [...new Set(d.extras || [])]) {
         if (!names.extra[x]) throw Error('Extra inválido.');
-        add(names.extra[x], x === 'tipCurls' ? 0 : 500, 30);
+        add(names.extra[x] + ' · GRÁTIS', 0, 30);
       }
     } else if (id === 2) {
       if (!names.kind[d.kind]) throw Error('Escolha manicure ou pedicure.');
@@ -73,7 +73,7 @@
         feet = d.kind.startsWith('feet');
       if (a === 'remove') add(names.action[a], 1500, 60);
       else {
-        if (a === 'replace') add('Remoção para nova aplicação', 1000, 60);
+        if (a === 'replace') add('Remoção para nova aplicação · GRÁTIS', 0, 60);
         const l = integer(d.nailLength, 2);
         add(
           names.action[a] +
@@ -86,11 +86,11 @@
         const simple = integer(d.art, 10),
           three = integer(d.art3d, 10);
         if (simple + three > 10) throw Error('Escolha até 10 unhas no total para nail art.');
-        if (simple) add('Nail art · ' + simple + ' unhas', simple * 50, simple * 5);
-        if (three) add('Nail art elaborada / 3D · ' + three + ' unhas', three * 100, three * 5);
+        if (simple) add('Nail art · ' + simple + ' unhas · GRÁTIS', 0, simple * 5);
+        if (three) add('Nail art elaborada / 3D · ' + three + ' unhas · GRÁTIS', 0, three * 5);
         if (d.shape) {
           if (!gel) throw Error('Mudança de formato apenas no alongamento em gel.');
-          add('Mudança de formato', 500, 20);
+          add('Mudança de formato · GRÁTIS', 0, 20);
         }
         if (gel && d.color) lines.push('Cor: ' + d.color);
         if (!gel) {
@@ -130,11 +130,11 @@
           else throw Error('Mais de 3 semanas: reserve uma nova aplicação.');
           lines.push('Aplicação anterior: #' + source.id + ' · ' + source.date);
         }
-        if (a === 'replace') add('Remoção para nova aplicação', 600, 0);
+        if (a === 'replace') add('Remoção para nova aplicação · GRÁTIS', 0, 0);
         add(names.action[a] + ' · ' + names.volume[v], p, 120);
       }
     } else throw Error('Categoria indisponível.');
-    if (id === 1 && d.stretch === true) add('Preparação · esticar cabelo', 500, 30);
+    if (id === 1 && d.stretch === true) add('Preparação · esticar cabelo · GRÁTIS', 0, 30);
     if (id !== 1 && d.material !== 'brand')
       throw Error('Unhas e cílios são sempre com o nosso material.');
     const service = total;
@@ -143,9 +143,9 @@
     if (id === 1) {
       if (!['own', 'brand', undefined].includes(d.material)) throw Error('Escolha o material.');
       packages = [
-        [2, 2, 3, 4],
-        [2, 2, 3, 4],
-        [2, 3, 3, 4],
+        [2, 2, 2, 2],
+        [2, 2, 3, 3],
+        [2, 3, 3, 3],
       ][Number(d.thickness || 0)][Number(d.length || 0)];
       if (d.material === 'brand') {
         if (
@@ -153,8 +153,12 @@
           !['Preto', 'Castanho escuro', 'Caramelo', 'Loiro'].includes(d.materialColor)
         )
           throw Error('Escolha a cor do postiço.');
-        material = packages * 500 + ((d.extras || []).includes('curls') ? 700 : 0);
-        lines.push('Material Viquissil · ' + (material / 100).toFixed(2) + ' €');
+        const posticoCost = packages * 300;
+        const curlsCost = (d.extras || []).includes('curls') ? 600 : 0;
+        material = posticoCost + curlsCost;
+        lines.push('Postiço Viquissil · ' + packages + ' pacotes × 3,00 € = ' + (posticoCost / 100).toFixed(2) + ' €');
+        if (curlsCost) lines.push('Material de cachos soltos · 1 pacote × 6,00 €');
+        lines.push('Total do material Viquissil · ' + (material / 100).toFixed(2) + ' €');
         if (d.materialColor) lines.push('Cor do postiço: ' + d.materialColor);
       } else
         lines.push(
@@ -195,11 +199,7 @@
       );
     const r = matches[0];
     if (!r || (q.total === null && (r.price == null || r.minutes == null))) return q;
-    const extra =
-      Number(d.category_id) === 1
-        ? [...new Set(d.extras || [])].filter((x) => x !== 'tipCurls').length * 500 +
-          (d.stretch === true ? 500 : 0)
-        : 0;
+    const extra = 0; // Na campanha, extras e preparação não têm custo.
     const service =
       r.price !== null && r.price !== undefined
         ? r.price + extra
@@ -228,5 +228,38 @@
       ],
     };
   }
-  window.VQPricing = { quote, names, duration, applyRules };
+  // Campanha de -40% nos serviços, com extras, deslocação e preparação grátis. Materiais pagos.
+  // Sinal de novas reservas: 10% do serviço final; reservas antigas preservam a regra registada.
+  const campaignActive = (day) => {
+    const date = day || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Lisbon' }).format(new Date());
+    return date >= '2026-11-22' && date <= '2026-12-31';
+  };
+  function discountQuote(q, d = {}, day) {
+    if (!q || q.total === null || q.total === undefined || q.vip || d.vip) return q;
+    if (q.deposit_percent === 10 && q.campaign_calculated) return q;
+    const id = Number(d.category_id);
+    const material = Number(q.material_total || 0);
+    const original = Number(q.service_total ?? q.total - material);
+    const base = original; // As opções extra já estão valorizadas a zero no orçamento.
+    const reduction = campaignActive(day) && !d.quote_id ? Math.round(base * 0.4) : 0;
+    const service = original - reduction;
+    const deposit = Math.round(service * 0.1);
+    return {
+      ...q,
+      original_service_total: original,
+      original_total: original + material,
+      campaign_discount: reduction,
+      campaign_percent: reduction > 0 ? 40 : 0,
+      campaign_calculated: true,
+      deposit_percent: 10,
+      total: service + material,
+      service_total: service,
+      material_total: material,
+      service_deposit: deposit,
+      upfront_total: deposit + material,
+      remaining_due: service - deposit,
+      lines: reduction ? [...(q.lines || []), 'Campanha até 31/12: -40% no preço base do serviço'] : q.lines,
+    };
+  }
+  window.VQPricing = { quote, names, duration, applyRules, discountQuote, campaignActive };
 })();

@@ -23,8 +23,8 @@ for (const material of ['own', 'brand'])
         },
         base = VQPricing.quote(d),
         extra = VQPricing.quote({ ...d, extras: ['curls', 'curls'] });
-      assert.equal(extra.total - base.total, material === 'brand' ? 1200 : 500);
-      assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 700 : 0));
+      assert.equal(extra.total - base.total, material === 'brand' ? 600 : 0);
+      assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 600 : 0));
       assert.equal(extra.minutes - base.minutes, 30);
       assert.equal(window.VQPricing.quote({ ...d, extras: ['curls'] }).total, extra.total);
     }
@@ -34,8 +34,8 @@ for (const material of ['own', 'brand'])
       const d = { category_id: 7, material, cornrowCount, hairLength },
         base = specialQuote(d),
         extra = specialQuote({ ...d, extras: ['curls', 'curls'] });
-      assert.equal(extra.total - base.total, material === 'brand' ? 1200 : 500);
-      assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 700 : 0));
+      assert.equal(extra.total - base.total, material === 'brand' ? 600 : 0);
+      assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 600 : 0));
       assert.equal(extra.minutes - base.minutes, 30);
     }
 const sql = new DatabaseSync(':memory:');
@@ -152,7 +152,7 @@ const final = (await readState(db)).state;
 assert.equal(final.bookings.find((b) => b.id === receipt.id).client_id, 1);
 assert.equal(final.users.find((u) => u.id === 1).role, 'admin');
 console.log(
-  'OK: curls application costs 5 EUR once, brand curls add a separate 7 EUR material charge; all roles can book only for their verified account, roles and management permissions preserved, own bookings private.',
+  'OK: curls application is free, brand curls add a separate 6 EUR material charge; all roles can book only for their verified account, roles and management permissions preserved, own bookings private.',
 );
 
 // Extract the whole top-level function: from its signature to the closing brace in column 0.
@@ -161,4 +161,4 @@ const appCode = readFileSync('public/app.js', 'utf8'),
   ctx = { draft: { cornrowCount: '4-6', extras: ['curls'] } };
 assert.notEqual(at, -1);
 runInNewContext(appCode.slice(at, appCode.indexOf('\n}\n', at) + 2), ctx);
-assert.equal(ctx.cornrowMaterialAmount(), 1200);
+assert.equal(ctx.cornrowMaterialAmount(), 900);

@@ -26,11 +26,11 @@ for (let n = 0; n < 4; n++)
         assert.equal(q.minutes, 120 + n * 60 + l * 30 + (curls ? 60 : 30) + (stretch ? 30 : 0));
         assert.equal(
           q.service_total,
-          2000 + n * 500 + l * 500 + (curls ? 500 : 0) + (stretch ? 500 : 0),
+          2000 + n * 500 + l * 500,
         );
-        assert.equal(q.material_total, [1, 2, 2, 3][n] * 500 + (curls ? 700 : 0));
+        assert.equal(q.material_total, [1, 2, 2, 3][n] * 300 + (curls ? 600 : 0));
         assert.equal(q.curl_packages, curls ? 1 : 0);
-        assert.doesNotMatch(q.lines.join(' '), /pacotes|×/);
+        assert.match(q.lines.join(' '), /pacotes × 3,00 €/);
         const vip = vipQuote(q, 'Fora da União Europeia');
         assert.equal(vip.total, ((q.minutes - 30) * 10000) / 60 + 20000 + q.material_total);
         assert.equal(vip.upfront_total, vip.total);
@@ -60,7 +60,7 @@ const styling = specialQuote({
   stretch: true,
   material: 'brand',
 });
-assert.equal(styling.total, 6500);
+assert.equal(styling.total, 6000);
 assert.equal(styling.minutes, 210);
 assert.equal(vipQuote(styling, 'Lisboa').total, 40500);
 assert(!M.lists.locs.includes('Isqueiro'));

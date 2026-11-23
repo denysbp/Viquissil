@@ -234,15 +234,15 @@ click({ guest: 'back' });
 assert.match(html, /data-guest-category="1"/);
 click({ guestCategory: '1' });
 await tick();
-// First choices: at home (default, +10 €, asks the client's address) or going to the professional.
+// First choices: free home visit or studio; two free hair-preparation options.
 assert.match(html, /name="location_type" value="studio" checked/);
 assert.match(html, /Como pretende o atendimento\?/);
-assert.match(html, /Com deslocação \+10 €/);
+assert.match(html, /Com deslocação/);
 assert.match(html, /Sem deslocação/);
 assert.match(html, /A sua morada/);
-assert.match(html, /Esticar o cabelo connosco \+5 €/);
-assert(html.indexOf('name="location_type"') < html.indexOf('name="stretch"'));
-assert(html.indexOf('name="stretch"') < html.indexOf('name="hairTechnique"'));
+assert.match(html, /Quero que estiquem o meu cabelo/);
+assert(html.indexOf('name="location_type"') < html.indexOf('name="stretch_choice"'));
+assert(html.indexOf('name="stretch_choice"') < html.indexOf('name="hairTechnique"'));
 await submit();
 assert.match(html, /<h1>Personaliza o serviço/);
 assert.match(nodes['#guest-error'].textContent, /morada/);

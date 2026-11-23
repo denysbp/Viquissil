@@ -240,7 +240,7 @@ await assert.rejects(
   /horário/,
 );
 console.log(
-  'OK: anonymous quote, slots, booking and workshop; no customer account; private state guarded; authoritative prices, 24h consent, idempotency, materials, restricted courses and 20% professional referral.',
+  'OK: anonymous quote, slots, booking and workshop; no customer account; private state guarded; authoritative prices, 24h consent, idempotency, materials, restricted courses and 10% professional referral.',
 );
 
 for (const config of [

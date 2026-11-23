@@ -474,8 +474,13 @@ function services() {
       '',
       'O SEU MOMENTO, ONDE ESTIVER',
     ) +
-    `<div class="hero"><div class="eyebrow">O SALÃO VAI ATÉ SI</div><h2>A sua beleza.<br>O conforto da sua casa.</h2><p>Escolha o serviço, dê-lhe o seu toque e deixe o resto connosco. Profissionais de confiança, ao seu domicílio.</p></div><div class="overview-title"><h3>O que vamos cuidar hoje?</h3><span class="tiny">Personalizado por si, cuidado por nós</span></div><div class="cards">${S.catalog.map((c, i) => `<button class="category-card" data-category="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>A partir de <strong>${euro(c.base_price)}</strong></span>${icon('arrow')}</div></section></button>`).join('')}</div>`
+    `<div class="hero"><div class="eyebrow">O SALÃO VAI ATÉ SI</div><h2>A sua beleza.<br>O conforto da sua casa.</h2><p>Escolha o serviço, dê-lhe o seu toque e deixe o resto connosco. Profissionais de confiança, ao seu domicílio.</p></div><div class="overview-title"><h3>O que vamos cuidar hoje?</h3><span class="tiny">Personalizado por si, cuidado por nós</span></div><div class="cards">${S.catalog.map((c, i) => `<button class="category-card" data-category="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>A partir de ${campaignPriceHTML(c.base_price)}</span>${icon('arrow')}</div></section></button>`).join('')}</div>`
   );
+}
+function campaignPriceHTML(price) {
+  if (price === null || price === undefined) return 'Preço a confirmar';
+  if (!window.VQPricing?.campaignActive()) return '<strong>' + euro(price) + '</strong>';
+  return '<span class="vq-promo-list"><small class="vq-promo-tag">-40%</small><del class="vq-old-price">' + euro(price) + '</del><strong class="vq-new-price">' + euro(Math.round(price * 0.6)) + '</strong></span>';
 }
 function art(i) {
   if (i % 3 === 0)
@@ -520,7 +525,7 @@ function customize() {
       )
       .join(
         '',
-      )}<div class="summary-row total"><span>Total</span><span>${euro(total)}</span></div><div class="summary-note">${icon('shield')} Só paga a reserva de <strong>${euro(Math.round((total * (S.settings?.commission || 20)) / 100))}</strong> depois de uma profissional aceitar. O restante é pago diretamente à profissional no dia do serviço.</div><button class="btn primary" style="width:100%" type="submit">Enviar pedido ${icon('arrow')}</button><p class="tiny" style="line-height:1.8;margin-top:15px;text-align:center">Sem cobranças nesta fase.<br>A sua morada fica protegida até à confirmação.</p></aside></div></form>`
+      )}<div class="summary-row total"><span>Total</span><span>${euro(total)}</span></div><div class="summary-note">${icon('shield')} Só paga a reserva de <strong>${euro(Math.round((total * 10) / 100))}</strong> depois de uma profissional aceitar. O restante é pago diretamente à profissional no dia do serviço.</div><button class="btn primary" style="width:100%" type="submit">Enviar pedido ${icon('arrow')}</button><p class="tiny" style="line-height:1.8;margin-top:15px;text-align:center">Sem cobranças nesta fase.<br>A sua morada fica protegida até à confirmação.</p></aside></div></form>`
   );
 }
 function personalDashboard() {
@@ -631,7 +636,7 @@ function settings() {
       'As regras do seu negócio.',
       'Configurações editáveis para acompanhar a evolução da Viquissil.',
     ) +
-    `<div class="config-layout"><section class="panel"><form id="settings-form"><h3>Reservas e remarcações</h3><p>Pedidos sem expiração automática. Só a direção verifica o sinal recebido.</p><label class="field">Instagram para pagamentos (sem @)<input name="instagram_handle" maxlength="30" value="${esc(s.instagram_handle || '')}" placeholder="Nome de utilizador oficial"></label><p>As marcações apenas podem ser remarcadas, mantendo o valor pago. Reserva fixa de 20%.</p><div class="form-grid">${[
+    `<div class="config-layout"><section class="panel"><form id="settings-form"><h3>Reservas e remarcações</h3><p>Pedidos sem expiração automática. Só a direção verifica o sinal recebido.</p><label class="field">Instagram para pagamentos (sem @)<input name="instagram_handle" maxlength="30" value="${esc(s.instagram_handle || '')}" placeholder="Nome de utilizador oficial"></label><p>As marcações apenas podem ser remarcadas, mantendo o valor pago. Reserva fixa de 10%.</p><div class="form-grid">${[
       ['approval_minimum', 'Critério mínimo de aprovação (%)'],
       ['beginner_price', 'Formação presencial (€)'],
       ['workshop_price', 'Workshop online (€)'],
@@ -656,7 +661,7 @@ function detail(id) {
     pro = b.professional_id === S.user.id,
     role = S.user.role;
   modal(
-    `<span class="eyebrow">MARCAÇÃO #VQ-${String(b.id).padStart(4, '0')}</span><h2 style="margin-top:12px">${esc(b.category)}</h2>${badge(b.status)}<p class="detail-list">${opts.map(esc).join(' · ')}<br><strong>${date(b.date)} · ${esc(b.time)}</strong><br>${esc(b.city)}${b.client_phone ? '<br>Telefone: ' + esc(b.client_phone) : ''}${b.address ? '<br>' + esc(b.address) : '<br>Morada protegida até à confirmação.'}<br>Cliente: <strong>${esc(b.client_name)}</strong><br>Profissional: <strong>${esc(b.professional_name || 'Por atribuir')}</strong></p><div class="summary-row total"><span>Total</span><span>${euro(b.total)}</span></div><div class="summary-row"><span>${b.material_total ? 'A pagar agora (sinal + material)' : 'Reserva Viquissil'}</span><strong>${euro(dueNow(b))}</strong></div><div class="summary-row"><span>Diretamente à profissional</span><strong>${euro(remainingDue(b))}</strong></div><p>Pagamento: ${esc({ pending: 'Pendente', confirmed: 'Confirmado', failed: 'Falhado', refunded: 'Reembolsado', processing: 'Em processamento' }[b.payment_status])}</p><div class="buttons" style="flex-wrap:wrap">${role === 'professional' && b.status === 'pending' ? `<button class="btn" data-book-action="decline" data-id="${b.id}">Recusar</button><button class="btn primary" data-book-action="accept" data-id="${b.id}">Aceitar pedido</button>` : ''}${owner && ['pending', 'awaiting_payment', 'confirmed'].includes(b.status) ? `<button class="btn" data-book-action="reschedule" data-id="${b.id}">Remarcar</button>` : ''}${pro && b.status === 'confirmed' ? `<button class="btn primary" data-book-action="complete" data-id="${b.id}">Registar conclusão</button>` : ''}${owner && b.status === 'completed' && !S.reviews.some((r) => r.booking_id === b.id) ? `<button class="btn primary" data-book-action="review" data-id="${b.id}">Avaliar serviço</button>` : ''}<button class="btn" data-book-action="issue" data-id="${b.id}">Comunicar problema / atraso</button></div>`,
+    `<span class="eyebrow">MARCAÇÃO #VQ-${String(b.id).padStart(4, '0')}</span><h2 style="margin-top:12px">${esc(b.category)}</h2>${badge(b.status)}<p class="detail-list">${opts.map(esc).join(' · ')}<br><strong>${date(b.date)} · ${esc(b.time)}</strong><br>${esc(b.district || b.city)}${b.client_phone ? '<br>Telefone: ' + esc(b.client_phone) : ''}${b.client_instagram ? '<br>Instagram: ' + esc(b.client_instagram) : ''}${b.address ? '<br>' + esc(b.address) : '<br>Morada protegida até à confirmação.'}<br>Cliente: <strong>${esc(b.client_name)}</strong><br>Profissional: <strong>${esc(b.professional_name || 'Por atribuir')}</strong></p><div class="summary-row total"><span>Total</span><span>${euro(b.total)}</span></div><div class="summary-row"><span>${b.material_total ? 'A pagar agora (sinal + material)' : 'Reserva Viquissil'}</span><strong>${euro(dueNow(b))}</strong></div><div class="summary-row"><span>Diretamente à profissional</span><strong>${euro(remainingDue(b))}</strong></div><p>Pagamento: ${esc({ pending: 'Pendente', confirmed: 'Confirmado', failed: 'Falhado', refunded: 'Reembolsado', processing: 'Em processamento' }[b.payment_status])}</p><div class="buttons" style="flex-wrap:wrap">${role === 'professional' && b.status === 'pending' ? `<button class="btn" data-book-action="decline" data-id="${b.id}">Recusar</button><button class="btn primary" data-book-action="accept" data-id="${b.id}">Aceitar pedido</button>` : ''}${owner && ['pending', 'awaiting_payment', 'confirmed'].includes(b.status) ? `<button class="btn" data-book-action="reschedule" data-id="${b.id}">Remarcar</button>` : ''}${pro && b.status === 'confirmed' ? `<button class="btn primary" data-book-action="complete" data-id="${b.id}">Registar conclusão</button>` : ''}${owner && b.status === 'completed' && !S.reviews.some((r) => r.booking_id === b.id) ? `<button class="btn primary" data-book-action="review" data-id="${b.id}">Avaliar serviço</button>` : ''}<button class="btn" data-book-action="issue" data-id="${b.id}">Comunicar problema / atraso</button></div>`,
   );
 }
 function login(register = false) {
@@ -1236,9 +1241,9 @@ function registration() {
 const terms = (role) =>
   role === 'client'
     ? (S?.payments_online
-        ? 'O pedido é aprovado assim que o sinal de 20% for pago online, com segurança, através da Stripe.'
-        : 'O pedido só é aprovado após a direção verificar o recebimento do sinal de 20%, combinado por Instagram.') +
-      ' Não expira automaticamente. As marcações apenas podem ser remarcadas. O valor já pago mantém-se como saldo associado à marcação na aplicação. O sinal corresponde a 20% apenas do serviço. O material é pago na totalidade com o sinal. ' +
+        ? 'O pedido é aprovado assim que o sinal de 10% for pago online, com segurança, através da Stripe.'
+        : 'O pedido só é aprovado após a direção verificar o recebimento do sinal de 10%, combinado por Instagram.') +
+      ' Não expira automaticamente. As marcações apenas podem ser remarcadas. O valor já pago mantém-se como saldo associado à marcação na aplicação. O sinal corresponde a 10% apenas do serviço. O material é pago na totalidade com o sinal. ' +
       (Number(draft?.category_id) === 3
         ? 'Manutenção de cílios: até 7 dias aplica-se a primeira tabela; 8–14 dias, a segunda; 15–21 dias, confirme com a direção; após 3 semanas, nova aplicação.'
         : '') +
@@ -1345,7 +1350,7 @@ customize = () => {
       )
       .join(
         '',
-      )}<p>${esc(draft.date)} · ${esc(draft.time)} · ${esc(draft.city)}</p><div class="summary-row"><span>Deslocação</span><span>0 €</span></div><div class="summary-row total"><span>Total</span><strong>${euro(totalDraft())}</strong></div><p>Reserva de 20%: <strong>${euro(Math.round(totalDraft() * 0.2))}</strong>. Restante no dia do serviço.</p><label class="field">Método de pagamento de teste<select name="payment"><option>MB WAY · simulação</option><option>Cartão · simulação</option></select></label><p class="notice">${terms('client')}</p><label class="choice-small"><input name="accept" type="checkbox" required> Li e aceito as condições de reserva.</label><p class="tiny">Nenhuma cobrança será efetuada. Depois da aceitação pode consultar a identidade e contactar a profissional.</p>`;
+      )}<p>${esc(draft.date)} · ${esc(draft.time)} · ${esc(draft.city)}</p><div class="summary-row"><span>Deslocação</span><span>0 €</span></div><div class="summary-row total"><span>Total</span><strong>${euro(totalDraft())}</strong></div><p>Reserva de 10%: <strong>${euro(Math.round(totalDraft() * 0.2))}</strong>. Restante no dia do serviço.</p><label class="field">Método de pagamento de teste<select name="payment"><option>MB WAY · simulação</option><option>Cartão · simulação</option></select></label><p class="notice">${terms('client')}</p><label class="choice-small"><input name="accept" type="checkbox" required> Li e aceito as condições de reserva.</label><p class="tiny">Nenhuma cobrança será efetuada. Depois da aceitação pode consultar a identidade e contactar a profissional.</p>`;
   }
   return (
     head(
@@ -1659,7 +1664,8 @@ const choose = (key, values) =>
   `<div class="option-grid">${values.map(([value, label, small]) => `<button type="button" class="option ${String(draft[key]) === String(value) ? 'selected' : ''}" data-config="${key}" data-value="${esc(value)}">${key === 'thickness' ? `<img class="braid-reference" src="/assets/braid-thickness-${value}.jpeg" alt="${esc(label)}" loading="lazy">` : ''}<h3>${esc(label)}</h3>${small ? `<small>${esc(small)}</small>` : ''}</button>`).join('')}</div>`;
 function currentQuote() {
   initConfig();
-  return window.VQPricing.quote(draft, S.bookings, S.user.id);
+  const q = window.VQPricing.quote(draft, S.bookings, S.user.id);
+  return vipMode ? q : window.VQPricing.discountQuote(q, draft);
 }
 function summaryQuote() {
   try {
@@ -1744,7 +1750,7 @@ customize = () => {
       body = `<div class="option-grid">${Object.entries(PN.extra)
         .map(
           ([v, l]) =>
-            `<button type="button" class="option ${draft.extras.includes(v) ? 'selected' : ''}" data-extra="${v}">${esc(l)}<small>${v === 'tipCurls' ? 'GRÁTIS' : vipMode ? '+ 50 €' : '+ 5 €'} · + 30 min</small></button>`,
+            `<button type="button" class="option ${draft.extras.includes(v) ? 'selected' : ''}" data-extra="${v}">${esc(l)}<small>${vipMode && v !== 'tipCurls' ? '+ 50 €' : '<b class="vq-free-tag">GRÁTIS · 0 €</b>'} · + 30 min</small></button>`,
         )
         .join('')}</div>`;
     else if (id === 2) {
@@ -1763,13 +1769,13 @@ customize = () => {
                     ['Base gel', 'Base gel', '15 € · 60 min'],
                   ])
                 : '<p>Alongamento de gel nos pés: 20 € · 90 min.</p>'
-          }<label class="field">Nail art simples · 0,50 € e 5 min por unha<input data-number="art" type="number" min="0" max="10" step="1" value="${draft.art}"></label><label class="field">Nail art elaborada / 3D · 1 € e 5 min por unha<input data-number="art3d" type="number" min="0" max="10" step="1" value="${draft.art3d}"></label><p class="tiny">Indique o número exato. Até 10 unhas no total, sem sobrepor os dois tipos.</p>${gel ? `<button type="button" class="option ${draft.shape ? 'selected' : ''}" data-shape="1">Mudança de formato · + 5 € · + 20 min</button>` : ''}${draft.action !== 'remove' ? `<h3>Qual cor?</h3><div class="colour-palette">${colours.map(([n, h]) => `<button type="button" class="option ${draft.color === n ? 'selected' : ''}" data-config="color" data-value="${n}"><span style="display:inline-block;width:28px;height:28px;border-radius:50%;border:1px solid #ccc;background:${h}"></span> ${n}</button>`).join('')}</div>` : ''}<p class="tiny">Manutenção de unhas tem o mesmo preço da nova aplicação. Remoção para refazer: + 10 € e + 60 min.</p>`;
+          }<label class="field">Nail art simples · GRÁTIS · 0 € · 5 min por unha<input data-number="art" type="number" min="0" max="10" step="1" value="${draft.art}"></label><label class="field">Nail art elaborada / 3D · GRÁTIS · 0 € · 5 min por unha<input data-number="art3d" type="number" min="0" max="10" step="1" value="${draft.art3d}"></label><p class="tiny">Indique o número exato. Até 10 unhas no total, sem sobrepor os dois tipos.</p>${gel ? `<button type="button" class="option ${draft.shape ? 'selected' : ''}" data-shape="1">Mudança de formato · GRÁTIS · 0 € · + 20 min</button>` : ''}${draft.action !== 'remove' ? `<h3>Qual cor?</h3><div class="colour-palette">${colours.map(([n, h]) => `<button type="button" class="option ${draft.color === n ? 'selected' : ''}" data-config="color" data-value="${n}"><span style="display:inline-block;width:28px;height:28px;border-radius:50%;border:1px solid #ccc;background:${h}"></span> ${n}</button>`).join('')}</div>` : ''}<p class="tiny">Manutenção de unhas tem o mesmo preço da nova aplicação. Remoção para refazer: GRÁTIS · 0 € e + 60 min.</p>`;
     } else if (draft.action === 'maintenance') {
       const past = S.bookings.filter((b) => b.category_id === 3 && b.status === 'completed');
       body = `<p>Exclusivo de clientes Viquissil. A data registada determina o preço.</p><label class="field">Aplicação anterior<select data-source="1"><option value="">Escolha a marcação</option>${past.map((b) => `<option value="${b.id}" ${Number(draft.source) === b.id ? 'selected' : ''}>#${b.id} · ${esc(b.date)}</option>`).join('')}</select></label><p>Até 7 dias: 10 € / 15 € / 20 €.<br>8–14 dias: 15 € / 20 € / 25 €.<br>15–21 dias: preço a confirmar com a direção.<br>Mais de 3 semanas: nova aplicação.</p>${!past.length ? '<p class="notice">Ainda não tem uma aplicação Viquissil concluída registada.</p>' : ''}`;
     } else
       body =
-        '<p>Remoção: 10 €. Remoção para refazer: + 6 € ao valor da nova aplicação.</p><p>Tempo médio de cílios: 2h.</p>';
+        '<p>Remoção: 10 €. Remoção para refazer: GRÁTIS · 0 €.</p><p>Tempo médio de cílios: 2h.</p>';
   }
   if (bookStep === 3) {
     title = 'O material do seu serviço.';
@@ -1785,14 +1791,7 @@ customize = () => {
             [
               'brand',
               'Com o nosso material',
-              '+ ' +
-                euro(
-                  window.VQPricing.quote(
-                    { ...draft, journey_version: undefined, material: 'brand' },
-                    S.bookings,
-                    S.user.id,
-                  ).material_total,
-                ),
+              braidMaterialPreview(),
             ],
           ])
         : '<p class="notice">Unhas e cílios são sempre realizados com o nosso material, incluído no preço.</p>';
@@ -1959,7 +1958,7 @@ catalog = () =>
     'Preços e tempos médios.',
     'Tabela atual de serviços. Os tempos são estimativas e podem variar.',
   ) +
-  `<section class="panel"><h2>Tranças</h2><div class="table-scroll"><table><thead><tr><th>Grossura</th><th>Ombro</th><th>Costas</th><th>Cintura</th><th>Rabo</th></tr></thead><tbody>${PN.thickness.map((n, t) => `<tr><td>${n}</td>${[0, 1, 2, 3].map((l) => `<td>${30 + t * 10 + l * 5} € · ${180 + t * 60 + l * 30} min</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>Cachos soltos, queimar pontas, missangas ou trançar até à ponta: + 5 € e + 30 min por extra.</p></section><section class="panel"><h2>Unhas · material incluído</h2><p>Gel nas mãos: curto 25 € / 90 min; médio 30 € / 120 min; comprido 35 € / 150 min.</p><p>Manicure ou pedicure sem alongamento, verniz gel ou base gel: 15 € / 60 min.<br>Alongamento de gel nos pés: 20 € / 90 min.</p><p>Nail art: 0,50 € por unha / 5 min. Elaborada ou 3D: 1 € por unha / 5 min.<br>Mudança de formato: 5 € / 20 min, apenas no alongamento em gel.</p><p>Remoção total: 15 € / 60 min. Remoção para refazer: + 10 € / + 60 min.<br>Manutenção: o mesmo preço da nova aplicação.</p></section><section class="panel"><h2>Cílios · material incluído</h2><table><thead><tr><th>Serviço</th><th>Vazios</th><th>Não muito cheio</th><th>Cheio</th></tr></thead><tbody><tr><td>Nova aplicação</td><td>20 €</td><td>25 €</td><td>30 €</td></tr><tr><td>Manutenção até 7 dias</td><td>10 €</td><td>15 €</td><td>20 €</td></tr><tr><td>Manutenção 8–14 dias</td><td>15 €</td><td>20 €</td><td>25 €</td></tr></tbody></table><p>15–21 dias: confirmar preço com a direção. Mais de 3 semanas: nova aplicação. Apenas manutenção de aplicações Viquissil registadas.</p><p>Remoção: 10 €. Remoção para refazer: + 6 €. Tempos médios por confirmar.</p></section>`;
+  `<section class="panel"><h2>Tranças</h2><div class="table-scroll"><table><thead><tr><th>Grossura</th><th>Ombro</th><th>Costas</th><th>Cintura</th><th>Rabo</th></tr></thead><tbody>${PN.thickness.map((n, t) => `<tr><td>${n}</td>${[0, 1, 2, 3].map((l) => `<td>${campaignPriceHTML((30 + t * 10 + l * 5) * 100)} · ${180 + t * 60 + l * 30} min</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>Cachos soltos, queimar pontas, missangas ou trançar até à ponta: GRÁTIS · 0 € · + 30 min por extra. Material pago à parte quando escolhido.</p></section><section class="panel"><h2>Unhas · material incluído</h2><p>Gel nas mãos: curto ${campaignPriceHTML(2500)} / 90 min; médio ${campaignPriceHTML(3000)} / 120 min; comprido ${campaignPriceHTML(3500)} / 150 min.</p><p>Manicure ou pedicure sem alongamento, verniz gel ou base gel: ${campaignPriceHTML(1500)} / 60 min.<br>Alongamento de gel nos pés: ${campaignPriceHTML(2000)} / 90 min.</p><p>Nail art simples, elaborada ou 3D: GRÁTIS · 0 € por unha / 5 min.<br>Mudança de formato: GRÁTIS · 0 € / 20 min, apenas no alongamento em gel.</p><p>Remoção total: ${campaignPriceHTML(1500)} / 60 min. Remoção para refazer: GRÁTIS · 0 € / + 60 min.<br>Manutenção: o mesmo preço da nova aplicação.</p></section><section class="panel"><h2>Cílios · material incluído</h2><table><thead><tr><th>Serviço</th><th>Vazios</th><th>Não muito cheio</th><th>Cheio</th></tr></thead><tbody><tr><td>Nova aplicação</td><td>${campaignPriceHTML(2000)}</td><td>${campaignPriceHTML(2500)}</td><td>${campaignPriceHTML(3000)}</td></tr><tr><td>Manutenção até 7 dias</td><td>${campaignPriceHTML(1000)}</td><td>${campaignPriceHTML(1500)}</td><td>${campaignPriceHTML(2000)}</td></tr><tr><td>Manutenção 8–14 dias</td><td>${campaignPriceHTML(1500)}</td><td>${campaignPriceHTML(2000)}</td><td>${campaignPriceHTML(2500)}</td></tr></tbody></table><p>15–21 dias: confirmar preço com a direção. Mais de 3 semanas: nova aplicação. Apenas manutenção de aplicações Viquissil registadas.</p><p>Remoção: ${campaignPriceHTML(1000)}. Remoção para refazer: GRÁTIS · 0 €. Tempos médios por confirmar.</p></section>`;
 // App shell: mobile navigation and home-screen installation.
 const appNavIds = {
   client: ['dashboard', 'services', 'bookings', 'profile'],
@@ -2599,7 +2598,7 @@ function signInFor(returnTo) {
 }
 function showPublicPrices() {
   modal(
-    `<span class="eyebrow">VIQUISSIL · SERVIÇOS DE BELEZA</span><h2>Escolha o seu próximo cuidado.</h2><div class="public-price-list"><article><h3>Tranças <span>desde 30 €</span></h3><p>Escolha grossura, comprimento e extras. Deslocação atualmente a 0 €. Material da marca sujeito a confirmação.</p></article><article><h3>Unhas <span>desde 15 €</span></h3><p>Manicure e pedicure, com ou sem alongamento em gel. Material incluído. Nail art a partir de 0,50 € por unha.</p></article><article><h3>Cílios <span>desde 20 €</span></h3><p>Nova aplicação, manutenção de serviços Viquissil e remoção. Material incluído.</p></article><article><h3>Workshops <span>${workshopPrice()}</span></h3><p>Unhas, locs, twist, tranças soltas com postiço, corridas / viradas com postiço, penteado simples e aplicação de tissagem. 10h; até 5 alunas, sem mínimo. Inscrição até 10/11/2026: uma técnica gratuita.</p></article></div><p class="notice">O sinal (20% do serviço + material) é pago online, em segurança, com a Stripe. Para enviar um pedido, entre ou crie a sua conta.</p><button class="btn primary" data-action="close">Continuar a explorar →</button>`,
+    `<span class="eyebrow">VIQUISSIL · SERVIÇOS DE BELEZA</span><h2>Escolha o seu próximo cuidado.</h2><div class="public-price-list"><article><h3>Tranças <span>desde ${campaignPriceHTML(3000)}</span></h3><p>Escolha grossura, comprimento e extras. Deslocação GRÁTIS · 0 €. Extras GRÁTIS. Material pago integralmente com o sinal.</p></article><article><h3>Unhas <span>desde ${campaignPriceHTML(1500)}</span></h3><p>Manicure e pedicure, com ou sem alongamento em gel. Material incluído. Nail art GRÁTIS · 0 € por unha.</p></article><article><h3>Cílios <span>desde ${campaignPriceHTML(2000)}</span></h3><p>Nova aplicação, manutenção de serviços Viquissil e remoção. Material incluído.</p></article><article><h3>Workshops <span>${workshopPrice()}</span></h3><p>Unhas, locs, twist, tranças soltas com postiço, corridas / viradas com postiço, penteado simples e aplicação de tissagem. 10h; até 5 alunas, sem mínimo. Inscrição até 10/11/2026: uma técnica gratuita.</p></article></div><p class="notice">O sinal (10% do serviço + material) é pago online, em segurança, com a Stripe. Para enviar um pedido, entre ou crie a sua conta.</p><button class="btn primary" data-action="close">Continuar a explorar →</button>`,
   );
 }
 function publicWorkshops() {
@@ -2738,7 +2737,7 @@ function requestMessage(b) {
   try {
     lines = JSON.parse(b.options);
   } catch {}
-  return `Olá! Eu sou o(a) ${b.client_name}, do Pedido #${requestRef(b)}\n${b.category}: ${durationText(lines.join(' · '))}\n${b.date} às ${b.time} · ${b.city}\nTotal: ${euro(b.total)}${b.material_total ? ' · Serviço: ' + euro(b.service_total) + ' · Material: ' + euro(b.material_total) : ''} · Sinal de 20% sobre o serviço: ${euro(b.commission)} · A pagar agora: ${euro(dueNow(b))}\nNúmero: ${b.client_phone || (b.client_id === S.user.id ? S.user.phone : '') || 'Por indicar'}\nGostaria de fazer o pagamento e enviar o comprovativo para confirmar a marcação.\nO restante (${euro(remainingDue(b))}) será entregue em mãos, em numerário e com o valor certo (trocado), no final do serviço.`;
+  return `Olá! Eu sou o(a) ${b.client_name}, do Pedido #${requestRef(b)}\n${b.category}: ${durationText(lines.join(' · '))}\n${b.date} às ${b.time} · ${b.city}\nTotal: ${euro(b.total)}${b.material_total ? ' · Serviço: ' + euro(b.service_total) + ' · Material: ' + euro(b.material_total) : ''} · Sinal de 10% sobre o serviço: ${euro(b.commission)} · A pagar agora: ${euro(dueNow(b))}\nNúmero: ${b.client_phone || (b.client_id === S.user.id ? S.user.phone : '') || 'Por indicar'}\nGostaria de fazer o pagamento e enviar o comprovativo para confirmar a marcação.\nO restante (${euro(remainingDue(b))}) será entregue em mãos, em numerário e com o valor certo (trocado), no final do serviço.`;
 }
 
 detail = (id) => {
@@ -2760,7 +2759,7 @@ function printRequest(b) {
     lines = JSON.parse(b.options);
   } catch {}
   modal(
-    `<div class="receipt-controls"><button type="button" class="btn" data-receipt-close="${b.id}" aria-label="Fechar resumo e voltar">✕ Voltar ao pedido</button><button type="button" class="btn primary" data-print-receipt>Imprimir / guardar em PDF</button></div><article class="receipt-print"><h1>VIQUISSIL</h1><h2>Resumo do pedido #${requestRef(b)}</h2><p>${esc(b.client_name)} · Cliente #${clientRef(b)}<br>Número: ${esc(b.client_phone || (b.client_id === S.user.id ? S.user.phone : '') || 'Por indicar')}<br>Recebido: ${esc(new Date(b.created).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</p><h3>${esc(b.category)}</h3>${receivedStamp(b)}${specificLocation(b)}<ul>${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul><p>${esc(b.date)} às ${esc(b.time)} · ${esc(b.city)}<br>${esc(b.address || '')}</p><div class="summary-row"><span>Total do pedido</span><strong>${euro(b.total)}</strong></div><div class="receipt-signal"><strong>SINAL DE 20% SOBRE O SERVIÇO: ${euro(b.commission)}</strong>${b.material_total ? `<p>Material pago na totalidade: <strong>${euro(b.material_total)}</strong></p><strong>TOTAL A PAGAR AGORA: ${euro(dueNow(b))}</strong>` : ''}<p>Pagamento por transferência bancária para o IBAN indicado abaixo. Envie o comprovativo por mensagem no Instagram para confirmação pela gestão.</p></div><p><strong>RESTANTE: ${euro(remainingDue(b))}</strong> — entregar em mãos, em numerário e com o valor certo (trocado), no final do serviço.</p><p>Estado: ${esc(labels[b.status] || b.status)} · Pagamento: ${b.payment_status === 'confirmed' ? 'Verificado pela gestão' : 'Não confirmado'}</p><p class="notice">Documento informativo. Não é uma fatura fiscal nem um comprovativo de pagamento. O pedido não expira automaticamente e depende da confirmação da gestão e da disponibilidade de uma profissional.</p></article>`,
+    `<div class="receipt-controls"><button type="button" class="btn" data-receipt-close="${b.id}" aria-label="Fechar resumo e voltar">✕ Voltar ao pedido</button><button type="button" class="btn primary" data-print-receipt>Imprimir / guardar em PDF</button></div><article class="receipt-print"><h1>VIQUISSIL</h1><h2>Resumo do pedido #${requestRef(b)}</h2><p>${esc(b.client_name)} · Cliente #${clientRef(b)}<br>Número: ${esc(b.client_phone || (b.client_id === S.user.id ? S.user.phone : '') || 'Por indicar')}<br>Recebido: ${esc(new Date(b.created).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</p><h3>${esc(b.category)}</h3>${receivedStamp(b)}${specificLocation(b)}<ul>${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul><p>${esc(b.date)} às ${esc(b.time)} · ${esc(b.city)}<br>${esc(b.address || '')}</p><div class="summary-row"><span>Total do pedido</span><strong>${euro(b.total)}</strong></div><div class="receipt-signal"><strong>SINAL DE 10% SOBRE O SERVIÇO: ${euro(b.commission)}</strong>${b.material_total ? `<p>Material pago na totalidade: <strong>${euro(b.material_total)}</strong></p><strong>TOTAL A PAGAR AGORA: ${euro(dueNow(b))}</strong>` : ''}<p>Pagamento por transferência bancária para o IBAN indicado abaixo. Envie o comprovativo por mensagem no Instagram para confirmação pela gestão.</p></div><p><strong>RESTANTE: ${euro(remainingDue(b))}</strong> — entregar em mãos, em numerário e com o valor certo (trocado), no final do serviço.</p><p>Estado: ${esc(labels[b.status] || b.status)} · Pagamento: ${b.payment_status === 'confirmed' ? 'Verificado pela gestão' : 'Não confirmado'}</p><p class="notice">Documento informativo. Não é uma fatura fiscal nem um comprovativo de pagamento. O pedido não expira automaticamente e depende da confirmação da gestão e da disponibilidade de uma profissional.</p></article>`,
   );
   $('#modal').classList?.add('receipt-dialog');
 }
@@ -2871,7 +2870,7 @@ function openServiceReview(id) {
 const paperServices = services;
 services = () =>
   paperServices() +
-  `<section class="panel"><h2>Como funciona a sua marcação?</h2><ol class="booking-flow"><li>Escolha o serviço e personalize o seu pedido.</li>${S?.payments_online ? '<li>Pague o sinal de 20% (e o material, se aplicável) online, em segurança, com a Stripe.</li><li>O pagamento é confirmado automaticamente; acompanhe aqui a aceitação da profissional.</li>' : '<li>Guarde o resumo com o ID e envie-o pelo Instagram para combinar o sinal de 20%.</li><li>Acompanhe aqui a verificação do pagamento e a aceitação da profissional.</li>'}<li>Após a confirmação, consulte o nome, contacto, avaliação e serviços concluídos da profissional.</li><li>No final, avalie a experiência. Pode voltar a pedir a mesma profissional.</li></ol><p class="tiny">Serviços em Lisboa e Margem Sul. Os pedidos não expiram automaticamente.</p></section>`;
+  `<section class="panel"><h2>Como funciona a sua marcação?</h2><ol class="booking-flow"><li>Escolha o serviço e personalize o seu pedido.</li>${S?.payments_online ? '<li>Pague o sinal de 10% (e o material, se aplicável) online, em segurança, com a Stripe.</li><li>O pagamento é confirmado automaticamente; acompanhe aqui a aceitação da profissional.</li>' : '<li>Guarde o resumo com o ID e envie-o pelo Instagram para combinar o sinal de 10%.</li><li>Acompanhe aqui a verificação do pagamento e a aceitação da profissional.</li>'}<li>Após a confirmação, consulte o nome, contacto, avaliação e serviços concluídos da profissional.</li><li>No final, avalie a experiência. Pode voltar a pedir a mesma profissional.</li></ol><p class="tiny">Serviços em Lisboa e Margem Sul. Os pedidos não expiram automaticamente.</p></section>`;
 const paperCustomize = customize;
 customize = () =>
   paperCustomize() +
@@ -3919,7 +3918,7 @@ navItems = () => {
 };
 const accessHome = dashboard;
 dashboard = () =>
-  `<section class="panel"><h2>Acessos e permissões</h2><p>Só a direção e o apoio autorizado podem aprovar profissionais. Escolher «Sou profissional» não dá acesso aos pedidos das clientes.</p><div class="buttons"><button class="btn primary confirmation-main" data-page="recruitment">APROVAR OU RECUSAR PROFISSIONAIS →</button><button class="btn" data-page="settings">DAR / REMOVER ACESSO AO ASSISTENTE →</button></div><p>O assistente pode verificar sinais de 20%, confirmar marcações e analisar candidaturas. Não tem acesso às finanças.</p></section>` +
+  `<section class="panel"><h2>Acessos e permissões</h2><p>Só a direção e o apoio autorizado podem aprovar profissionais. Escolher «Sou profissional» não dá acesso aos pedidos das clientes.</p><div class="buttons"><button class="btn primary confirmation-main" data-page="recruitment">APROVAR OU RECUSAR PROFISSIONAIS →</button><button class="btn" data-page="settings">DAR / REMOVER ACESSO AO ASSISTENTE →</button></div><p>O assistente pode verificar sinais de 10%, confirmar marcações e analisar candidaturas. Não tem acesso às finanças.</p></section>` +
   accessHome();
 const workshopWithReturn = workshopPanel;
 workshopPanel = () =>
@@ -3966,7 +3965,7 @@ availability = () => {
       'A sua agenda disponível.',
       'Só os horários que autorizar podem ser confirmados automaticamente após verificação do sinal.',
     ) +
-    `<section class="panel"><form id="live-schedule-form"><label class="choice-small"><input name="available" type="checkbox" ${p.available ? 'checked' : ''}> Estou disponível para novos pedidos</label><h2>Zonas de atendimento</h2><p>Lisboa e Margem Sul. Podes aceitar ou recusar cada pedido.</p><input type="hidden" name="zones" value="Lisboa"><input type="hidden" name="zones" value="Margem Sul"><label class="choice-small"><input name="instant" type="checkbox" ${a.instant ? 'checked' : ''}> Autorizo a confirmação automática nestes horários, apenas depois de a direção verificar o sinal de 20%.</label><h2>Dias de trabalho *</h2><div class="time-options">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label class="guided-option"><input name="weekdays" type="checkbox" value="${i}" ${a.weekdays.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div><div class="form-grid">${input('start', 'Início *', 'time', a.start)}${input('end', 'Fim *', 'time', a.end)}${input('breakStart', 'Início da pausa (opcional)', 'time', a.breakStart, false)}${input('breakEnd', 'Fim da pausa (opcional)', 'time', a.breakEnd, false)}${input('fallbackMinutes', 'Duração para serviços sem tempo definido (minutos; 0 desativa)', 'number', a.fallbackMinutes || '0')}</div><label class="field">Dias de ausência (opcional, AAAA-MM-DD separados por vírgulas)<textarea name="daysOff">${esc(a.daysOff.join(', '))}</textarea></label><p>Limite atual: ${S.daily_limit || 1} cliente por dia. Intervalo mínimo de 3h entre serviços quando a direção ativar duas clientes por dia. Só aparecem vagas dentro da sua agenda.</p><p class="form-error" role="alert"></p><button class="btn primary confirmation-main" type="submit">GUARDAR AGENDA E AUTORIZAÇÃO →</button></form></section>`
+    `<section class="panel"><form id="live-schedule-form"><label class="choice-small"><input name="available" type="checkbox" ${p.available ? 'checked' : ''}> Estou disponível para novos pedidos</label><h2>Zonas de atendimento</h2><p>Lisboa e Margem Sul. Podes aceitar ou recusar cada pedido.</p><input type="hidden" name="zones" value="Lisboa"><input type="hidden" name="zones" value="Margem Sul"><label class="choice-small"><input name="instant" type="checkbox" ${a.instant ? 'checked' : ''}> Autorizo a confirmação automática nestes horários, apenas depois de a direção verificar o sinal de 10%.</label><h2>Dias de trabalho *</h2><div class="time-options">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label class="guided-option"><input name="weekdays" type="checkbox" value="${i}" ${a.weekdays.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div><div class="form-grid">${input('start', 'Início *', 'time', a.start)}${input('end', 'Fim *', 'time', a.end)}${input('breakStart', 'Início da pausa (opcional)', 'time', a.breakStart, false)}${input('breakEnd', 'Fim da pausa (opcional)', 'time', a.breakEnd, false)}${input('fallbackMinutes', 'Duração para serviços sem tempo definido (minutos; 0 desativa)', 'number', a.fallbackMinutes || '0')}</div><label class="field">Dias de ausência (opcional, AAAA-MM-DD separados por vírgulas)<textarea name="daysOff">${esc(a.daysOff.join(', '))}</textarea></label><p>Limite atual: ${S.daily_limit || 1} cliente por dia. Intervalo mínimo de 3h entre serviços quando a direção ativar duas clientes por dia. Só aparecem vagas dentro da sua agenda.</p><p class="form-error" role="alert"></p><button class="btn primary confirmation-main" type="submit">GUARDAR AGENDA E AUTORIZAÇÃO →</button></form></section>`
   );
 };
 const customizeBeforeLive = customize;
@@ -3975,7 +3974,7 @@ customize = () => {
   return bookStep === 4
     ? html.replace(
         '<h2>Hora pretendida *</h2>',
-        `<section class="panel"><h2>Vagas disponíveis agora</h2><p>Escolha primeiro a data e a zona. A vaga é confirmada quando a direção verifica o sinal de 20%, se ainda estiver livre. Enviar o pedido não bloqueia o horário.</p><input type="hidden" name="slot_professional_id" value="${esc(draft.slot_professional_id || '')}"><div id="live-slot-options" role="status">A consultar a agenda…</div></section><h2>Ou pedir outro horário *</h2>`,
+        `<section class="panel"><h2>Vagas disponíveis agora</h2><p>Escolha primeiro a data e a zona. A vaga é confirmada quando a direção verifica o sinal de 10%, se ainda estiver livre. Enviar o pedido não bloqueia o horário.</p><input type="hidden" name="slot_professional_id" value="${esc(draft.slot_professional_id || '')}"><div id="live-slot-options" role="status">A consultar a agenda…</div></section><h2>Ou pedir outro horário *</h2>`,
       )
     : html;
 };
@@ -4539,8 +4538,8 @@ function specialStages() {
       'stretch',
       'Quer esticar o cabelo antes do penteado?',
       [
-        ['no', 'Não'],
-        ['yes', 'Sim', '+5 € · 30 min'],
+        ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+        ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
       ],
     ]);
     return stages;
@@ -4551,8 +4550,8 @@ function specialStages() {
       'stretch',
       'Quer esticar o cabelo antes do penteado?',
       [
-        ['no', 'Não'],
-        ['yes', 'Sim', '+5 € · 30 min'],
+        ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+        ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
       ],
     ],
   ];
@@ -4637,7 +4636,7 @@ services = () =>
     vipMode ? 'Marcar com Iliana.' : 'Escolha o seu serviço.',
     'Responda uma etapa de cada vez. O total é apresentado antes de enviar o pedido.',
   ) +
-  `<div class="cards">${S.catalog.map((c, i) => `<button type="button" class="category-card" data-special-service="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>${vipMode ? '100 €/h + deslocação' : c.id === 4 || c.base_price === null ? 'Preço após as suas respostas' : 'Desde ' + euro(c.base_price)}</span>${icon('arrow')}</div></section></button>`).join('')}</div>`;
+  `<div class="cards">${S.catalog.map((c, i) => `<button type="button" class="category-card" data-special-service="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>${vipMode ? '100 €/h + deslocação' : c.id === 4 || c.base_price === null ? 'Preço após as suas respostas' : 'Desde ' + campaignPriceHTML(c.base_price)}</span>${icon('arrow')}</div></section></button>`).join('')}</div>`;
 const customizeBeforeSpecial = customize;
 customize = () => {
   if (!draft) return customizeBeforeSpecial();
@@ -4862,7 +4861,7 @@ function vipPanel() {
       )
       .join(
         '',
-      )}${input('address', 'Morada *')}<label class="field">Serviço combinado / observações<textarea name="notes" maxlength="1000"></textarea></label><p id="vip-preview">Total previsto: 75,00 € · sinal de 20%: 15,00 €</p><p role="alert" class="form-error"></p><button class="btn primary confirmation-main" type="submit">CRIAR MARCAÇÃO DA ILIANA →</button></form></section><section class="panel"><h2>Dar acesso a uma cliente VIP</h2><p>O acesso fica associado ao e-mail verificado da cliente. Partilhar o link não autoriza outras pessoas.</p><form id="vip-access-form">${input('email', 'E-mail da cliente *', 'email')}<button class="btn primary" type="submit">Autorizar acesso VIP</button><p role="alert" class="form-error"></p></form><button class="btn" data-copy-vip-link>Copiar link do espaço VIP</button>${(S.vip_accounts || []).map((a) => `<p>${esc(a.email)} · ${a.active ? 'Autorizada' : 'Revogada'} ${a.active ? `<button class="btn" data-revoke-vip="${esc(a.email)}">Revogar</button>` : ''}</p>`).join('')}</section><section class="panel"><h2>Agenda privada da Iliana</h2>${
+      )}${input('address', 'Morada *')}<label class="field">Serviço combinado / observações<textarea name="notes" maxlength="1000"></textarea></label><p id="vip-preview">Total previsto: 75,00 € · sinal de 10%: 15,00 €</p><p role="alert" class="form-error"></p><button class="btn primary confirmation-main" type="submit">CRIAR MARCAÇÃO DA ILIANA →</button></form></section><section class="panel"><h2>Dar acesso a uma cliente VIP</h2><p>O acesso fica associado ao e-mail verificado da cliente. Partilhar o link não autoriza outras pessoas.</p><form id="vip-access-form">${input('email', 'E-mail da cliente *', 'email')}<button class="btn primary" type="submit">Autorizar acesso VIP</button><p role="alert" class="form-error"></p></form><button class="btn" data-copy-vip-link>Copiar link do espaço VIP</button>${(S.vip_accounts || []).map((a) => `<p>${esc(a.email)} · ${a.active ? 'Autorizada' : 'Revogada'} ${a.active ? `<button class="btn" data-revoke-vip="${esc(a.email)}">Revogar</button>` : ''}</p>`).join('')}</section><section class="panel"><h2>Agenda privada da Iliana</h2>${
       S.bookings
         .filter((b) => b.vip)
         .map(
@@ -4897,7 +4896,7 @@ window.addEventListener('input', (e) => {
   $('#vip-preview').textContent =
     'Total previsto: ' +
     euro(Math.round((service + travel) * 100)) +
-    ' · sinal de 20%: ' +
+    ' · sinal de 10%: ' +
     euro(Math.round((service + travel) * 20));
 });
 window.addEventListener(
@@ -5095,7 +5094,7 @@ customize = () => {
     id = Number(draft?.category_id),
     guide = S.service_guides?.[id];
   const stretch = false
-    ? `<section class="panel"><h2>Preparação do cabelo</h2><button type="button" class="guided-option ${draft.stretch ? 'selected' : ''}" data-toggle-stretch>${draft.stretch ? '✓ ' : ''}Esticar o cabelo · +5 € · 30 min</button><p>Opcional. Se não precisar, continue sem selecionar.</p></section>`
+    ? `<section class="panel"><h2>Preparação do cabelo</h2><button type="button" class="guided-option ${draft.stretch ? 'selected' : ''}" data-toggle-stretch>${draft.stretch ? '✓ ' : ''}Esticar o cabelo · GRÁTIS · 0 € · 30 min</button><p>Opcional. Se não precisar, continue sem selecionar.</p></section>`
     : '';
   return (
     (guide && bookStep === 0
@@ -5480,7 +5479,7 @@ specialStages = () => {
         'Quer deixar cabelo atrás?',
         [
           ['yes', 'Sim'],
-          ['no', 'Não'],
+          ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
         ],
       ],
     );
@@ -5488,8 +5487,8 @@ specialStages = () => {
     'stretch',
     'Quer esticar o cabelo antes da aplicação?',
     [
-      ['no', 'Não', 'Responsabilizo-me por esticar o meu cabelo.'],
-      ['yes', 'Sim', '+5 € · 30 min'],
+      ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+      ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
     ],
   ]);
   return stages;
@@ -5546,8 +5545,8 @@ function remainingDue(b) {
 }
 function paymentBreakdown(q) {
   if (q.service_total === undefined)
-    return `<p><strong>Sinal de 20%: ${euro(q.service_deposit ?? Math.round(q.total * 0.2))}</strong></p>`;
-  return `<section class="payment-breakdown"><p>Serviço: <strong>${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de 20% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
+    return `<p><strong>Sinal de 10%: ${euro(q.service_deposit ?? Math.round(q.total * 0.1))}</strong></p>`;
+  return `<section class="payment-breakdown"><p>Serviço: ${q.campaign_discount ? `<del>${euro(q.original_service_total)}</del> <small>−40% no preço base</small> ` : ''}<strong class="vq-new-price">${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de ${q.deposit_percent ?? 10}% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
 }
 const detailBeforeMaterial = detail;
 detail = (id) => {
@@ -5560,6 +5559,7 @@ detail = (id) => {
         service_total: b.service_total,
         material_total: b.material_total,
         service_deposit: b.commission,
+        deposit_percent: b.deposit_percent ?? 20,
         upfront_total: dueNow(b),
         remaining_due: remainingDue(b),
       }),
@@ -6004,7 +6004,7 @@ detail = (id) => {
   if (manual) {
     manual.insertAdjacentHTML(
       'afterbegin',
-      `<h2 class="request-heading">PEDIDO #${requestRef(b)}</h2><p>Cliente #${clientRef(b)} · ${esc(labels[b.status] || b.status)}</p><div class="signal-highlight">20% VIQUISSIL: <strong>${euro(b.commission)}</strong></div>${b.material_total ? `<p>Material: ${euro(b.material_total)} · <strong>A pagar agora: ${euro(dueNow(b))}</strong></p>` : ''}${bankInfo()}`,
+      `<h2 class="request-heading">PEDIDO #${requestRef(b)}</h2><p>Cliente #${clientRef(b)} · ${esc(labels[b.status] || b.status)}</p><div class="signal-highlight">${b.deposit_percent ?? 20}% VIQUISSIL: <strong>${euro(b.commission)}</strong></div>${b.material_total ? `<p>Material: ${euro(b.material_total)} · <strong>A pagar agora: ${euro(dueNow(b))}</strong></p>` : ''}${bankInfo()}`,
     );
     box.insertBefore(manual, box.children[1] || null);
   }
@@ -6032,7 +6032,7 @@ printRequest = (b) => {
   const receipt = $('#modal .receipt-print');
   receipt.insertAdjacentHTML(
     'afterbegin',
-    `<div class="receipt-key"><strong>PEDIDO #${requestRef(b)}</strong><strong>${b.vip ? '100% ILIANA' : '20% VIQUISSIL'}: ${euro(b.commission)}</strong></div>`,
+    `<div class="receipt-key"><strong>PEDIDO #${requestRef(b)}</strong><strong>${b.vip ? '100% ILIANA' : (b.deposit_percent ?? 20) + '% VIQUISSIL'}: ${euro(b.commission)}</strong></div>`,
   );
   receipt.querySelector('.receipt-signal')?.insertAdjacentHTML('beforeend', bankInfo());
 };
@@ -6108,7 +6108,7 @@ settings = () => operationalSettings() + (S.user.role === 'admin' ? adminSetting
 function priceEditor() {
   return (
     head('Preços e tempos dos serviços', '') +
-    `<section class="panel"><p>As alterações aplicam-se a novos pedidos. Os pedidos existentes mantêm os valores guardados. Nas tranças, os extras e o material são somados ao preço base.</p>${S.catalog
+    `<section class="panel"><p>As alterações aplicam-se a novos pedidos. Os pedidos existentes mantêm os valores guardados. Nas tranças, os extras e a deslocação são grátis. O material é cobrado separadamente.</p>${S.catalog
       .filter((c) => c.id !== 6)
       .map((c) => {
         const rows =
@@ -6786,8 +6786,8 @@ const naturalTextures = [
   ['cacheado', 'Cacheado'],
 ];
 const straightOptions = () => [
-  ['no', 'Não', 'Responsabilizo-me por ter o cabelo devidamente esticado com o secador.'],
-  ['yes', 'Sim', (vipMode ? '+50 €' : '+5 €') + ' · 30 min'],
+  ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+  ['yes', 'Quero que estiquem o meu cabelo', (vipMode ? '+50 €' : 'GRÁTIS · 0 €') + ' · 30 min'],
 ];
 const extensionColorsStep = () => [
   'materialColor',
@@ -6798,13 +6798,30 @@ const curlExtraOptions = () =>
   Object.entries(PN.extra).map(([v, label]) => [
     v,
     label,
-    (v === 'tipCurls' ? 'GRÁTIS' : vipMode ? '+50 €' : '+5 €') + ' · 30 min',
+    (vipMode && v !== 'tipCurls' ? '+50 €' : 'GRÁTIS · 0 €') + ' · 30 min',
   ]);
+function braidMaterialPreview() {
+  const q = window.VQPricing.quote(
+    { ...draft, journey_version: undefined, material: 'brand' },
+    S.bookings,
+    S.user.id,
+  );
+  const curls = (draft.extras || []).includes('curls');
+  return q.packages + ' pacotes × 3 €' +
+    (curls ? ' + 1 pacote de cachos × 6 €' : '') +
+    ' = ' + euro(q.material_total);
+}
 function cornrowMaterialAmount() {
   return (
-    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 500 +
-    (draft.extras.includes('curls') ? 700 : 0)
+    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 300 +
+    (draft.extras.includes('curls') ? 600 : 0)
   );
+}
+function cornrowMaterialBreakdown() {
+  const packages = [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))];
+  return packages + ' pacotes × 3 €' +
+    ((draft.extras || []).includes('curls') ? ' + 1 pacote de cachos × 6 €' : '') +
+    ' = ' + euro(cornrowMaterialAmount());
 }
 const specialStages31 = specialStages;
 specialStages = () => {
@@ -6877,7 +6894,7 @@ specialStages = () => {
             'Comprometo-me a trazer o postiço' +
               (draft.extras.includes('curls') ? ' e os cachos.' : '.'),
           ],
-          ['brand', 'Com o nosso material', '+ ' + euro(cornrowMaterialAmount())],
+          ['brand', 'Com o nosso material', cornrowMaterialBreakdown()],
         ],
       ],
     ];
@@ -6952,7 +6969,7 @@ function estimate31() {
       (draft.menStyle === 'cornrows' && draft.cornrowCount !== '12-16' ? 3000 : 3500) +
       (draft.menLength === 'long' ? 500 : 0);
     minutes += stretch;
-    service += stretch ? 500 : 0;
+    service += 0; // Preparação gratuita na Viquissil.
   }
   if (id === 7) {
     const n = Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount)),
@@ -6962,13 +6979,12 @@ function estimate31() {
       2000 +
       n * 500 +
       l * 500 +
-      500 * (draft.extras || []).filter((x) => x !== 'tipCurls').length +
-      (stretch ? 500 : 0);
+      0; // Extras e preparação gratuitos.
     material = draft.material === 'brand' ? cornrowMaterialAmount() : 0;
   }
   if (id === 8 || id === 9) {
     minutes = 180 + stretch;
-    service = (id === 8 ? 3000 : 4000) + (stretch ? 500 : 0);
+    service = id === 8 ? 3000 : 4000;
     material = (id === 8 ? draft.material : draft.weaveMaterial) === 'brand' ? 3000 : 0;
   }
   if (!minutes) return null;
@@ -6985,7 +7001,7 @@ function estimate31() {
           10000) /
           60,
       ) + travel
-    : service;
+    : Math.round(service * (typeof window !== 'undefined' && window.VQPricing?.campaignActive() ? 0.6 : 1));
   return {
     minutes,
     total: service + material,
@@ -7328,7 +7344,7 @@ printRequest = (b) => {
     const receipt = $('#modal .receipt-print');
     if (receipt)
       receipt.innerHTML = receipt.innerHTML
-        .replace(/SINAL DE 20% SOBRE O SERVIÇO:/g, 'PAGAMENTO 100% À ILIANA:')
+        .replace(/SINAL DE 10% SOBRE O SERVIÇO:/g, 'PAGAMENTO 100% À ILIANA:')
         .replace(
           /<p><strong>RESTANTE:[\s\S]*?no final do serviço\.<\/p>/,
           '<p>Pagamento 100% à Iliana antes do atendimento.</p>',
@@ -7379,9 +7395,9 @@ detail = (id) => {
   if (b.vip) {
     const m = $('#modal');
     m.innerHTML = m.innerHTML
-      .replace(/Sinal de 20% sobre o serviço:/gi, 'Pagamento integral VIP:')
-      .replace(/Sinal de 20%/gi, 'Pagamento integral VIP')
-      .replace(/sinal de 20%/g, 'pagamento integral VIP')
+      .replace(/Sinal de 10% sobre o serviço:/gi, 'Pagamento integral VIP:')
+      .replace(/Sinal de 10%/gi, 'Pagamento integral VIP')
+      .replace(/sinal de 10%/g, 'pagamento integral VIP')
       .replace(
         /<p>Restante[^<]*no final do serviço\.<\/p>/g,
         '<p>VIP: 100% pagos à Iliana antes do atendimento.</p>',
@@ -7389,7 +7405,7 @@ detail = (id) => {
   }
 };
 
-const freeTravelBanner = () => '<p class="free-travel"><strong>DESLOCAÇÃO GRÁTIS!!!</strong></p>';
+const freeTravelBanner = () => '<p class="free-travel"><strong>DESLOCAÇÃO GRÁTIS · 0 €</strong></p>';
 const travelServices = services;
 services = () => (vipMode ? '' : freeTravelBanner()) + travelServices();
 const travelCustomize = customize;
@@ -7523,7 +7539,7 @@ function nailQuestions() {
       'Quer mudar o formato?',
       [
         [false, 'Não'],
-        [true, 'Sim', vipMode ? '+33,33 € · 20 min' : '+5 € · 20 min'],
+        [true, 'Sim', vipMode ? '+33,33 € · 20 min' : 'GRÁTIS · 0 € · 20 min'],
       ],
     ]);
   qs.push(
@@ -7533,7 +7549,7 @@ function nailQuestions() {
       Array.from({ length: 11 }, (_, i) => [
         i,
         i === 0 ? 'Sem nail art simples' : String(i) + ' unha(s)',
-        i ? euro(vipMode ? Math.round((i * 5 * 10000) / 60) : i * 50) : '',
+        i ? (vipMode ? euro(Math.round((i * 5 * 10000) / 60)) : 'GRÁTIS · 0 €') : '',
       ]),
     ],
     [
@@ -7542,7 +7558,7 @@ function nailQuestions() {
       Array.from({ length: 11 - Number(draft.art || 0) }, (_, i) => [
         i,
         i === 0 ? 'Sem nail art elaborada' : String(i) + ' unha(s)',
-        i ? euro(vipMode ? Math.round((i * 5 * 10000) / 60) : i * 100) : '',
+        i ? (vipMode ? euro(Math.round((i * 5 * 10000) / 60)) : 'GRÁTIS · 0 €') : '',
       ]),
     ],
   );
@@ -9807,7 +9823,7 @@ render = () => {
     const url = new URL('/?profissional=' + S.professional.user_id, location.origin).href;
     $('.content,.journey-body')?.insertAdjacentHTML(
       'afterbegin',
-      `<section class="panel professional-share52"><h2>O meu link de reservas</h2><p>Partilha com as tuas clientes. Reservam sem conta; a Viquissil recebe 20% do serviço.</p><label class="field">Link pessoal<input readonly value="${esc(url)}" aria-label="Link pessoal de reservas"></label><button type="button" class="btn primary" data-copy-professional52>Copiar link</button></section>`,
+      `<section class="panel professional-share52"><h2>O meu link de reservas</h2><p>Partilha com as tuas clientes. Reservam sem conta; a Viquissil recebe 10% do serviço.</p><label class="field">Link pessoal<input readonly value="${esc(url)}" aria-label="Link pessoal de reservas"></label><button type="button" class="btn primary" data-copy-professional52>Copiar link</button></section>`,
     );
   }
 };
@@ -10648,7 +10664,7 @@ function payRows96(b) {
   try {
     lines = JSON.parse(b.options || '[]');
   } catch {}
-  return `${lines.length ? `<ul class="vq-summary-lines">${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul>` : ''}<dl class="vq-price"><div><dt>Serviço</dt><dd>${euro(service)}</dd></div>${material ? `<div><dt>Material</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-total"><dt>Total</dt><dd>${euro(b.total)}</dd></div><div class="vq-price-sub"><dt>${b.vip ? 'Pagamento integral do serviço' : 'Sinal · 20% do serviço'}</dt><dd>${euro(deposit)}</dd></div>${material ? `<div class="vq-price-sub"><dt>Material (pago na totalidade)</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-now"><dt>${payState96(b) === 'confirmed' ? 'Pago' : 'A pagar agora'}</dt><dd>${euro(now)}</dd></div><div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>${euro(remainingDue(b))}</dd></div></dl>`;
+  return `${lines.length ? `<ul class="vq-summary-lines">${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul>` : ''}<dl class="vq-price"><div><dt>Serviço</dt><dd>${euro(service)}</dd></div>${material ? `<div><dt>Material</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-total"><dt>Total</dt><dd>${euro(b.total)}</dd></div><div class="vq-price-sub"><dt>${b.vip ? 'Pagamento integral do serviço' : 'Sinal · 10% do serviço'}</dt><dd>${euro(deposit)}</dd></div>${material ? `<div class="vq-price-sub"><dt>Material (pago na totalidade)</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-now"><dt>${payState96(b) === 'confirmed' ? 'Pago' : 'A pagar agora'}</dt><dd>${euro(now)}</dd></div><div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>${euro(remainingDue(b))}</dd></div></dl>`;
 }
 function paymentBox96(b) {
   const st = payState96(b);

@@ -123,7 +123,7 @@ const completed = (session, over = {}) => ({
   },
 });
 
-test('price breakdown: 20% deposit on the service + full materials', async () => {
+test('price breakdown: 10% on the discounted service + full materials', async () => {
   const db = createD1();
   const q = await guestService(db, 'public/quote', 'POST', choice);
   assert.equal(q.service_total, PROMO_PRICE.service);
@@ -589,7 +589,7 @@ test('workshop: a non-client account (e.g. the direction) can register with the 
   assert.equal(state.users.find((u) => u.id === 1).role, 'admin');
 });
 
-test('atendimento: com deslocação (+10 €) ou sem deslocação; client address in both; stretching +5 €', async () => {
+test('atendimento: deslocação e esticar o cabelo são grátis em todos os locais', async () => {
   const db = createD1();
   const base = { ...choice, material: 'own' };
   const home = await guestService(db, 'public/quote', 'POST', { ...base, location_type: 'home' });
@@ -597,10 +597,10 @@ test('atendimento: com deslocação (+10 €) ou sem deslocação; client addres
     ...base,
     location_type: 'studio',
   });
-  assert.equal(home.total - noTravel.total, 1000); // com deslocação: +10 €
-  assert.equal(home.service_deposit, Math.round(home.service_total * 0.2)); // 20% includes travel
+  assert.equal(home.total - noTravel.total, 0); // deslocação grátis
+  assert.equal(home.service_deposit, Math.round(home.service_total * 0.1));
   assert.equal(home.upfront_total, home.service_deposit + home.material_total);
-  assert(home.lines.includes('Com deslocação · 10.00 €'));
+  assert(home.lines.some((line) => line.includes('Com deslocação') && line.includes('GRÁTIS')));
   assert(noTravel.lines.some((l) => /sem deslocação/.test(l)));
   assert(!noTravel.lines.some((l) => /Com deslocação/.test(l)));
   const stretched = await guestService(db, 'public/quote', 'POST', {
@@ -608,7 +608,7 @@ test('atendimento: com deslocação (+10 €) ou sem deslocação; client addres
     location_type: 'studio',
     stretch: true,
   });
-  assert.equal(stretched.total - noTravel.total, 500);
+  assert.equal(stretched.total - noTravel.total, 0);
   await assert.rejects(
     guestService(db, 'public/quote', 'POST', { ...base, location_type: 'outro' }),
     /atendimento/,

@@ -99,13 +99,16 @@
     if (!q || q.total === null || q.total === undefined) return '';
     const material = q.material_total || 0,
       service = q.service_total ?? q.total - material,
-      deposit = q.service_deposit ?? Math.round(service * 0.2),
+      deposit = q.service_deposit ?? Math.round(service * 0.1),
       upfront = q.upfront_total ?? deposit + material,
       rest = q.remaining_due ?? q.total - upfront;
     return (
       '<dl class="vq-price">' +
-      '<div><dt>Serviço</dt><dd>' +
-      money(service) +
+      '<div class="' + (q.discount_total ? 'vq-promo-service' : '') + '"><dt>Serviço' +
+      (q.discount_total ? ' · <span class="vq-promo-tag">-30% no preço base</span>' : '') +
+      '</dt><dd>' +
+      (q.discount_total ? '<del class="vq-old-price">' + money(q.original_service_total) + '</del>' : '') +
+      '<strong class="vq-new-price">' + money(service) + '</strong>' +
       '</dd></div>' +
       (q.discount_total
         ? '<div class="vq-price-sub"><dt>Antes da promoção</dt><dd><s>' +
@@ -157,7 +160,7 @@
             ? '<p class="vq-summary-meta">' +
               esc(prettyDate(d.date)) +
               (d.time ? ' · ' + esc(d.time) : '') +
-              (d.municipality ? '<br>' + placeLabel() + ' · ' + esc(d.municipality) : '') +
+              (d.district ? '<br>' + placeLabel() + ' · ' + esc(d.district) : '') +
               '</p>'
             : '') +
           (quote
@@ -191,7 +194,7 @@
       '<strong>' +
       placeLabel() +
       '</strong> · ' +
-      esc(d.municipality) +
+      esc(d.district) +
       '<br>' +
       esc(d.address || '') +
       '</p></section>' +
@@ -201,6 +204,7 @@
       esc(d.age) +
       ' anos<br>' +
       esc(d.phone) +
+      (d.client_instagram ? '<br>Instagram: ' + esc(d.client_instagram) : '') +
       (d.notes ? '<br><em>' + esc(d.notes) + '</em>' : '') +
       '</p></section>' +
       '<section class="vq-review vq-review-pay"><header><h2>Pagamento</h2>' +
@@ -473,7 +477,7 @@
     '<select name="' +
     key +
     '" ' +
-    (key === 'municipality' ? 'required' : '') +
+    (['municipality', 'district'].includes(key) ? 'required' : '') +
     '>' +
     values
       .map((v) => {
@@ -623,12 +627,13 @@
       if ((kind === 'client' && !d.category_id) || (kind === 'workshop' && !d.course))
         mark('.guest-catalogue', 'Escolhe uma opção.');
       if (kind === 'client' && d.category_id) {
-        if (!d.municipality) mark('[name="municipality"]', 'Escolhe o município.');
+        if (!d.district) mark('[name="district"]', 'Escolhe o distrito.');
         if (!d.address?.trim()) mark('[name="address"]', 'Preenche a morada.');
       }
     }
     if (step === 2) {
-      if (!d.municipality) mark('[name="municipality"]', 'Escolhe o município.');
+      if (kind === 'client' && !d.district) mark('[name="district"]', 'Escolhe o distrito.');
+      if (kind === 'workshop' && !d.municipality) mark('[name="municipality"]', 'Escolhe o município.');
       if (kind === 'workshop')
         for (const key of ['date2', 'date3'])
           if (d[key] && !window.VQWorkshop.bookable(d[key]))
@@ -661,7 +666,8 @@
     kind = '';
     receipt = null;
     frame(
-      '<section class="guest-intro"><p class="eyebrow">BELEZA AO DOMICÍLIO</p><h1>Marcações rápidas</h1></section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
+      '<section class="guest-intro"><p class="eyebrow">BELEZA AO DOMICÍLIO</p><h1>Marcações rápidas</h1>' +
+      (catalogue.promotion?.active ? '<p class="vq-promo-banner">30% DE DESCONTO NO SERVIÇO BASE ATÉ 31/12 · MATERIAIS E ADICIONAIS À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
     );
   }
   function start(type) {
@@ -675,6 +681,8 @@
       professional: new URLSearchParams(location.search).get('profissional') || '',
       category_id: null,
       municipality: '',
+      district: '',
+      client_instagram: '',
       extras: [],
       time: '',
       date: '',
@@ -718,8 +726,7 @@
       location_type: d.location_type === 'home' ? 'home' : 'studio',
     });
   }
-  // First choices right after picking a service: "Sem deslocação" / "Com deslocação +10 €",
-  // the client's address (needed in both cases) and "Esticar o cabelo connosco +5 €".
+  // Local, morada e quem prepara o cabelo (todas as opções grátis no lançamento).
   const placeLabel = () => (d.location_type === 'home' ? 'Com deslocação' : 'Sem deslocação');
   function first() {
     const id = Number(d.category_id);
@@ -731,20 +738,20 @@
       (place === value ? 'checked' : '') +
       '><span><strong>' +
       esc(title) +
-      '</strong></span></label>';
+      '</strong>' + (value === 'home' ? '<b class="vq-free-tag">GRÁTIS · 0 €</b>' : '') + '</span></label>';
     return (
       '<fieldset class="vq-place"><legend>Como pretende o atendimento?</legend><div class="vq-place-grid">' +
       option('studio', 'Sem deslocação') +
-      option('home', 'Com deslocação +10 €') +
+      option('home', 'Com deslocação') +
       '</div>' +
       '<div class="vq-home-address"><p class="vq-home-title">' +
       (place === 'home'
         ? 'Morada onde será feito o atendimento'
         : 'A sua morada · para encontrarmos a profissional mais próxima') +
       '</p><div class="guest-form-grid">' +
-      select('municipality', 'Município', [
-        ['', 'Escolhe o município'],
-        ...catalogue.municipalities,
+      select('district', 'Distrito', [
+        ['', 'Escolhe o distrito'],
+        ...(catalogue.districts || []),
       ]) +
       field(
         'address',
@@ -754,9 +761,9 @@
       ) +
       '</div></div></fieldset>' +
       ([1, 5, 6, 7, 8, 9].includes(id)
-        ? '<label class="vq-stretch"><input type="checkbox" name="stretch" ' +
-          (d.stretch ? 'checked' : '') +
-          '><span>Esticar o cabelo connosco +5 €</span></label>'
+        ? '<fieldset class="vq-stretch-choices"><legend>Preparação do cabelo <b class="vq-free-tag">GRÁTIS · 0 €</b></legend>' +
+          '<label><input type="radio" name="stretch_choice" value="own" ' + (!d.stretch ? 'checked' : '') + '>Vou esticar o meu cabelo</label>' +
+          '<label><input type="radio" name="stretch_choice" value="brand" ' + (d.stretch ? 'checked' : '') + '>Quero que estiquem o meu cabelo</label></fieldset>'
         : '')
     );
   }
@@ -826,7 +833,7 @@
             ]) +
             select(
               'art',
-              'Quantas unhas com nail art simples? · 0,50 €/unha',
+              'Quantas unhas com nail art simples? · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>',
               Array.from({ length: 11 }, (_, i) => [
                 i,
                 i === 0 ? 'Nenhuma' : i === 1 ? '1 unha' : i + ' unhas',
@@ -834,14 +841,14 @@
             ) +
             select(
               'art3d',
-              'Quantas unhas com nail art elaborada / 3D? · 1 €/unha',
+              'Quantas unhas com nail art elaborada / 3D? · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>',
               Array.from({ length: 11 }, (_, i) => [
                 i,
                 i === 0 ? 'Nenhuma' : i === 1 ? '1 unha' : i + ' unhas',
               ]),
             ) +
             '<p class="tiny">Escolhe até 10 unhas no total entre os dois tipos de nail art.</p>' +
-            (d.kind.endsWith('Gel') ? check('shape', 'Mudança de formato · +5 €') : '')
+            (d.kind.endsWith('Gel') ? check('shape', 'Mudança de formato · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>') : '')
           : '');
     if (id === 3)
       out +=
@@ -917,7 +924,7 @@
               (d.extras.includes(v) ? 'checked' : '') +
               '> ' +
               l +
-              (v === 'tipCurls' ? ' · grátis' : ' · +5 €') +
+              ' · <strong class="vq-free-tag">GRÁTIS · 0 €</strong>' +
               '</label>',
           )
           .join('') +
@@ -937,7 +944,7 @@
             ])
           : '');
     if ([1, 6, 7].includes(id) && d.material === 'brand' && d.extras.includes('curls'))
-      out += '<p class="tiny">Cachos Viquissil: +7 € de material, além dos 5 € de aplicação.</p>';
+      out += '<p class="tiny">Material de cachos Viquissil: +6 €. <strong class="vq-free-tag">Aplicação GRÁTIS.</strong></p>';
     if (id === 9)
       out +=
         select('weaveMaterial', 'Material da tissagem', [
@@ -978,6 +985,7 @@
       '<section class="guest-total"><span>TOTAL</span><strong>' +
       money(q.total) +
       '</strong>' +
+      (q.discount_total ? '<del class="vq-old-price">' + money(q.original_total) + '</del>' : '') +
       (q.minutes
         ? '<small>' +
           Math.floor(q.minutes / 60) +
@@ -1013,7 +1021,7 @@
       }
       d.extras = fd.getAll('extras');
       d.shape = fd.has('shape');
-      d.stretch = fd.has('stretch');
+      d.stretch = fd.get('stretch_choice') === 'brand';
       d.location_type = d.location_type === 'home' ? 'home' : 'studio';
       if (!String(d.kind).endsWith('Gel')) d.shape = false;
     }
@@ -1070,7 +1078,7 @@
       out.innerHTML = '<p>Escolhe o dia.</p>';
       return;
     }
-    if (!d.municipality) {
+    if (!d.district) {
       slots = Array.from({ length: 13 }, (_, i) => ({
         time: String(i + 8).padStart(2, '0') + ':00',
         professional_id: null,
@@ -1089,7 +1097,7 @@
               '</button>',
           )
           .join('') +
-        '</div><p class="tiny">O horário será verificado quando escolheres o município.</p>';
+        '</div><p class="tiny">O horário será verificado quando escolheres o distrito.</p>';
       d.time = slots.some((s) => s.time === previous) ? previous : '';
       return;
     }
@@ -1116,10 +1124,12 @@
           )
           .join('') +
         '</div>' +
+        (result.manual_confirmation
+          ? '<p class="notice">Horários pretendidos · sujeitos à confirmação da direção, após verificar profissionais disponíveis neste distrito.</p>' : '') +
         (!slots.length
           ? '<p>Sem horários para este dia. Escolhe outra data.</p>'
           : previous && !selected
-            ? '<p role="alert">Esse horário não está disponível neste município. Escolhe outro.</p>'
+            ? '<p role="alert">Esse horário não está disponível neste distrito. Escolhe outro.</p>'
             : '');
     } catch (e) {
       if (serial === slotSerial) error(e);
@@ -1348,14 +1358,14 @@
             workshopMaterials()
           : field('date', 'Dia', 'date', 'required min="' + today() + '"') +
             '<h2>Hora</h2><div id="guest-slots"></div>' +
-            '<input type="hidden" name="municipality" value="' +
-            esc(d.municipality || '') +
+            '<input type="hidden" name="district" value="' +
+            esc(d.district || '') +
             '"><input type="hidden" name="address" value="' +
             esc(d.address || '') +
             '"><div class="vq-place-info"><strong>📍 ' +
             placeLabel() +
             ' · ' +
-            esc(d.municipality || '') +
+            esc(d.district || '') +
             '</strong><span>' +
             esc(d.address || '') +
             '</span><button type="button" class="text-btn" data-guest-edit="1">Alterar</button></div>');
@@ -1365,6 +1375,7 @@
         field('name', 'Nome completo', 'text', 'required maxlength="200" autocomplete="name"') +
         field('age', 'Idade', 'number', 'required min="1" max="120" step="1"') +
         phoneFields82() +
+        field('client_instagram', 'Instagram (opcional)', 'text', 'maxlength="31" pattern="@?[A-Za-z0-9._]{1,30}" placeholder="@oseuinstagram" autocomplete="off"') +
         '</div><label class="field">Observações (opcional)<textarea name="notes" maxlength="2000" placeholder="Alguma informação útil para a profissional?">' +
         esc(d.notes || '') +
         '</textarea></label>';
@@ -1386,7 +1397,7 @@
         '</p>' +
         summary() +
         (kind === 'client'
-          ? '<div class="guest-pay"><span>Sinal · 20% do serviço + material</span><b>' +
+          ? '<div class="guest-pay"><span>Sinal · 10% do serviço + material</span><b>' +
             money(quote.upfront_total) +
             '</b><span>Restante no dia do serviço</span><b>' +
             money(quote.remaining_due) +
@@ -1480,6 +1491,7 @@
       r.name +
       ' · Pedido nº ' +
       r.reference +
+      (r.client_instagram ? ' · Instagram: ' + r.client_instagram : '') +
       ' · Valor a pagar: ' +
       money(r.upfront_total) +
       '. Vou enviar o comprovativo de pagamento.'
@@ -1518,8 +1530,8 @@
     collect(form);
     if (step === 1) {
       if (kind === 'client' && !quote) throw Error('Escolhe o serviço e aguarda o preço.');
-      if (kind === 'client' && (!d.municipality || !d.address?.trim()))
-        throw Error('Indica o município e a morada completa.');
+      if (kind === 'client' && (!d.district || !d.address?.trim()))
+        throw Error('Indica o distrito e a morada completa.');
       if (kind === 'workshop') {
         if (!d.course) throw Error('Escolhe uma técnica.');
         catalogue = await api('catalogue');
@@ -1530,7 +1542,8 @@
       return;
     }
     if (step === 2) {
-      if (!d.date || !d.municipality) throw Error('Escolhe o município e a data.');
+      if (!d.date || (kind === 'client' ? !d.district : !d.municipality))
+        throw Error(kind === 'client' ? 'Escolhe o distrito e a data.' : 'Escolhe o município e a data.');
       if (kind === 'client' && (!d.time || !d.address?.trim()))
         throw Error('Escolhe a hora e indica a morada.');
       if (kind === 'workshop') {
