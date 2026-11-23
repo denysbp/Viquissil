@@ -99,22 +99,29 @@
     if (!q || q.total === null || q.total === undefined) return '';
     const material = q.material_total || 0,
       service = q.service_total ?? q.total - material,
-      deposit = q.service_deposit ?? Math.round(service * 0.1),
+      deposit = q.service_deposit ?? Math.round(service * 0.2),
       upfront = q.upfront_total ?? deposit + material,
       rest = q.remaining_due ?? q.total - upfront;
     return (
       '<dl class="vq-price">' +
-      '<div class="' + (q.campaign_discount ? 'vq-promo-service' : '') + '"><dt>Serviço' +
-      (q.campaign_discount ? ' · <span class="vq-promo-tag">-40% no preço base</span>' : '') +
+      '<div class="' + (q.discount_total ? 'vq-promo-service' : '') + '"><dt>Serviço' +
+      (q.discount_total ? ' · <span class="vq-promo-tag">-30% no preço base</span>' : '') +
       '</dt><dd>' +
-      (q.campaign_discount ? '<del class="vq-old-price">' + money(q.original_service_total) + '</del>' : '') +
+      (q.discount_total ? '<del class="vq-old-price">' + money(q.original_service_total) + '</del>' : '') +
       '<strong class="vq-new-price">' + money(service) + '</strong>' +
       '</dd></div>' +
+      (q.discount_total
+        ? '<div class="vq-price-sub"><dt>Antes da promoção</dt><dd><s>' +
+          money(q.original_total) +
+          '</s></dd></div><div class="vq-price-sub"><dt>30% no serviço base</dt><dd>−' +
+          money(q.discount_total) +
+          '</dd></div>'
+        : '') +
       (material ? '<div><dt>Material</dt><dd>' + money(material) + '</dd></div>' : '') +
       '<div class="vq-price-total"><dt>Total</dt><dd>' +
       money(q.total) +
       '</dd></div>' +
-      '<div class="vq-price-sub"><dt>Sinal · 10% do serviço</dt><dd>' +
+      '<div class="vq-price-sub"><dt>Sinal · 20% do serviço</dt><dd>' +
       money(deposit) +
       '</dd></div>' +
       (material
@@ -660,7 +667,7 @@
     receipt = null;
     frame(
       '<section class="guest-intro"><p class="eyebrow">BELEZA AO DOMICÍLIO</p><h1>Marcações rápidas</h1>' +
-      (window.VQPricing.campaignActive() ? '<p class="vq-promo-banner">40% DE DESCONTO NOS SERVIÇOS ATÉ 31/12 · EXTRAS E DESLOCAÇÃO GRÁTIS · MATERIAL À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
+      (catalogue.promotion?.active ? '<p class="vq-promo-banner">30% DE DESCONTO NO SERVIÇO BASE ATÉ 31/12 · MATERIAIS E ADICIONAIS À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
     );
   }
   function start(type) {
@@ -978,7 +985,7 @@
       '<section class="guest-total"><span>TOTAL</span><strong>' +
       money(q.total) +
       '</strong>' +
-      (q.campaign_discount ? '<del class="vq-old-price">' + money(q.original_total) + '</del>' : '') +
+      (q.discount_total ? '<del class="vq-old-price">' + money(q.original_total) + '</del>' : '') +
       (q.minutes
         ? '<small>' +
           Math.floor(q.minutes / 60) +
@@ -986,7 +993,12 @@
           (q.minutes % 60 ? String(q.minutes % 60).padStart(2, '0') : '') +
           '</small>'
         : '') +
-      '</section>'
+      '</section>' +
+      (q.discount_total
+        ? '<p class="tiny">30% de desconto só no serviço base. Poupas <strong>' +
+          money(q.discount_total) +
+          '</strong> nesta marcação.</p>'
+        : '')
     );
   }
   function collect(form) {
@@ -1281,6 +1293,9 @@
     if (step === 1 && kind === 'client')
       body =
         (d.category_id ? '<h1>Personaliza o serviço</h1>' : '<h1>Escolhe o serviço</h1>') +
+        (catalogue.promotion?.active
+          ? '<p class="tiny"><strong>30% de desconto no serviço base até 31 de dezembro.</strong> Material, adicionais, esticar cabelo e deslocação mantêm o preço normal.</p>'
+          : '') +
         (catalogue.professional
           ? '<p>Reserva com <strong>' + esc(catalogue.professional.name) + '</strong>.</p>'
           : '') +
@@ -1296,9 +1311,10 @@
                   '</strong></span><span>' +
                   (c.base_price === null
                     ? 'Escolher →'
-                    : 'desde ' + (c.discounted_base_price !== null && c.discounted_base_price !== undefined
-                      ? '<span class="vq-promo-list"><small class="vq-promo-tag">-40%</small><del class="vq-old-price">' + money(c.base_price) + '</del><b class="vq-new-price">' + money(c.discounted_base_price) + '</b></span>'
-                      : '<b>' + money(c.base_price) + '</b>')) +
+                    : 'desde <b>' + money(c.base_price) + '</b>' +
+                      (catalogue.promotion?.active && c.base_price_original > c.base_price
+                        ? ' <s>' + money(c.base_price_original) + '</s>'
+                        : '')) +
                   '</span></button>',
               )
               .join('') +

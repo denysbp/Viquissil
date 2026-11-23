@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { guestService } from '../lib/guest-booking.mjs';
+import { servicePromotionActive } from '../lib/service-promotion.mjs';
 import { readState, transact } from '../lib/store.mjs';
 import { service } from '../lib/service.mjs';
 import { kit } from './fixtures/kit.mjs';
@@ -64,10 +65,13 @@ const choice = {
   locStyle: 'maintenance',
   material: 'brand',
 };
+const promotional = servicePromotionActive();
+const servicePrice = promotional ? 1050 : 1500;
+const deposit = Math.round(servicePrice * 0.2);
 const price = await call('quote', choice);
-assert.equal(price.total, 1400);
-assert.equal(price.upfront_total, 140);
-assert.equal(price.remaining_due, 1260);
+assert.equal(price.total, servicePrice);
+assert.equal(price.upfront_total, deposit);
+assert.equal(price.remaining_due, servicePrice - deposit);
 const slots = await call('slots', { ...choice, date: '2030-06-22', municipality: 'Moita' });
 assert(slots.slots.length);
 assert(slots.slots.every((s) => !s.name));
@@ -87,10 +91,10 @@ const data = {
   role: 'admin',
 };
 const result = await call('bookings', data);
-assert.equal(result.total, 1400);
-assert.equal(result.upfront_total, 140);
+assert.equal(result.total, servicePrice);
+assert.equal(result.upfront_total, deposit);
 assert.equal(result.status, 'awaiting_payment');
-assert.equal(result.remaining_due, 1260);
+assert.equal(result.remaining_due, servicePrice - deposit);
 assert(result.cancellation.includes('24 horas'));
 assert.equal((await call('bookings', data)).id, result.id);
 await assert.rejects(call('bookings', data, 'POST', 'other-ip'), /já enviado/);
@@ -224,8 +228,8 @@ const direct = await call('bookings', {
 const booking = state.bookings.find((b) => b.id === direct.id);
 assert.equal(booking.preferred_professional_id, 20);
 assert.equal(booking.referral_professional_id, 20);
-assert.equal(booking.referral_commission_rate, 10);
-assert.equal(booking.commission, 140);
+assert.equal(booking.referral_commission_rate, 20);
+assert.equal(booking.commission, deposit);
 await assert.rejects(call('quote', { ...choice, professional: 999 }), /link profissional/);
 await assert.rejects(
   call('quote', { ...choice, category_id: 2, professional: 20 }),

@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { VQPricing } from '../lib/rules.mjs';
 import { specialQuote } from '../lib/catalogue.mjs';
 import { guestService } from '../lib/guest-booking.mjs';
+import { servicePromotionActive } from '../lib/service-promotion.mjs';
 import { service } from '../lib/service.mjs';
 import { readState, transact } from '../lib/store.mjs';
 const window = {};
@@ -62,6 +63,7 @@ const db = {
 const owner = { id: 'owner', email: 'owner@test.invalid' };
 await service(db, owner, owner.email, 'state', 'GET');
 const roles = ['client', 'professional', 'mentor', 'coordinator', 'staff'];
+const promotional = servicePromotionActive();
 await transact(db, (s) => {
   for (let i = 0; i < roles.length; i++)
     s.users.push({
@@ -112,11 +114,11 @@ for (let i = 0; i < roles.length; i++) {
   assert.equal(u.role, roles[i]);
   assert.equal(b.client_id, u.id);
   assert.equal(b.professional_id, null);
-  assert.equal(b.total, 3000);
-  assert.equal(b.material_total, 1200);
-  assert.equal(b.service_total, 1800);
-  assert.equal(b.commission, 180);
-  assert.equal(b.upfront_total, 1380);
+  assert.equal(b.total, promotional ? 4300 : 5200);
+  assert.equal(b.material_total, 1700);
+  assert.equal(b.service_total, promotional ? 2600 : 3500);
+  assert.equal(b.commission, promotional ? 520 : 700);
+  assert.equal(b.upfront_total, promotional ? 2220 : 2400);
   assert.equal(b.status, 'awaiting_payment');
   const view = await service(db, identity, owner.email, 'client-state', 'GET');
   assert.equal(view.user.role, 'client');

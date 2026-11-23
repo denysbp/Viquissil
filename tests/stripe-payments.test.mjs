@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createD1 } from './fixtures/d1.mjs';
 import { guestService } from '../lib/guest-booking.mjs';
+import { servicePromotionActive } from '../lib/service-promotion.mjs';
 import { readState, transact } from '../lib/store.mjs';
 import { service } from '../lib/service.mjs';
 import {
@@ -22,6 +23,9 @@ import {
 } from '../lib/payments.mjs';
 
 const WHSEC = 'whsec_testsecret123';
+const PROMO_PRICE = servicePromotionActive()
+  ? { service: 3150, deposit: 630, upfront: 1630, remaining: 2520, total: 4150 }
+  : { service: 4500, deposit: 900, upfront: 1900, remaining: 3600, total: 5500 };
 const OWNER = 'owner@test.invalid';
 const client = { id: 'local:client-1', email: 'cliente@test.invalid', name: 'Cliente Teste' };
 const intruder = { id: 'local:intruder', email: 'outra@test.invalid', name: 'Outra' };
@@ -122,12 +126,12 @@ const completed = (session, over = {}) => ({
 test('price breakdown: 10% on the discounted service + full materials', async () => {
   const db = createD1();
   const q = await guestService(db, 'public/quote', 'POST', choice);
-  assert.equal(q.service_total, 2700);
-  assert.equal(q.material_total, 600);
-  assert.equal(q.service_deposit, 270); // 10% de 27,00 €
-  assert.equal(q.upfront_total, 870); // 2,70 € + 6 € material
-  assert.equal(q.remaining_due, 2430);
-  assert.equal(q.total, 3300);
+  assert.equal(q.service_total, PROMO_PRICE.service);
+  assert.equal(q.material_total, 1000);
+  assert.equal(q.service_deposit, PROMO_PRICE.deposit); // 20% do serviço, com desconto quando ativo
+  assert.equal(q.upfront_total, PROMO_PRICE.upfront); // sinal + 10 € de material
+  assert.equal(q.remaining_due, PROMO_PRICE.remaining);
+  assert.equal(q.total, PROMO_PRICE.total);
   // The example from the brief: 50 € service, 5 € material → 15 € now, 40 € later.
   const ex = paymentBreakdown({ total: 5500, service_total: 5000, material_total: 500 });
   assert.deepEqual([ex.deposit, ex.upfront_total, ex.remaining_due], [1000, 1500, 4000]);
@@ -180,7 +184,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   const db = createD1();
   const { env, calls } = stripeEnv();
   const receipt = await makeBooking(db);
-  assert.equal(receipt.upfront_total, 870);
+  assert.equal(receipt.upfront_total, PROMO_PRICE.upfront);
   assert.equal(receipt.status, 'awaiting_payment');
 
   // Client tampering: amounts in the request body are ignored; only booking_id is read.
@@ -197,8 +201,8 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   assert.equal(calls[0].init.headers.Authorization, 'Bearer sk_test_abc123');
   assert.match(calls[0].init.headers['Idempotency-Key'], /^vq-checkout-/);
   assert.equal(p.get('mode'), 'payment');
-  assert.equal(p.get('line_items[0][price_data][unit_amount]'), '270');
-  assert.equal(p.get('line_items[1][price_data][unit_amount]'), '600');
+  assert.equal(p.get('line_items[0][price_data][unit_amount]'), String(PROMO_PRICE.deposit));
+  assert.equal(p.get('line_items[1][price_data][unit_amount]'), '1000');
   assert.equal(p.get('line_items[0][price_data][currency]'), 'eur');
   assert.equal(p.get('metadata[booking_id]'), String(receipt.id));
   assert.equal(
@@ -229,7 +233,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   assert.equal(state.bookings.find((b) => b.id === receipt.id).payment_status, 'pending');
 
   // Forged webhook (bad signature) is rejected and changes nothing.
-  const event = completed({ id: 'cs_test_session1', amount_total: 870, booking_id: receipt.id });
+  const event = completed({ id: 'cs_test_session1', amount_total: PROMO_PRICE.upfront, booking_id: receipt.id });
   await assert.rejects(webhook(db, env, event, { signature: 't=1,v1=deadbeef' }));
   ({ state } = await readState(db));
   assert.equal(state.bookings.find((b) => b.id === receipt.id).payment_status, 'pending');
@@ -239,8 +243,8 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   assert.equal(res.result, 'confirmed');
   status = await paymentStatus(db, client, { session_id: 'cs_test_session1' });
   assert.equal(status.status, 'confirmed');
-  assert.equal(status.amount, 870);
-  assert.equal(status.remaining_due, 2430);
+  assert.equal(status.amount, PROMO_PRICE.upfront);
+  assert.equal(status.remaining_due, PROMO_PRICE.remaining);
   ({ state } = await readState(db));
   const b = state.bookings.find((x) => x.id === receipt.id);
   assert.equal(b.payment_status, 'confirmed');
@@ -250,7 +254,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   const finance = state.finance.filter((f) => f.booking_id === b.id);
   assert.deepEqual(
     finance.map((f) => f.incoming).sort((a, c) => a - c),
-    [270, 600],
+    [PROMO_PRICE.deposit, 1000].sort((a, b) => a - b),
   );
   assert(finance.every((f) => /Stripe/.test(f.method)));
   assert(
@@ -298,7 +302,7 @@ test('expired and failed sessions; client cannot change payment status', async (
     db,
     env,
     completed(
-      { id: 'cs_test_session2', amount_total: 870, booking_id: receipt.id },
+      { id: 'cs_test_session2', amount_total: PROMO_PRICE.upfront, booking_id: receipt.id },
       { payment_status: 'unpaid' },
     ),
   );
@@ -377,7 +381,7 @@ test('admin payments list is restricted to the direction', async () => {
   assert.equal(list.payments.length, 1);
   assert.equal(list.payments[0].status, 'pending');
   assert.equal(list.payments[0].client.name, 'Cliente Teste');
-  assert.equal(list.totals.pending, 870);
+  assert.equal(list.totals.pending, PROMO_PRICE.upfront);
   assert.equal(list.mode, 'test');
 });
 

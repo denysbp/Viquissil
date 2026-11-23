@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { guestService } from '../lib/guest-booking.mjs';
+import { servicePromotionActive } from '../lib/service-promotion.mjs';
 import { service } from '../lib/service.mjs';
 import { readState, transact } from '../lib/store.mjs';
 import { createEngine } from '../lib/engine.mjs';
@@ -58,7 +59,7 @@ const quote = await guestService(db, 'public/quote', 'POST', {
   material: 'own',
   extras: [],
 });
-assert.equal(quote.service_total, 3000);
+assert.equal(quote.service_total, servicePromotionActive() ? 2100 : 3000);
 for (let i = 0; i < W.courses.length; i++) {
   const course = W.courses[i],
     identity = { id: 'student-' + i, email: 'student' + i + '@test.invalid' };
