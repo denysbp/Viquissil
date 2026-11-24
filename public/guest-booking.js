@@ -95,10 +95,59 @@
   const prettyDate = (v) => (v ? v.split('-').reverse().join('/') : '');
   const duration = (m) =>
     m ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : '';
+  // Keep unauthenticated reference photos in this browser until the account is authenticated.
+  // IndexedDB stores the files, not the payment draft JSON; uploads still require a valid session.
+  async function referenceStore(mode, operation) {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('vq-reference-drafts', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('drafts', {keyPath: 'id'});
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(Error('Não foi possível guardar as fotografias neste dispositivo.'));
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('drafts', mode);
+        const store = tx.objectStore('drafts');
+        let value;
+        tx.oncomplete = () => resolve(value);
+        tx.onabort = tx.onerror = () => reject(Error('Não foi possível guardar ou recuperar as fotografias.'));
+        operation(store, v => { value = v; });
+      });
+    } finally { db.close(); }
+  }
+  function savedReferences(id) {
+    return referenceStore('readonly', (store, done) => {
+      const r = store.get(id);
+      r.onsuccess = () => done(r.result?.expires > Date.now() ? r.result.files : []);
+    });
+  }
+  function saveReferences(id, files) {
+    return referenceStore('readwrite', (store) => {
+      const cursor = store.openCursor();
+      cursor.onsuccess = () => {
+        const row = cursor.result;
+        if (!row) {
+          if (files.length) store.put({id, files, expires: Date.now() + 3600000});
+          else store.delete(id);
+          return;
+        }
+        if (row.value.expires <= Date.now()) row.delete();
+        row.continue();
+      };
+    });
+  }
+  async function uploadReferenceFile(file) {
+    const response = await fetch('/api/uploads', {method:'POST', body:file});
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || 'Não foi possível enviar a fotografia.');
+    return {name:file.name, type:file.type, url:data.url};
+  }
   async function uploadReferences(input) {
     const files = Array.from(input.files);
+    if (!files.length) return;
     const refs = d.referenceFiles ||= [];
-    if (refs.length + files.length > 30 || files.some(f => f.size > 3000000 || !['image/jpeg','image/png','image/webp'].includes(f.type))) {
+    const pending = d.pendingReferences ||= [];
+    if (refs.length + pending.length + files.length > 30 || files.some(f => f.size > 3000000 || !['image/jpeg','image/png','image/webp'].includes(f.type))) {
       input.value = '';
       throw Error('Escolhe até 30 fotografias em JPEG, PNG ou WebP, com até 3 MB cada.');
     }
@@ -107,21 +156,55 @@
     input.disabled = true;
     $('#guest-next').disabled = true;
     try {
-      for (const file of files) {
-        const response = await fetch('/api/uploads', {method:'POST', body:file});
-        const data = await response.json();
-        if (!response.ok) throw Error(data.error || 'Não foi possível enviar a fotografia.');
-        refs.push({name:file.name, type:file.type, url:data.url});
+      if (callbacks.clientAuthenticated) {
+        for (const file of files) refs.push(await uploadReferenceFile(file));
+      } else {
+        const stored = await savedReferences(d.request_id);
+        if (pending.some(p => !stored.some(f => f.id === p.id)))
+          throw Error('As fotografias anteriores expiraram. Remove-as e volta a escolhê-las.');
+        const added = files.map(file => ({id:crypto.randomUUID(), file}));
+        await saveReferences(d.request_id, [...stored, ...added]);
+        pending.push(...added.map(({id,file}) => ({id,name:file.name})));
       }
     } finally {
       busy = false;
-      render();
+      render(true);
     }
   }
+  async function finishReferenceUploads() {
+    if (!d.pendingReferences?.length) return;
+    const files = await savedReferences(d.request_id);
+    if (d.pendingReferences.some(p => !files.some(f => f.id === p.id)))
+      throw Error('As fotografias de referência expiraram. Volta à personalização do serviço para as escolher novamente.');
+    const refs = d.referenceFiles ||= [];
+    while (d.pendingReferences.length) {
+      const item = d.pendingReferences[0];
+      refs.push(await uploadReferenceFile(files.find(f => f.id === item.id).file));
+      d.pendingReferences.shift();
+      // Save progress across a repeated login/refresh, without putting photo bytes in sessionStorage.
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('vq-final-booking63') || 'null');
+        if (saved?.draft?.request_id === d.request_id)
+          sessionStorage.setItem('vq-final-booking63', JSON.stringify({...saved, draft:d}));
+      } catch {}
+    }
+  }
+  async function removeReference(index, pending) {
+    collect($('#guest-form'));
+    if (!pending) { d.referenceFiles?.splice(index, 1); render(true); return; }
+    const item = d.pendingReferences?.[index];
+    if (!item) return;
+    busy = true;
+    try {
+      const files = await savedReferences(d.request_id);
+      await saveReferences(d.request_id, files.filter(f => f.id !== item.id));
+      d.pendingReferences.splice(index, 1);
+    } finally { busy = false; render(true); }
+  }
   function referenceField() {
-    if (!callbacks.clientAuthenticated) return '<p>Depois de entrares na conta, podes adicionar fotos de referência antes de confirmar.</p>';
     return '<section class="vq-review"><label class="field">Fotos de referência (opcional)<input type="file" data-reference-photos multiple accept="image/jpeg,image/png,image/webp"></label><small>JPEG, PNG ou WebP · até 3 MB por foto</small>' +
-      (d.referenceFiles || []).map((f,i) => '<p>' + esc(f.name) + ' <button type="button" data-remove-photo="' + i + '">Remover</button></p>').join('') + '</section>';
+      (d.referenceFiles || []).map((f,i) => '<p>' + esc(f.name) + ' <button type="button" data-remove-photo="' + i + '">Remover</button></p>').join('') +
+      (d.pendingReferences || []).map((f,i) => '<p>' + esc(f.name) + ' <button type="button" data-pending-photo="1" data-remove-photo="' + i + '">Remover</button></p>').join('') + '</section>';
   }
   function reviewBody() {
     return (
@@ -132,7 +215,7 @@
       money(quote?.upfront_total) + '</strong></div><div><span>Pagar no dia do atendimento</span><strong>' +
       money(quote?.remaining_due) + '</strong></div></div>' +
       (payCfg.mode === 'test' ? '<p class="vq-simple-test">Modo de testes · sem cobrança real</p>' : '') +
-      '</section>' + referenceField() +
+      '</section>' +
       '<label class="guest-check"><input type="checkbox" name="accept" required ' +
       (d.accept ? 'checked' : '') +
       '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>'
@@ -973,7 +1056,7 @@
     const el = $('#guest-total');
     if (el) el.innerHTML = summary();
     try {
-      const q = await api('quote', 'POST', { ...d, phone: undefined });
+      const q = await api('quote', 'POST', { ...d, phone: undefined, pendingReferences: undefined, referenceFiles: undefined });
       if (serial !== quoteSerial || !active) return;
       quote = q;
       if (el?.isConnected) el.innerHTML = summary();
@@ -1238,7 +1321,7 @@
               )
               .join('') +
             '</div>'
-          : config() + '<div id="guest-total">' + summary() + '</div>');
+          : config() + '<div id="guest-total">' + summary() + '</div>' + referenceField());
     if (step === 1 && kind === 'workshop')
       body =
         '<h1>O que queres aprender?</h1><p class="guest-workshop-price91">' +
@@ -1516,7 +1599,10 @@
     busy = true;
     $('#guest-next').disabled = true;
     try {
-      receipt = await api(kind === 'workshop' ? 'workshops' : 'bookings', 'POST', d);
+      if (kind === 'client') await finishReferenceUploads();
+      const { pendingReferences, ...payload } = d;
+      receipt = await api(kind === 'workshop' ? 'workshops' : 'bookings', 'POST', payload);
+      if (kind === 'client' && pendingReferences) await saveReferences(d.request_id, []).catch(() => {});
       try {
         sessionStorage.removeItem('vq-final-booking63');
       } catch {}
@@ -1565,9 +1651,7 @@
       e.stopImmediatePropagation();
       if (busy) return;
       if (b.hasAttribute('data-remove-photo')) {
-        collect($('#guest-form'));
-        d.referenceFiles.splice(Number(b.dataset.removePhoto),1);
-        render();
+        removeReference(Number(b.dataset.removePhoto), b.dataset.pendingPhoto === '1').catch(error);
         return;
       }
       if (b.dataset.materialsCopy57) {
