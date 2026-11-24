@@ -36,9 +36,9 @@ assert.equal(q.total, 3900);
 assert.equal(q.service_total, 3000);
 assert.equal(q.material_total, 900);
 assert.equal(q.discount_total, 2000);
-assert.equal(q.service_deposit, 600);
-assert.equal(q.upfront_total, 1500);
-assert.equal(q.remaining_due, 2400);
+assert.equal(q.service_deposit, 300);
+assert.equal(q.upfront_total, 1200);
+assert.equal(q.remaining_due, 2700);
 assert.equal(q.total, 3900); // deslocação gratuita é adicionada pelo motor a 0 €
 
 // Cachos e esticar cabelo são grátis; só o material adicional tem custo.
@@ -48,10 +48,10 @@ assert.equal(q.discount_total, 2000);
 assert.equal(q.service_total, 3000);
 assert.equal(q.material_total, 1500);
 assert.equal(q.total, 4500);
-assert.equal(q.upfront_total, 2100);
-assert.equal(q.remaining_due, 2400);
+assert.equal(q.upfront_total, 1800);
+assert.equal(q.remaining_due, 2700);
 assert.equal(q.campaign_percent, 40);
-assert.equal(q.deposit_percent, 20);
+assert.equal(q.deposit_percent, 10);
 
 // Unhas: aplicação com 40%; nail art, formato e remoção extra grátis.
 q = priced({ category_id: 2, kind: 'handsGel', action: 'replace',
@@ -81,8 +81,8 @@ assert.equal(q.discount_total, 1600);
 assert.equal(q.service_total, 2400);
 assert.equal(q.material_total, 3000);
 assert.equal(q.total, 5400);
-assert.equal(q.service_deposit, 480);
-assert.equal(q.upfront_total, 3480);
+assert.equal(q.service_deposit, 240);
+assert.equal(q.upfront_total, 3240);
 
 // O preço antigo é preservado fora da campanha.
 const raw = VQPricing.quote(braids);
@@ -102,6 +102,8 @@ function checkVariant(d, prepared) {
   assert.equal(extra.upfront_total - normal.upfront_total, extra.material_total - normal.material_total);
   assert.equal(normal.total, normal.service_total + normal.material_total);
   assert.equal(extra.total, extra.upfront_total + extra.remaining_due);
+  assert.equal(extra.service_deposit, Math.round(extra.service_total / 10));
+  assert.equal(extra.deposit_percent, 10);
   assert.equal(extra.discount_total, Math.round(extra.original_service_total * .4));
   assert.equal(applyServicePromotion(extra, prepared, campaign), extra); // no double discount
 }
