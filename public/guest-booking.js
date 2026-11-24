@@ -1454,7 +1454,7 @@
         '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>';
     if (kind === 'client') {
       const last = step === 4;
-      const showSummary = step > 1 && !last;
+      const showSummary = step === 3;
       frame(
         '<div class="guest-top"><button type="button" class="text-btn" data-guest="back">← Voltar</button></div>' +
           progress7() +
