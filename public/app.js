@@ -11383,7 +11383,7 @@ detail = (id) => {
     (S.payments_online ? 'data-pay-booking96' : 'data-simple-manual114') + '="' + b.id + '">Reservar agora</button>' : '';
   modal('<section class="vq-simple-payment"><header class="vq-simple-header"><h2>Pagamento</h2>' +
     '<span class="vq-simple-state ' + state + '" role="status">' + esc(payLabels96[state]) + '</span></header>' +
-    '<section class="vq-simple-services"><h3>Serviço escolhido</h3><ul>' +
+    '<section class="vq-simple-services"><h3>Serviço</h3><ul>' +
     (selected.length ? selected : [b.category]).map(line => '<li>' + esc(line) + '</li>').join('') +
     '</ul></section><div class="vq-simple-values"><div><span>Valor da reserva</span><strong>' + euro(dueNow(b)) +
     '</strong></div><div><span>Pagar no dia do atendimento</span><strong>' + euro(remainingDue(b)) +

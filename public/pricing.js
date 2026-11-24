@@ -266,16 +266,17 @@
   function paymentLines(lines) {
     const result = [];
     const add = value => { if (value && !result.includes(value)) result.push(value); };
-    let material = '', travel = '', stretch = false;
+    let material = '', travel = '', stretch = '';
     for (const raw of Array.isArray(lines) ? lines : []) {
       const line = String(raw).trim();
-      if (/^(campanha|promoção|preçário atualizado|a cliente responsabiliza-se|aplicação anterior)/i.test(line)) continue;
+      if (/^a cliente responsabiliza-se por trazer o cabelo devidamente esticado/i.test(line)) { stretch = 'Eu estico o cabelo'; continue; }
+      if (/^(campanha|promoção|preçário atualizado|aplicação anterior)/i.test(line)) continue;
       if (/^(postiço viquissil|material de cachos|total do material|material da cliente|material viquissil)/i.test(line)) {
-        material = /^material da cliente/i.test(line) ? 'Material da cliente' : 'Material'; continue;
+        material = /^material da cliente/i.test(line) ? 'Meu material' : 'Material da profissional'; continue;
       }
       if (/^(com deslocação|deslocação|atendimento ao domicílio)/i.test(line)) { travel = 'Deslocação'; continue; }
       if (/^(sem deslocação|atendimento sem deslocação)/i.test(line)) { travel = 'Sem deslocação'; continue; }
-      if (/^(preparação.*esticar|esticar (o )?cabelo)/i.test(line)) { stretch = true; continue; }
+      if (/^(preparação.*esticar|esticar (o )?cabelo)/i.test(line)) { stretch = 'Profissional estica o cabelo'; continue; }
       for (let part of line.split(/\s*·\s*/)) {
         part = part.trim();
         if (!part || /€|^grátis$|^\d+\s*(?:h(?:\d{1,2})?|min(?:utos)?)(?:\s+\d+\s*min)?$/i.test(part)) continue;
@@ -286,7 +287,7 @@
         add(part);
       }
     }
-    add(material); add(travel); if (stretch) add('Esticar o cabelo');
+    add(material); add(travel); add(stretch);
     return result;
   }
   window.VQPricing = { quote, names, duration, applyRules, discountQuote, campaignActive, paymentLines };

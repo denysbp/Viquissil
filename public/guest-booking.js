@@ -126,7 +126,7 @@
   function reviewBody() {
     return (
       '<section class="vq-simple-payment"><header class="vq-simple-header"><h2>Pagamento</h2><span class="vq-simple-state">Pagamento pendente</span></header>' +
-      '<section class="vq-simple-services"><h3>Serviço escolhido</h3><ul>' +
+      '<section class="vq-simple-services"><h3>Serviço</h3><ul>' +
       (window.VQPricing?.paymentLines?.(quote?.lines) || quote?.lines || []).map(line => '<li>' + esc(line) + '</li>').join('') +
       '</ul></section><div class="vq-simple-values"><div><span>Valor da reserva</span><strong>' +
       money(quote?.upfront_total) + '</strong></div><div><span>Pagar no dia do atendimento</span><strong>' +
