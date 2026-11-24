@@ -66,7 +66,7 @@ const choice = {
   material: 'brand',
 };
 const promotional = servicePromotionActive();
-const servicePrice = promotional ? 900 : 1500;
+const servicePrice = promotional ? 1200 : 2000;
 const deposit = Math.round(servicePrice * 0.1);
 const price = await call('quote', choice);
 assert.equal(price.total, servicePrice);
