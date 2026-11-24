@@ -1245,9 +1245,9 @@ function registration() {
 const terms = (role) =>
   role === 'client'
     ? (S?.payments_online
-        ? 'O pedido é aprovado assim que o sinal de 20% for pago online, com segurança, através da Stripe.'
-        : 'O pedido só é aprovado após a direção verificar o recebimento do sinal de 20%, combinado por Instagram.') +
-      ' Não expira automaticamente. As marcações apenas podem ser remarcadas. O valor já pago mantém-se como saldo associado à marcação na aplicação. O sinal corresponde a 20% apenas do serviço. O material é pago na totalidade com o sinal. ' +
+        ? 'O pedido é aprovado assim que o sinal de 10% for pago online, com segurança, através da Stripe.'
+        : 'O pedido só é aprovado após a direção verificar o recebimento do sinal de 10%, combinado por Instagram.') +
+      ' Não expira automaticamente. As marcações apenas podem ser remarcadas. O valor já pago mantém-se como saldo associado à marcação na aplicação. O sinal corresponde a 10% apenas do serviço. O material é pago na totalidade com o sinal. ' +
       (Number(draft?.category_id) === 3
         ? 'Manutenção de cílios: até 7 dias aplica-se a primeira tabela; 8–14 dias, a segunda; 15–21 dias, confirme com a direção; após 3 semanas, nova aplicação.'
         : '') +
@@ -1354,7 +1354,7 @@ customize = () => {
       )
       .join(
         '',
-      )}<p>${esc(draft.date)} · ${esc(draft.time)} · ${esc(draft.city)}</p><div class="summary-row"><span>Deslocação</span><span>0 €</span></div><div class="summary-row total"><span>Total</span><strong>${euro(totalDraft())}</strong></div><p>Reserva de 20%: <strong>${euro(Math.round(totalDraft() * 0.2))}</strong>. Restante no dia do serviço.</p><label class="field">Método de pagamento de teste<select name="payment"><option>MB WAY · simulação</option><option>Cartão · simulação</option></select></label><p class="notice">${terms('client')}</p><label class="choice-small"><input name="accept" type="checkbox" required> Li e aceito as condições de reserva.</label><p class="tiny">Nenhuma cobrança será efetuada. Depois da aceitação pode consultar a identidade e contactar a profissional.</p>`;
+      )}<p>${esc(draft.date)} · ${esc(draft.time)} · ${esc(draft.city)}</p><div class="summary-row"><span>Deslocação</span><span>0 €</span></div><div class="summary-row total"><span>Total</span><strong>${euro(totalDraft())}</strong></div><p>Reserva de 10%: <strong>${euro(window.VQPricing.serviceDeposit(totalDraft()))}</strong>. Restante no dia do serviço.</p><label class="field">Método de pagamento de teste<select name="payment"><option>MB WAY · simulação</option><option>Cartão · simulação</option></select></label><p class="notice">${terms('client')}</p><label class="choice-small"><input name="accept" type="checkbox" required> Li e aceito as condições de reserva.</label><p class="tiny">Nenhuma cobrança será efetuada. Depois da aceitação pode consultar a identidade e contactar a profissional.</p>`;
   }
   return (
     head(
@@ -1363,7 +1363,7 @@ customize = () => {
       btn('Serviços', 'back-services', 'arrow'),
       'RESERVAR, AO SEU RITMO',
     ) +
-    `<div class="progress"><i style="width:${((bookStep + 1) / 6) * 100}%"></i></div><form id="step-booking"><section class="panel booking-step">${body}<div class="summary-row"><span>Total atual ${draft.material === 'brand' ? '(sem material)' : ''}</span><strong>${euro(totalDraft())}</strong></div><div class="buttons"><button type="button" class="btn" data-v="bookback">← Voltar</button><button class="btn primary" ${bookStep === 5 && draft.material === 'brand' ? 'disabled' : ''}>${bookStep === 5 ? 'Simular reserva de ' + euro(Math.round(totalDraft() * 0.2)) : 'Continuar'} →</button></div><p class="tiny">Pode voltar e ajustar ao seu orçamento.</p></section></form>`
+    `<div class="progress"><i style="width:${((bookStep + 1) / 6) * 100}%"></i></div><form id="step-booking"><section class="panel booking-step">${body}<div class="summary-row"><span>Total atual ${draft.material === 'brand' ? '(sem material)' : ''}</span><strong>${euro(totalDraft())}</strong></div><div class="buttons"><button type="button" class="btn" data-v="bookback">← Voltar</button><button class="btn primary" ${bookStep === 5 && draft.material === 'brand' ? 'disabled' : ''}>${bookStep === 5 ? 'Simular reserva de ' + euro(window.VQPricing.serviceDeposit(totalDraft())) : 'Continuar'} →</button></div><p class="tiny">Pode voltar e ajustar ao seu orçamento.</p></section></form>`
   );
 };
 profile = () =>
@@ -2874,7 +2874,7 @@ function openServiceReview(id) {
 const paperServices = services;
 services = () =>
   paperServices() +
-  `<section class="panel"><h2>Como funciona a sua marcação?</h2><ol class="booking-flow"><li>Escolha o serviço e personalize o seu pedido.</li>${S?.payments_online ? '<li>Pague o sinal de 20% (e o material, se aplicável) online, em segurança, com a Stripe.</li><li>O pagamento é confirmado automaticamente; acompanhe aqui a aceitação da profissional.</li>' : '<li>Guarde o resumo com o ID e envie-o pelo Instagram para combinar o sinal de 10%.</li><li>Acompanhe aqui a verificação do pagamento e a aceitação da profissional.</li>'}<li>Após a confirmação, consulte o nome, contacto, avaliação e serviços concluídos da profissional.</li><li>No final, avalie a experiência. Pode voltar a pedir a mesma profissional.</li></ol><p class="tiny">Serviços em Lisboa e Margem Sul. Os pedidos não expiram automaticamente.</p></section>`;
+  `<section class="panel"><h2>Como funciona a sua marcação?</h2><ol class="booking-flow"><li>Escolha o serviço e personalize o seu pedido.</li>${S?.payments_online ? '<li>Pague o sinal de 10% (e o material, se aplicável) online, em segurança, com a Stripe.</li><li>O pagamento é confirmado automaticamente; acompanhe aqui a aceitação da profissional.</li>' : '<li>Guarde o resumo com o ID e envie-o pelo Instagram para combinar o sinal de 10%.</li><li>Acompanhe aqui a verificação do pagamento e a aceitação da profissional.</li>'}<li>Após a confirmação, consulte o nome, contacto, avaliação e serviços concluídos da profissional.</li><li>No final, avalie a experiência. Pode voltar a pedir a mesma profissional.</li></ol><p class="tiny">Serviços em Lisboa e Margem Sul. Os pedidos não expiram automaticamente.</p></section>`;
 const paperCustomize = customize;
 customize = () =>
   paperCustomize() +
@@ -4695,7 +4695,7 @@ customize = () => {
           ? 'Depois de enviar, paga online, em segurança, na página da Stripe.'
           : 'O pagamento é combinado por Instagram. Nenhuma cobrança é feita no site.',
       ) +
-      `<section class="panel"><p>${esc(S.catalog.find((c) => c.id === id)?.name)} · ${esc(draft.date)} às ${esc(draft.time)} · ${esc(draft.city)}</p><div id="service-price-error" class="form-error" role="alert"></div>${q && q.total !== null ? `${q.lines.map((l) => '<p>' + esc(l) + '</p>').join('')}<p>Tempo médio: <strong>${q.minutes ? window.VQPricing.duration(q.minutes) : 'Por confirmar'}</strong></p>${vipMode ? `<p>Atendimento com Iliana: ${euro(q.service)} · deslocação: ${euro(q.travel)}</p>` : ''}<h2>Total: ${euro(q.total)}</h2>${paymentBreakdown(q)}<p>Restante ${euro(q.remaining_due ?? q.total - Math.round(q.total * 0.2))}, em mãos, em numerário e trocado, no final do serviço.</p>` : q ? '<h2>Orçamento por confirmar</h2><p>A direção vai indicar o preço e a duração. Só depois de aceitar o orçamento poderá reservar e combinar o sinal.</p>' : '<p>A calcular o preço final…</p>'}<form id="special-final-form"><label class="field">Informações adicionais${q?.total === null ? ' *' : ' (opcional)'}<textarea name="notes" maxlength="2000" ${q?.total === null ? 'required' : ''}>${esc(draft.notes || '')}</textarea></label><label class="choice-small"><input type="checkbox" name="accept" required> Confirmo as respostas e aceito as condições de reserva e remarcação.</label><p class="form-error" role="alert"></p><button class="btn back-visible" type="button" data-special-back>← Voltar</button><button class="btn primary confirmation-main" type="submit" ${q ? '' : 'disabled'}>${q?.total === null ? 'PEDIR ORÇAMENTO' : 'ENVIAR PEDIDO E OBTER RESUMO'} →</button></form></section>`
+      `<section class="panel"><p>${esc(S.catalog.find((c) => c.id === id)?.name)} · ${esc(draft.date)} às ${esc(draft.time)} · ${esc(draft.city)}</p><div id="service-price-error" class="form-error" role="alert"></div>${q && q.total !== null ? `${q.lines.map((l) => '<p>' + esc(l) + '</p>').join('')}<p>Tempo médio: <strong>${q.minutes ? window.VQPricing.duration(q.minutes) : 'Por confirmar'}</strong></p>${vipMode ? `<p>Atendimento com Iliana: ${euro(q.service)} · deslocação: ${euro(q.travel)}</p>` : ''}<h2>Total: ${euro(q.total)}</h2>${paymentBreakdown(q)}<p>Restante ${euro(q.remaining_due ?? q.total - window.VQPricing.serviceDeposit(q.service_total ?? q.total))}, em mãos, em numerário e trocado, no final do serviço.</p>` : q ? '<h2>Orçamento por confirmar</h2><p>A direção vai indicar o preço e a duração. Só depois de aceitar o orçamento poderá reservar e combinar o sinal.</p>' : '<p>A calcular o preço final…</p>'}<form id="special-final-form"><label class="field">Informações adicionais${q?.total === null ? ' *' : ' (opcional)'}<textarea name="notes" maxlength="2000" ${q?.total === null ? 'required' : ''}>${esc(draft.notes || '')}</textarea></label><label class="choice-small"><input type="checkbox" name="accept" required> Confirmo as respostas e aceito as condições de reserva e remarcação.</label><p class="form-error" role="alert"></p><button class="btn back-visible" type="button" data-special-back>← Voltar</button><button class="btn primary confirmation-main" type="submit" ${q ? '' : 'disabled'}>${q?.total === null ? 'PEDIR ORÇAMENTO' : 'ENVIAR PEDIDO E OBTER RESUMO'} →</button></form></section>`
     );
   }
   const original = customizeBeforeSpecial();
@@ -5548,8 +5548,8 @@ function remainingDue(b) {
 }
 function paymentBreakdown(q) {
   if (q.service_total === undefined)
-    return `<p><strong>Valor da reserva: ${euro(q.service_deposit ?? Math.round(q.total * 0.2))}</strong></p>`;
-  return `<section class="payment-breakdown"><p>Serviço: ${q.campaign_discount ? `<del>${euro(q.original_service_total)}</del> <small>−40% no preço base</small> ` : ''}<strong class="vq-new-price">${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de ${q.deposit_percent ?? 20}% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
+    return `<p><strong>Valor da reserva: ${euro(q.service_deposit ?? window.VQPricing.serviceDeposit(q.service_total ?? q.total))}</strong></p>`;
+  return `<section class="payment-breakdown"><p>Serviço: ${q.campaign_discount ? `<del>${euro(q.original_service_total)}</del> <small>−40% no preço base</small> ` : ''}<strong class="vq-new-price">${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de ${q.deposit_percent ?? 10}% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
 }
 const detailBeforeMaterial = detail;
 detail = (id) => {
@@ -5562,7 +5562,7 @@ detail = (id) => {
         service_total: b.service_total,
         material_total: b.material_total,
         service_deposit: b.commission,
-        deposit_percent: b.deposit_percent ?? 20,
+        deposit_percent: b.deposit_percent ?? 10,
         upfront_total: dueNow(b),
         remaining_due: remainingDue(b),
       }),
@@ -6007,7 +6007,7 @@ detail = (id) => {
   if (manual) {
     manual.insertAdjacentHTML(
       'afterbegin',
-      `<h2 class="request-heading">PEDIDO #${requestRef(b)}</h2><p>Cliente #${clientRef(b)} · ${esc(labels[b.status] || b.status)}</p><div class="signal-highlight">${b.deposit_percent ?? 20}% VIQUISSIL: <strong>${euro(b.commission)}</strong></div>${b.material_total ? `<p>Material: ${euro(b.material_total)} · <strong>A pagar agora: ${euro(dueNow(b))}</strong></p>` : ''}${bankInfo()}`,
+      `<h2 class="request-heading">PEDIDO #${requestRef(b)}</h2><p>Cliente #${clientRef(b)} · ${esc(labels[b.status] || b.status)}</p><div class="signal-highlight">${b.deposit_percent ?? 10}% VIQUISSIL: <strong>${euro(b.commission)}</strong></div>${b.material_total ? `<p>Material: ${euro(b.material_total)} · <strong>A pagar agora: ${euro(dueNow(b))}</strong></p>` : ''}${bankInfo()}`,
     );
     box.insertBefore(manual, box.children[1] || null);
   }
@@ -6035,7 +6035,7 @@ printRequest = (b) => {
   const receipt = $('#modal .receipt-print');
   receipt.insertAdjacentHTML(
     'afterbegin',
-    `<div class="receipt-key"><strong>PEDIDO #${requestRef(b)}</strong><strong>${b.vip ? '100% ILIANA' : (b.deposit_percent ?? 20) + '% VIQUISSIL'}: ${euro(b.commission)}</strong></div>`,
+    `<div class="receipt-key"><strong>PEDIDO #${requestRef(b)}</strong><strong>${b.vip ? '100% ILIANA' : (b.deposit_percent ?? 10) + '% VIQUISSIL'}: ${euro(b.commission)}</strong></div>`,
   );
   receipt.querySelector('.receipt-signal')?.insertAdjacentHTML('beforeend', bankInfo());
 };
@@ -9831,7 +9831,7 @@ render = () => {
     const url = new URL('/?profissional=' + S.professional.user_id, location.origin).href;
     $('.content,.journey-body')?.insertAdjacentHTML(
       'afterbegin',
-      `<section class="panel professional-share52"><h2>O meu link de reservas</h2><p>Partilha com as tuas clientes. Reservam sem conta; a Viquissil recebe 20% do serviço.</p><label class="field">Link pessoal<input readonly value="${esc(url)}" aria-label="Link pessoal de reservas"></label><button type="button" class="btn primary" data-copy-professional52>Copiar link</button></section>`,
+      `<section class="panel professional-share52"><h2>O meu link de reservas</h2><p>Partilha com as tuas clientes. Reservam sem conta; a Viquissil recebe 10% do serviço.</p><label class="field">Link pessoal<input readonly value="${esc(url)}" aria-label="Link pessoal de reservas"></label><button type="button" class="btn primary" data-copy-professional52>Copiar link</button></section>`,
     );
   }
 };
