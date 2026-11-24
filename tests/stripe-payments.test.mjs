@@ -641,3 +641,21 @@ test('atendimento: deslocação e esticar o cabelo são grátis em todos os loca
   assert.equal(b.city, 'Lisboa');
   assert.equal(b.total, noTravel.total);
 });
+
+test('checkout confirma automaticamente o sinal público em pedidos novos e anteriores', async () => {
+  for(const legacy of [true,false]){
+   const db=createD1(), {env,calls}=stripeEnv();
+   const options={...choice,length:2,material:'own',extras:['curls','tipCurls'],location_type:'studio',district:'Lisboa',
+   date:future,time:'10:00',name:client.name,age:18,phone:'+351911111111',accept:true,request_id:crypto.randomUUID()};
+   const receipt=await guestService(db,'public/bookings','POST',options,'fixture',client);
+   const b=(await readState(db)).state.bookings[0];
+   assert.equal(b.deposit_percent,20);
+   if(legacy) await transact(db,state=>{state.bookings[0].deposit_percent=10;});
+   assert.equal(receipt.upfront_total,Math.round(b.service_total*.2));
+   const checkout=await createBookingCheckout(db,env,client,{booking_id:b.id},'https://example.invalid');
+   assert.equal(Number(calls[0].params.get('line_items[0][price_data][unit_amount]')),receipt.upfront_total);
+   await webhook(db,env,completed({id:'cs_test_session1',amount_total:receipt.upfront_total,booking_id:b.id}));
+   assert.equal((await readState(db)).state.bookings[0].payment_status,'confirmed');
+   console.log('Checkout e confirmação automática verificados',legacy?'pedido antigo':'pedido novo',receipt.upfront_total);
+  }
+});

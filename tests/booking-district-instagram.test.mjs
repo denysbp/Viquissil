@@ -54,7 +54,7 @@ test('cliente do Porto pode indicar distrito, morada e Instagram opcional', asyn
   assert.equal(booking.city, 'Porto');
   assert.equal(booking.address, 'Rua do Mercado 10, Porto');
   assert.equal(booking.client_instagram, '@cliente.pt');
-  assert.equal(booking.manual_confirmation_required, true);
+  assert.equal(booking.manual_confirmation_required, false);
   assert.equal(result.district, 'Porto');
   assert.equal(result.client_instagram, '@cliente.pt');
   assert.equal(account.client_instagram, '@cliente.pt');

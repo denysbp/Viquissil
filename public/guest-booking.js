@@ -56,7 +56,7 @@
     'Personalizar',
     'Data e hora',
     'Os seus dados',
-    'Revisão',
+    'Finalizar',
     'Pagamento',
     'Confirmação',
   ];
@@ -95,84 +95,6 @@
   const prettyDate = (v) => (v ? v.split('-').reverse().join('/') : '');
   const duration = (m) =>
     m ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : '';
-  function priceRows(q) {
-    if (!q || q.total === null || q.total === undefined) return '';
-    const material = q.material_total || 0,
-      service = q.service_total ?? q.total - material,
-      deposit = q.service_deposit ?? Math.round(service * 0.2),
-      upfront = q.upfront_total ?? deposit + material,
-      rest = q.remaining_due ?? q.total - upfront;
-    return (
-      '<dl class="vq-price">' +
-      '<div class="' + (q.discount_total ? 'vq-promo-service' : '') + '"><dt>Serviço' +
-      (q.discount_total ? ' · <span class="vq-promo-tag">-40% no preço base</span>' : '') +
-      '</dt><dd>' +
-      (q.discount_total ? '<del class="vq-old-price">' + money(q.original_service_total) + '</del>' : '') +
-      '<strong class="vq-new-price">' + money(service) + '</strong>' +
-      '</dd></div>' +
-      (q.discount_total
-        ? '<div class="vq-price-sub"><dt>Antes da promoção</dt><dd><s>' +
-          money(q.original_total) +
-          '</s></dd></div><div class="vq-price-sub"><dt>40% no serviço base</dt><dd>−' +
-          money(q.discount_total) +
-          '</dd></div>'
-        : '') +
-      (material ? '<div><dt>Material</dt><dd>' + money(material) + '</dd></div>' : '') +
-      '<div class="vq-price-total"><dt>Total</dt><dd>' +
-      money(q.total) +
-      '</dd></div>' +
-      '<div class="vq-price-sub"><dt>Sinal · 20% do serviço</dt><dd>' +
-      money(deposit) +
-      '</dd></div>' +
-      (material
-        ? '<div class="vq-price-sub"><dt>Material (pago na totalidade)</dt><dd>' +
-          money(material) +
-          '</dd></div>'
-        : '') +
-      '<div class="vq-price-now"><dt>A pagar agora</dt><dd>' +
-      money(upfront) +
-      '</dd></div>' +
-      '<div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>' +
-      money(rest) +
-      '</dd></div>' +
-      '</dl>'
-    );
-  }
-  function summaryPanel() {
-    if (kind !== 'client') return '';
-    const name = categoryName();
-    if (!name) return '';
-    const lines = quote?.lines || [];
-    return (
-      '<aside class="vq-summary" id="guest-summary" aria-live="polite">' +
-      '<h2>' +
-          esc(name) +
-          '</h2>' +
-          (lines.length
-            ? '<ul class="vq-summary-lines">' +
-              lines.map((l) => '<li>' + esc(l) + '</li>').join('') +
-              '</ul>'
-            : '') +
-          (quote?.minutes
-            ? '<p class="vq-summary-meta">Duração prevista · ' + duration(quote.minutes) + '</p>'
-            : '') +
-          (d.date
-            ? '<p class="vq-summary-meta">' +
-              esc(prettyDate(d.date)) +
-              (d.time ? ' · ' + esc(d.time) : '') +
-              (d.district ? '<br>' + placeLabel() + ' · ' + esc(d.district) : '') +
-              '</p>'
-            : '') +
-          (quote
-            ? priceRows(quote)
-            : '<p class="vq-summary-loading"><span class="vq-spinner" aria-hidden="true"></span>A calcular o preço…</p>')
-        + '</aside>'
-    );
-  }
-  function updateSummary() {
-    const el = $('#guest-summary');
-    if (el) el.outerHTML = summaryPanel();
-  }
   async function uploadReferences(input) {
     const files = Array.from(input.files);
     const refs = d.referenceFiles ||= [];
@@ -202,49 +124,11 @@
       (d.referenceFiles || []).map((f,i) => '<p>' + esc(f.name) + ' <button type="button" data-remove-photo="' + i + '">Remover</button></p>').join('') + '</section>';
   }
   function reviewBody() {
-    const name = categoryName();
     return (
-      '<h1>Rever o pedido</h1><p class="guest-lead">Confirma os detalhes antes do pagamento.</p>' +
-      '<section class="vq-review"><header><h2>' +
-      esc(name) +
-      '</h2><button type="button" class="text-btn" data-guest-edit="1">Alterar</button></header>' +
-      '<ul class="vq-summary-lines">' +
-      (quote?.lines || []).map((l) => '<li>' + esc(l) + '</li>').join('') +
-      '</ul></section>' +
-      '<section class="vq-review"><header><h2>Data e local</h2><button type="button" class="text-btn" data-guest-edit="2">Alterar</button></header><p><strong>' +
-      esc(prettyDate(d.date)) +
-      ' · ' +
-      esc(d.time) +
-      '</strong>' +
-      (quote?.minutes ? ' · ' + duration(quote.minutes) : '') +
-      '<br>' +
-      '<strong>' +
-      placeLabel() +
-      '</strong> · ' +
-      esc(d.district) +
-      '<br>' +
-      esc(d.address || '') +
-      '</p></section>' +
-      '<section class="vq-review"><header><h2>Os seus dados</h2><button type="button" class="text-btn" data-guest-edit="3">Alterar</button></header><p>' +
-      esc(d.name) +
-      ' · ' +
-      esc(d.age) +
-      ' anos<br>' +
-      esc(d.phone) +
-      (d.client_instagram ? '<br>Instagram: ' + esc(d.client_instagram) : '') +
-      (d.notes ? '<br><em>' + esc(d.notes) + '</em>' : '') +
-      '</p></section>' +
+      '<h1>Finalizar marcação</h1>' +
       referenceField() +
-      '<section class="vq-review vq-review-pay"><header><h2>Pagamento</h2>' +
-      (payCfg.mode === 'test' ? '<span class="vq-test-badge">Modo de testes</span>' : '') +
-      '</header>' +
-      priceRows(quote) +
-      (payCfg.enabled
-        ? '<div class="vq-stripe"><span class="vq-stripe-logo" aria-hidden="true">stripe</span><p>Será redirecionada para a página segura da Stripe para pagar <strong>' +
-          money(quote?.upfront_total) +
-          '</strong>. Os dados do cartão nunca passam pelo site da Viquissil.</p></div>'
-        : '<p class="notice">Os pagamentos online ainda não estão ativos. O pedido fica registado e a direção indica como pagar o sinal.</p>') +
-      '</section>' +
+      '<p>A pagar agora <strong>' + money(quote?.upfront_total) + '</strong></p>' +
+      (payCfg.mode === 'test' ? '<p>Modo de testes</p>' : '') +
       '<label class="guest-check"><input type="checkbox" name="accept" required ' +
       (d.accept ? 'checked' : '') +
       '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>'
@@ -1089,7 +973,7 @@
       if (serial !== quoteSerial || !active) return;
       quote = q;
       if (el?.isConnected) el.innerHTML = summary();
-      updateSummary();
+
       const next = $('#guest-next');
       if (next) next.disabled = false;
     } catch (e) {
@@ -1159,7 +1043,7 @@
           .join('') +
         '</div>' +
         (result.manual_confirmation
-          ? '<p class="notice">Horários pretendidos · sujeitos à confirmação da direção, após verificar profissionais disponíveis neste distrito.</p>' : '') +
+          ? '<p class="notice">A profissional confirma a disponibilidade para este horário.</p>' : '') +
         (!slots.length
           ? '<p>Sem horários para este dia. Escolhe outra data.</p>'
           : previous && !selected
@@ -1454,13 +1338,10 @@
         '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>';
     if (kind === 'client') {
       const last = step === 4;
-      const showSummary = step === 3;
       frame(
         '<div class="guest-top"><button type="button" class="text-btn" data-guest="back">← Voltar</button></div>' +
           progress7() +
-          '<div class="vq-booking-layout' +
-          (showSummary ? '' : ' vq-single') +
-          '"><form id="guest-form" class="vq-booking-form" novalidate>' +
+          '<div class="vq-booking-layout vq-single"><form id="guest-form" class="vq-booking-form" novalidate>' +
           body +
           '<p id="guest-error" class="form-error" tabindex="-1" role="alert"></p><button id="guest-next" class="btn primary guest-next' +
           (last ? ' vq-pay-btn' : '') +
@@ -1470,10 +1351,9 @@
               ? '🔒 Continuar para pagamento · ' + money(quote?.upfront_total)
               : 'Enviar pedido'
             : step === 3
-              ? 'Rever pedido'
+              ? 'Continuar'
               : 'Continuar') +
           ' →</button></form>' +
-          (showSummary ? summaryPanel() : '') +
           '</div>' +
           policy(),
       );
@@ -1632,7 +1512,7 @@
       }
       frame(
         progress7(5) +
-          '<section class="guest-auth84 vq-status-card"><h1>Falta só a tua conta.</h1><p>O serviço e os teus dados estão guardados. Entra ou cria a conta para pagar o sinal e acompanhar a marcação.</p><div class="guest-receipt-actions"><button type="button" class="btn primary" data-guest="client-login">Entrar ou criar conta</button><button type="button" class="btn" data-guest="final-back">← Voltar ao pedido</button></div></section>',
+          '<section class="guest-auth84 vq-status-card"><h1>Falta só a tua conta.</h1><p>Entra ou cria a conta para pagar o sinal e acompanhar a marcação.</p><div class="guest-receipt-actions"><button type="button" class="btn primary" data-guest="client-login">Entrar ou criar conta</button><button type="button" class="btn" data-guest="final-back">← Voltar ao pedido</button></div></section>',
       );
       return;
     }
@@ -1794,7 +1674,7 @@
         document
           .querySelectorAll('[data-guest-slot]')
           .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        updateSummary();
+
         return;
       }
       if (action === 'copy')
@@ -1834,7 +1714,7 @@
         ['date', 'municipality'].includes(e.target.name)
       ) {
         loadSlots(e.target.name === 'municipality');
-        updateSummary();
+
       }
     },
     true,
