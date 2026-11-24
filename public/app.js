@@ -1,3 +1,4 @@
+import { canReschedule } from './reschedule-window.mjs';
 // Keep the municipality list in this module so registration never depends on a second script.
 const VQMunicipalities = {
   Lisboa: [
@@ -11260,6 +11261,32 @@ detail = (id) => {
     $('#modal')
       .querySelectorAll('[data-request-print]')
       .forEach((button) => button.remove());
+};
+// Keep the customer dialog focused on available actions.
+const fullBookingDetail = detail;
+detail = (id) => {
+  fullBookingDetail(id);
+  const b = S.bookings.find(row => row.id === Number(id));
+  if (!b || b.vip || b.client_id !== S.user.id || S.user.role === 'admin') return;
+  const box = $('#modal');
+  const controls = Array.from(box.querySelectorAll(
+    '[data-pay-booking96], [data-chat], [data-book-action], [data-calendar-booking], [data-request-print], [data-repeat-booking], [data-other-professional]'
+  ));
+  const active = ['awaiting_payment', 'pending', 'confirmed'].includes(b.status);
+  const available = active && canReschedule(b);
+  const proposal = box.querySelector('[data-answer-time]')?.closest('.panel');
+  modal('<h2>A minha marcação</h2><div class="buttons" data-client-booking-actions></div>' +
+    (active ? '<p>Para ajustar a data ou a hora, é preciso ter pelo menos 48 horas de antecedência.</p>' : ''));
+  const actions = box.querySelector('[data-client-booking-actions]');
+  for (const button of controls) {
+    if (button.dataset.bookAction === 'reschedule' && !available) continue;
+    actions.append(button);
+  }
+  if (available && proposal) {
+    proposal.querySelector('form')?.remove();
+    proposal.querySelector('.tiny')?.remove();
+    box.append(proposal);
+  }
 };
 const customerMessage82 = requestMessage;
 requestMessage = (b) =>

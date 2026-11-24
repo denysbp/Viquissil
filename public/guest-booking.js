@@ -496,7 +496,7 @@
       '<p class="guest-policy"><strong>Cancelamento · 24 horas</strong><br>' +
       esc(
         catalogue?.cancellation ||
-          'Cancele ou remarque pelo Instagram com pelo menos 24 horas de antecedência. Com menos de 24 horas, o sinal não é devolvido.',
+          'Pode alterar a data ou a hora até 48 horas antes do atendimento. Para cancelar, contacte pelo Instagram com pelo menos 24 horas de antecedência. Com menos de 24 horas, o sinal não é devolvido.',
       ) +
       '</p>'
     );
