@@ -122,3 +122,16 @@ for (const menLength of ['short','long']) {
   const d = {category_id:5, menLength, menStyle:'braids', hair_type_optional:true, stretch:false};
   checkVariant(d, {...d, stretch:true});
 }
+
+for (const d of [
+  {...braids, extras:['curls','tipCurls'], stretch:true},
+  {category_id:4, locCount:'under200', hairLength:'pastBack', locStyle:'twist'},
+  {category_id:5, menLength:'long', menStyle:'braids', hair_type_optional:true, stretch:true},
+  {category_id:7, cornrowCount:'16-20', hairLength:'waist', material:'brand', extras:allExtras, stretch:true}
+]) {
+  const raw = specialQuote(d) || VQPricing.quote(d);
+  const browserRule = VQPricing.discountQuote(raw, d, '2026-12-01');
+  const server = applyServicePromotion(raw, d, campaign);
+  for (const key of ['total','service_total','material_total','upfront_total','remaining_due','campaign_discount'])
+    assert.equal(server[key], browserRule[key], key);
+}

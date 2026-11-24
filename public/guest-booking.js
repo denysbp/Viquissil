@@ -666,7 +666,7 @@
     receipt = null;
     frame(
       '<section class="guest-intro"><p class="eyebrow">BELEZA AO DOMICÍLIO</p><h1>Marcações rápidas</h1>' +
-      (catalogue.promotion?.active ? '<p class="vq-promo-banner">40% DE DESCONTO NO SERVIÇO BASE ATÉ 31/12 · MATERIAIS E ADICIONAIS À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver tranças, locs e cabelo natural e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
+      (catalogue.promotion?.active ? '<p class="vq-promo-banner">40% DE DESCONTO NOS SERVIÇOS ATÉ 31/12 · ADICIONAIS E DESLOCAÇÃO GRÁTIS · MATERIAL À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver tranças, locs e cabelo natural e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
     );
   }
   function start(type) {
@@ -952,8 +952,8 @@
     if (id === 9)
       out +=
         select('weaveMaterial', 'Material da tissagem', [
-          ['own', 'Trago o meu material · aplicação 40 €'],
-          ['brand', 'Material Viquissil · total 70 €'],
+          ['own', 'Trago o meu material · aplicação ' + money(catalogue.promotion?.active ? 2400 : 4000)],
+          ['brand', 'Material Viquissil · aplicação ' + money(catalogue.promotion?.active ? 2400 : 4000) + ' + material 30 €'],
         ]) +
         (d.weaveMaterial === 'brand'
           ? select('weaveSize', 'Tamanho', [
@@ -999,7 +999,7 @@
         : '') +
       '</section>' +
       (q.discount_total
-        ? '<p class="tiny">40% de desconto só no serviço base. Poupas <strong>' +
+        ? '<p class="tiny">40% de desconto no serviço. Adicionais e deslocação grátis. Poupas <strong>' +
           money(q.discount_total) +
           '</strong> nesta marcação.</p>'
         : '')
