@@ -92,7 +92,7 @@ const b = await api('bookings', 'POST', {
 });
 let s = await api('state');
 assert.equal(s.bookings.find((x) => x.id === b.id).total, 3000);
-assert.equal(s.bookings.find((x) => x.id === b.id).commission, 600);
+assert.equal(s.bookings.find((x) => x.id === b.id).commission, 300);
 await login('profissional');
 await api('availability', 'PATCH', { available: true, zones: ['Lisboa'] });
 s = await api('state');
@@ -118,5 +118,5 @@ await api('register', 'POST', {
 await api('login', 'POST', { email: 'six@test.invalid', password: '123456' });
 assert.equal((await api('state')).user.name, 'Teste');
 console.log(
-  'OK: 12 combinações de tranças, tempos e extras, nail art exata e limites, manicure/pedicure, manutenção cílios, direção, reserva 20%, distritos, remarcação com saldo e palavra-passe de 6 caracteres.',
+  'OK: 12 combinações de tranças, tempos e extras, nail art exata e limites, manicure/pedicure, manutenção cílios, direção, reserva 10%, distritos, remarcação com saldo e palavra-passe de 6 caracteres.',
 );
