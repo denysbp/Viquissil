@@ -1454,11 +1454,12 @@
         '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>';
     if (kind === 'client') {
       const last = step === 4;
+      const showSummary = step > 1 && !last;
       frame(
         '<div class="guest-top"><button type="button" class="text-btn" data-guest="back">← Voltar</button></div>' +
           progress7() +
           '<div class="vq-booking-layout' +
-          (last || !d.category_id ? ' vq-single' : '') +
+          (showSummary ? '' : ' vq-single') +
           '"><form id="guest-form" class="vq-booking-form" novalidate>' +
           body +
           '<p id="guest-error" class="form-error" tabindex="-1" role="alert"></p><button id="guest-next" class="btn primary guest-next' +
@@ -1472,7 +1473,7 @@
               ? 'Rever pedido'
               : 'Continuar') +
           ' →</button></form>' +
-          (last ? '' : summaryPanel()) +
+          (showSummary ? summaryPanel() : '') +
           '</div>' +
           policy(),
       );
