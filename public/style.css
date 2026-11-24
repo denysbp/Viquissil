@@ -6544,3 +6544,23 @@ button.stat-link:focus-visible {
 .vq-stretch-choices label:has(input:checked){background:#f1f1f1;border-radius:8px}
 .vq-place-option .vq-free-tag{font-size:.8em;display:block}
 .guest-extras .vq-free-tag{margin-left:8px}
+
+/* Concise payment card for customers. */
+.vq-simple-payment {box-sizing:border-box;width:100%;padding:clamp(14px,4vw,24px);border:1px solid #e8e8e8;border-radius:22px;background:#fff;color:#111;box-shadow:0 2px 8px #0000000d;}
+.vq-simple-payment .vq-simple-header {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 18px;}
+.vq-simple-payment .vq-simple-header h2 {font-size:clamp(24px,5vw,32px);margin:0;color:#111;}
+.vq-simple-payment .vq-simple-state {display:inline-flex;align-items:center;gap:6px;border-radius:999px;font-size:12px;font-weight:700;padding:6px 9px;background:#fff0f0;color:#c90016;}
+.vq-simple-payment .vq-simple-state::before {content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;}
+.vq-simple-payment .vq-simple-state.processing {background:#fff4df;color:#805300;}
+.vq-simple-payment .vq-simple-services {background:#f7f7f7;border-radius:16px;padding:16px;}
+.vq-simple-payment .vq-simple-services h3 {margin:0 0 9px;color:#111;font-size:20px;}
+.vq-simple-payment .vq-simple-services ul {list-style:disc;margin:0;padding-left:22px;display:block;}
+.vq-simple-payment .vq-simple-services li {padding:2px 0;margin:0;font-size:16px;line-height:1.4;color:#111;}
+.vq-simple-payment .vq-simple-services li::marker {color:#a11549;}
+.vq-simple-payment .vq-simple-values {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 0;}
+.vq-simple-payment .vq-simple-values > div {background:#f8f2f5;border-radius:14px;padding:11px 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;min-width:0;}
+.vq-simple-payment .vq-simple-values span {font-size:12px;line-height:1.25;color:#111;}
+.vq-simple-payment .vq-simple-values strong {font-size:clamp(19px,5vw,26px);line-height:1.2;color:#111;}
+.vq-simple-reserve.btn.primary {display:flex;justify-content:center;align-items:center;width:100%;min-height:54px;margin:18px 0 0;background:#990b40;border:1px solid #990b40;color:#fff;font-size:20px;font-weight:750;border-radius:14px;}
+.vq-simple-reserve.btn.primary:hover {background:#7d0935;color:#fff;}
+.vq-simple-payment .vq-simple-test {font-size:12px;margin:10px 0 0;}
