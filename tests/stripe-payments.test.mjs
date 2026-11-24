@@ -24,8 +24,8 @@ import {
 
 const WHSEC = 'whsec_testsecret123';
 const PROMO_PRICE = servicePromotionActive()
-  ? { service: 2700, deposit: 270, upfront: 1270, remaining: 2430, total: 3700 }
-  : { service: 4500, deposit: 450, upfront: 1450, remaining: 4050, total: 5500 };
+  ? { service: 2700, deposit: 270, upfront: 870, remaining: 2430, total: 3300 }
+  : { service: 4500, deposit: 450, upfront: 1050, remaining: 4050, total: 5100 };
 const OWNER = 'owner@test.invalid';
 const client = { id: 'local:client-1', email: 'cliente@test.invalid', name: 'Cliente Teste' };
 const intruder = { id: 'local:intruder', email: 'outra@test.invalid', name: 'Outra' };
@@ -127,9 +127,9 @@ test('price breakdown: 10% on the discounted service + full materials', async ()
   const db = createD1();
   const q = await guestService(db, 'public/quote', 'POST', choice);
   assert.equal(q.service_total, PROMO_PRICE.service);
-  assert.equal(q.material_total, 1000);
+  assert.equal(q.material_total, 600);
   assert.equal(q.service_deposit, PROMO_PRICE.deposit); // 10% do serviço, com desconto quando ativo
-  assert.equal(q.upfront_total, PROMO_PRICE.upfront); // sinal + 10 € de material
+  assert.equal(q.upfront_total, PROMO_PRICE.upfront); // sinal + 6 € de material
   assert.equal(q.remaining_due, PROMO_PRICE.remaining);
   assert.equal(q.total, PROMO_PRICE.total);
   // The example from the brief: 50 € service, 5 € material → 10 € now, 45 € later.
@@ -151,7 +151,7 @@ test('stored amounts that break the deposit rule are refused', () => {
         material_total: 1000,
         upfront_total: 100,
       }),
-    /revisto/,
+    /validar o valor do sinal/,
   );
   assert.doesNotThrow(() =>
     validateBookingAmount({
@@ -202,7 +202,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   assert.match(calls[0].init.headers['Idempotency-Key'], /^vq-checkout-/);
   assert.equal(p.get('mode'), 'payment');
   assert.equal(p.get('line_items[0][price_data][unit_amount]'), String(PROMO_PRICE.deposit));
-  assert.equal(p.get('line_items[1][price_data][unit_amount]'), '1000');
+  assert.equal(p.get('line_items[1][price_data][unit_amount]'), '600');
   assert.equal(p.get('line_items[0][price_data][currency]'), 'eur');
   assert.equal(p.get('metadata[booking_id]'), String(receipt.id));
   assert.equal(
@@ -254,7 +254,7 @@ test('full flow: booking → checkout → webhook confirms → duplicates ignore
   const finance = state.finance.filter((f) => f.booking_id === b.id);
   assert.deepEqual(
     finance.map((f) => f.incoming).sort((a, c) => a - c),
-    [PROMO_PRICE.deposit, 1000].sort((a, b) => a - b),
+    [PROMO_PRICE.deposit, 600].sort((a, b) => a - b),
   );
   assert(finance.every((f) => /Stripe/.test(f.method)));
   assert(
