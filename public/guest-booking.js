@@ -105,7 +105,7 @@
     return (
       '<dl class="vq-price">' +
       '<div class="' + (q.discount_total ? 'vq-promo-service' : '') + '"><dt>Serviço' +
-      (q.discount_total ? ' · <span class="vq-promo-tag">-30% no preço base</span>' : '') +
+      (q.discount_total ? ' · <span class="vq-promo-tag">-40% no preço base</span>' : '') +
       '</dt><dd>' +
       (q.discount_total ? '<del class="vq-old-price">' + money(q.original_service_total) + '</del>' : '') +
       '<strong class="vq-new-price">' + money(service) + '</strong>' +
@@ -113,7 +113,7 @@
       (q.discount_total
         ? '<div class="vq-price-sub"><dt>Antes da promoção</dt><dd><s>' +
           money(q.original_total) +
-          '</s></dd></div><div class="vq-price-sub"><dt>30% no serviço base</dt><dd>−' +
+          '</s></dd></div><div class="vq-price-sub"><dt>40% no serviço base</dt><dd>−' +
           money(q.discount_total) +
           '</dd></div>'
         : '') +
@@ -174,6 +174,34 @@
     const el = $('#guest-summary');
     if (el) el.outerHTML = summaryPanel();
   }
+  async function uploadReferences(input) {
+    const files = Array.from(input.files);
+    const refs = d.referenceFiles ||= [];
+    if (refs.length + files.length > 30 || files.some(f => f.size > 3000000 || !['image/jpeg','image/png','image/webp'].includes(f.type))) {
+      input.value = '';
+      throw Error('Escolhe até 30 fotografias em JPEG, PNG ou WebP, com até 3 MB cada.');
+    }
+    collect(input.form);
+    busy = true;
+    input.disabled = true;
+    $('#guest-next').disabled = true;
+    try {
+      for (const file of files) {
+        const response = await fetch('/api/uploads', {method:'POST', body:file});
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || 'Não foi possível enviar a fotografia.');
+        refs.push({name:file.name, type:file.type, url:data.url});
+      }
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  function referenceField() {
+    if (!callbacks.clientAuthenticated) return '<p>Depois de entrares na conta, podes adicionar fotos de referência antes de confirmar.</p>';
+    return '<section class="vq-review"><label class="field">Fotos de referência (opcional)<input type="file" data-reference-photos multiple accept="image/jpeg,image/png,image/webp"></label><small>JPEG, PNG ou WebP · até 3 MB por foto</small>' +
+      (d.referenceFiles || []).map((f,i) => '<p>' + esc(f.name) + ' <button type="button" data-remove-photo="' + i + '">Remover</button></p>').join('') + '</section>';
+  }
   function reviewBody() {
     const name = categoryName();
     return (
@@ -207,6 +235,7 @@
       (d.client_instagram ? '<br>Instagram: ' + esc(d.client_instagram) : '') +
       (d.notes ? '<br><em>' + esc(d.notes) + '</em>' : '') +
       '</p></section>' +
+      referenceField() +
       '<section class="vq-review vq-review-pay"><header><h2>Pagamento</h2>' +
       (payCfg.mode === 'test' ? '<span class="vq-test-badge">Modo de testes</span>' : '') +
       '</header>' +
@@ -628,7 +657,7 @@
         mark('.guest-catalogue', 'Escolhe uma opção.');
       if (kind === 'client' && d.category_id) {
         if (!d.district) mark('[name="district"]', 'Escolhe o distrito.');
-        if (!d.address?.trim()) mark('[name="address"]', 'Preenche a morada.');
+        if (d.location_type === 'home' && !d.address?.trim()) mark('[name="address"]', 'Preenche a morada.');
       }
     }
     if (step === 2) {
@@ -642,7 +671,7 @@
         mark('[name="date"]', 'Escolhe uma data válida ao fim de semana.');
       if (kind === 'client') {
         if (!d.time) mark('#guest-slots', 'Escolhe a hora.');
-        if (!d.address?.trim()) mark('[name="address"]', 'Preenche a morada.');
+        if (d.location_type === 'home' && !d.address?.trim()) mark('[name="address"]', 'Preenche a morada.');
       } else if (!d.materials_commitment?.committed)
         mark('[name="committed"]', 'Confirma que vais trazer o kit completo.');
     }
@@ -667,7 +696,7 @@
     receipt = null;
     frame(
       '<section class="guest-intro"><p class="eyebrow">BELEZA AO DOMICÍLIO</p><h1>Marcações rápidas</h1>' +
-      (catalogue.promotion?.active ? '<p class="vq-promo-banner">30% DE DESCONTO NO SERVIÇO BASE ATÉ 31/12 · MATERIAIS E ADICIONAIS À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver todos os serviços e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
+      (catalogue.promotion?.active ? '<p class="vq-promo-banner">40% DE DESCONTO NO SERVIÇO BASE ATÉ 31/12 · MATERIAIS E ADICIONAIS À PARTE</p>' : '') + '</section><div class="guest-entry"><button class="guest-entry-card" data-guest="client"><span>01</span><h2>Sou cliente</h2><p>Ver tranças, locs e cabelo natural e preços.</p><b>Escolher serviço →</b></button><button class="guest-entry-card" data-guest="workshop"><span>02</span><h2>Quero um workshop</h2><p>Formações pagas por técnica.</p><b>Entrar e inscrever-me →</b></button><button class="guest-entry-card" data-guest="professional"><span>03</span><h2>Já tenho experiência</h2><p>Quero fazer parte da Viquissil.</p><b>Registo e candidatura →</b></button></div><p class="guest-note">Escolhe o serviço primeiro. Cria a conta no final para acompanhares a marcação.</p>',
     );
   }
   function start(type) {
@@ -747,18 +776,18 @@
       '<div class="vq-home-address"><p class="vq-home-title">' +
       (place === 'home'
         ? 'Morada onde será feito o atendimento'
-        : 'A sua morada · para encontrarmos a profissional mais próxima') +
+        : 'Distrito do atendimento') +
       '</p><div class="guest-form-grid">' +
       select('district', 'Distrito', [
         ['', 'Escolhe o distrito'],
         ...(catalogue.districts || []),
       ]) +
-      field(
+      (place === 'home' ? field(
         'address',
         'Morada completa',
         'text',
         'required maxlength="500" autocomplete="street-address" placeholder="Rua, número, andar e código postal"',
-      ) +
+      ) : '') +
       '</div></div></fieldset>' +
       ([1, 5, 6, 7, 8, 9].includes(id)
         ? '<fieldset class="vq-stretch-choices"><legend>Preparação do cabelo <b class="vq-free-tag">GRÁTIS · 0 €</b></legend>' +
@@ -772,6 +801,12 @@
       P = window.VQPricing.names,
       actions = Object.entries(P.action).filter(([k]) => id !== 3 || k !== 'maintenance');
     let out = '';
+    if ([1,7].includes(id) && [1,7].every(key => catalogue.catalog.some(c => c.id === key)))
+      out += '<label class="field">Tipo de tranças<select data-braid-type>' +
+        [[1,'Tranças soltas ou mistas'],[7,'Corridas / viradas com postiço']].map(([key,label]) =>
+          '<option value="' + key + '"' + (id === key ? ' selected' : '') + '>' + label + '</option>').join('') +
+        '</select></label>';
+
     if ([1, 6].includes(id))
       out +=
         select(
@@ -779,7 +814,6 @@
           'Técnica',
           Object.entries({
             braids: 'Trança com postiço',
-            twist: 'Twist com postiço',
             cornrowsTwist: 'Corridas / viradas + twist',
             cornrowsBraids: 'Corridas / viradas + trança',
           }),
@@ -995,7 +1029,7 @@
         : '') +
       '</section>' +
       (q.discount_total
-        ? '<p class="tiny">30% de desconto só no serviço base. Poupas <strong>' +
+        ? '<p class="tiny">40% de desconto só no serviço base. Poupas <strong>' +
           money(q.discount_total) +
           '</strong> nesta marcação.</p>'
         : '')
@@ -1023,6 +1057,7 @@
       d.shape = fd.has('shape');
       d.stretch = fd.get('stretch_choice') === 'brand';
       d.location_type = d.location_type === 'home' ? 'home' : 'studio';
+      if (d.location_type === 'studio') delete d.address;
       if (!String(d.kind).endsWith('Gel')) d.shape = false;
     }
     if (step === 2 && kind === 'workshop') {
@@ -1294,14 +1329,14 @@
       body =
         (d.category_id ? '<h1>Personaliza o serviço</h1>' : '<h1>Escolhe o serviço</h1>') +
         (catalogue.promotion?.active
-          ? '<p class="tiny"><strong>30% de desconto no serviço base até 31 de dezembro.</strong> Material, adicionais, esticar cabelo e deslocação mantêm o preço normal.</p>'
+          ? '<p class="tiny"><strong>40% de desconto no serviço base até 31 de dezembro.</strong> Material, adicionais, esticar cabelo e deslocação mantêm o preço normal.</p>'
           : '') +
         (catalogue.professional
           ? '<p>Reserva com <strong>' + esc(catalogue.professional.name) + '</strong>.</p>'
           : '') +
         (!d.category_id
           ? '<div class="guest-catalogue">' +
-            catalogue.catalog
+            catalogue.catalog.filter(c => c.id !== 7 || !catalogue.catalog.some(other => other.id === 1))
               .map(
                 (c) =>
                   '<button type="button" class="guest-service" data-guest-category="' +
@@ -1360,8 +1395,6 @@
             '<h2>Hora</h2><div id="guest-slots"></div>' +
             '<input type="hidden" name="district" value="' +
             esc(d.district || '') +
-            '"><input type="hidden" name="address" value="' +
-            esc(d.address || '') +
             '"><div class="vq-place-info"><strong>📍 ' +
             placeLabel() +
             ' · ' +
@@ -1530,8 +1563,8 @@
     collect(form);
     if (step === 1) {
       if (kind === 'client' && !quote) throw Error('Escolhe o serviço e aguarda o preço.');
-      if (kind === 'client' && (!d.district || !d.address?.trim()))
-        throw Error('Indica o distrito e a morada completa.');
+      if (kind === 'client' && (!d.district || (d.location_type === 'home' && !d.address?.trim())))
+        throw Error('Escolhe o distrito e, para atendimento ao domicílio, indica a morada.');
       if (kind === 'workshop') {
         if (!d.course) throw Error('Escolhe uma técnica.');
         catalogue = await api('catalogue');
@@ -1544,7 +1577,7 @@
     if (step === 2) {
       if (!d.date || (kind === 'client' ? !d.district : !d.municipality))
         throw Error(kind === 'client' ? 'Escolhe o distrito e a data.' : 'Escolhe o município e a data.');
-      if (kind === 'client' && (!d.time || !d.address?.trim()))
+      if (kind === 'client' && (!d.time || (d.location_type === 'home' && !d.address?.trim())))
         throw Error('Escolhe a hora e indica a morada.');
       if (kind === 'workshop') {
         catalogue = await api('catalogue');
@@ -1657,6 +1690,12 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       if (busy) return;
+      if (b.hasAttribute('data-remove-photo')) {
+        collect($('#guest-form'));
+        d.referenceFiles.splice(Number(b.dataset.removePhoto),1);
+        render();
+        return;
+      }
       if (b.dataset.materialsCopy57) {
         navigator.clipboard
           .writeText(materialsUrl57(b.dataset.materialsCopy57))
@@ -1776,6 +1815,16 @@
     (e) => {
       if (!active || !e.target.closest?.('#guest-form')) return;
       e.stopImmediatePropagation();
+      if (e.target.matches('[data-braid-type]')) {
+        defaults(e.target.value);
+        render();
+        loadQuote();
+        return;
+      }
+      if (e.target.matches('[data-reference-photos]')) {
+        uploadReferences(e.target).catch(error);
+        return;
+      }
       collect(e.target.form);
       // Typing the address must not redraw the form (it would swallow the next click).
       if (step === 1 && kind === 'client' && e.target.name === 'address') return;

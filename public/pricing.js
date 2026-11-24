@@ -228,7 +228,7 @@
       ],
     };
   }
-  // Campanha de -30% no serviço base, com materiais e adicionais intactos.
+  // Campanha de -40% no serviço base, com materiais e adicionais intactos.
   // Sinal de novas reservas: 20% do serviço final; reservas antigas preservam a regra registada.
   const campaignActive = (day) => {
     const date = day || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Lisbon' }).format(new Date());
@@ -241,7 +241,7 @@
     const material = Number(q.material_total || 0);
     const original = Number(q.service_total ?? q.total - material);
     const base = original; // As opções extra já estão valorizadas a zero no orçamento.
-    const reduction = campaignActive(day) && !d.quote_id ? Math.round(base * 0.3) : 0;
+    const reduction = campaignActive(day) && !d.quote_id ? Math.round(base * 0.4) : 0;
     const service = original - reduction;
     const deposit = Math.round(service * 0.2);
     return {
@@ -249,7 +249,7 @@
       original_service_total: original,
       original_total: original + material,
       campaign_discount: reduction,
-      campaign_percent: reduction > 0 ? 30 : 0,
+      campaign_percent: reduction > 0 ? 40 : 0,
       campaign_calculated: true,
       deposit_percent: 20,
       total: service + material,
@@ -258,7 +258,7 @@
       service_deposit: deposit,
       upfront_total: deposit + material,
       remaining_due: service - deposit,
-      lines: reduction ? [...(q.lines || []), 'Campanha até 31/12: -30% no preço base do serviço'] : q.lines,
+      lines: reduction ? [...(q.lines || []), 'Campanha até 31/12: -40% no preço base do serviço'] : q.lines,
     };
   }
   window.VQPricing = { quote, names, duration, applyRules, discountQuote, campaignActive };

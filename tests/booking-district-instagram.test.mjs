@@ -84,3 +84,16 @@ test('rejeita distritos fora de Portugal continental e perfis inválidos', async
   assert.equal(normalizedInstagram(''), '');
   assert.equal(normalizedInstagram('nome inválido'), null);
 });
+
+test('sem deslocação basta o distrito e as fotos ficam associadas ao pedido', async () => {
+  const db = createD1();
+  const refs = [{name:'trancas.png',type:'image/png',url:'/api/uploads/'+crypto.randomUUID()}];
+  const result = await guestService(db,'public/bookings','POST',book({
+    location_type:'studio', address:undefined, referenceFiles:refs
+  }),'fingerprint',identity);
+  const booking = (await readState(db)).state.bookings.find(b => b.id === result.id);
+  assert.equal(booking.address,'');
+  assert.equal(booking.district,'Porto');
+  assert.deepEqual(booking.referenceFiles,refs);
+  await assert.rejects(guestService(db,'public/bookings','POST',book({address:''}),'fingerprint',identity),/morada/);
+});

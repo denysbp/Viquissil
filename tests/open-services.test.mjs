@@ -29,35 +29,24 @@ const common = {
   texture: 'crespo',
   stretch: false,
 };
-for (const config of [
-  { category_id: 8, stylingLength: 'short' },
-  { category_id: 9, weaveMaterial: 'own' },
-  { category_id: 3, action: 'new', volume: 0, material: 'brand' },
-]) {
-  const slots = await call(2, 'slots', { ...common, ...config });
-  assert(slots.manual_confirmation);
-  assert(slots.slots.some((s) => s.time === '08:00'));
-  const result = await call(2, 'bookings', { ...common, ...config });
-  const row = db.bookings.find((b) => b.id === result.id);
-  assert(row.manual_confirmation_required);
-  assert.equal(row.professional_id, null);
-  assert.notEqual(row.status, 'confirmed');
-}
+assert.deepEqual(state.catalog.map(c => c.id), [1,4,5,7]);
+for (const category_id of [2,3,6,8,9])
+  await assert.rejects(call(2,'bookings',{...common,category_id}),/catálogo/);
 const application = {
-  skills: ['Cílios'],
+  skills: ['Locs'],
   name: 'Profissional Teste',
   age: 24,
   phone: '911111111',
   city: 'Lisboa',
   eligibility: true,
-  about: 'Trabalho com cílios',
+  about: 'Trabalho com locs',
   motivation: 'Integrar a equipa',
   experienced: true,
   portfolio: 'https://example.com/portfolio',
-  materials_commitment: kit(['Cílios']),
+  materials_commitment: kit(['Locs']),
 };
 await assert.rejects(
-  () => call(2, 'professional-application', { ...application, experienced: false }),
+  () => call(2, 'professional-application', { ...application, skills: ['Cílios'], experienced: false }),
   /experiência/,
 );
 await call(2, 'professional-application', application);
@@ -69,10 +58,8 @@ await assert.rejects(
 await call(1, 'applications/' + a.id, { status: 'Integrada', portfolio_reviewed: true }, 'PATCH');
 assert.equal(db.professionals.find((p) => p.user_id === 2).active, 1);
 db.users.push({ ...db.users[1], id: 3, role: 'client', email: 'test3@test.invalid' });
-await call(3, 'professional-application', { ...application, portfolio: '' });
-assert.equal(db.applications.at(-1).practical_requested, true);
-assert.equal(db.professionals.find((p) => p.user_id === 3).active, 0);
+await assert.rejects(call(3, 'professional-application', { ...application, portfolio: '' }), /portefólio/);
 await assert.rejects(() => call(2, 'workshops', { course: 'Cílios', materials_commitment: {} }));
 console.log(
-  'OK: all customer services unlocked, unassigned requests await manual confirmation, styling/weave/lashes bookings accepted, lashes training blocked, experience required and owner portfolio decision supported.',
+  'Catálogo e candidaturas verificados.',
 );
