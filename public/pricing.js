@@ -1,5 +1,7 @@
 /* Catálogo e cálculo partilhado pela interface e adaptador de demonstração. Valores em cêntimos. */
 (function () {
+  const DEPOSIT_PERCENT = 10;
+  const serviceDeposit = cents => Math.round(cents * DEPOSIT_PERCENT / 100);
   const names = {
     kind: {
       handsGel: 'Manicure com alongamento em gel',
@@ -171,9 +173,9 @@
         total: service + material,
         service_total: service,
         material_total: material,
-        service_deposit: Math.round(service * 0.2),
-        upfront_total: material + Math.round(service * 0.2),
-        remaining_due: service - Math.round(service * 0.2),
+        service_deposit: serviceDeposit(service),
+        upfront_total: material + serviceDeposit(service),
+        remaining_due: service - serviceDeposit(service),
         free_minutes: (d.extras || []).includes('tipCurls') ? 30 : 0,
         packages,
         curl_packages: (d.extras || []).includes('curls') ? 1 : 0,
@@ -212,7 +214,7 @@
             : 0)
         : q.minutes;
     const material = q.material_total || 0,
-      deposit = Math.round(service * 0.2);
+      deposit = serviceDeposit(service);
     return {
       ...q,
       total: service + material,
@@ -229,21 +231,21 @@
     };
   }
   // Campanha de -40% no serviço base, com materiais e adicionais intactos.
-  // Sinal de novas reservas: 20% do serviço final; reservas antigas preservam a regra registada.
+  // Sinal de novas reservas: 10% do serviço final; reservas antigas preservam a regra registada.
   const campaignActive = (day) => {
     const date = day || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Lisbon' }).format(new Date());
     return date >= '2026-11-22' && date <= '2026-12-31';
   };
   function discountQuote(q, d = {}, day) {
     if (!q || q.total === null || q.total === undefined || q.vip || d.vip) return q;
-    if (q.deposit_percent === 20 && q.campaign_calculated) return q;
+    if (q.campaign_calculated) return q;
     const id = Number(d.category_id);
     const material = Number(q.material_total || 0);
     const original = Number(q.service_total ?? q.total - material);
     const base = original; // As opções extra já estão valorizadas a zero no orçamento.
     const reduction = campaignActive(day) && !d.quote_id ? Math.round(base * 0.4) : 0;
     const service = original - reduction;
-    const deposit = Math.round(service * 0.2);
+    const deposit = serviceDeposit(service);
     return {
       ...q,
       original_service_total: original,
@@ -251,7 +253,7 @@
       campaign_discount: reduction,
       campaign_percent: reduction > 0 ? 40 : 0,
       campaign_calculated: true,
-      deposit_percent: 20,
+      deposit_percent: DEPOSIT_PERCENT,
       total: service + material,
       service_total: service,
       material_total: material,
@@ -290,5 +292,5 @@
     add(material); add(travel); add(stretch);
     return result;
   }
-  window.VQPricing = { quote, names, duration, applyRules, discountQuote, campaignActive, paymentLines };
+  window.VQPricing = { DEPOSIT_PERCENT, serviceDeposit, quote, names, duration, applyRules, discountQuote, campaignActive, paymentLines };
 })();
