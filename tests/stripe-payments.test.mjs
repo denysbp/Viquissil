@@ -24,8 +24,8 @@ import {
 
 const WHSEC = 'whsec_testsecret123';
 const PROMO_PRICE = servicePromotionActive()
-  ? { service: 3150, deposit: 630, upfront: 1630, remaining: 2520, total: 4150 }
-  : { service: 4500, deposit: 900, upfront: 1900, remaining: 3600, total: 5500 };
+  ? { service: 2700, deposit: 270, upfront: 1270, remaining: 2430, total: 3700 }
+  : { service: 4500, deposit: 450, upfront: 1450, remaining: 4050, total: 5500 };
 const OWNER = 'owner@test.invalid';
 const client = { id: 'local:client-1', email: 'cliente@test.invalid', name: 'Cliente Teste' };
 const intruder = { id: 'local:intruder', email: 'outra@test.invalid', name: 'Outra' };
@@ -128,13 +128,13 @@ test('price breakdown: 10% on the discounted service + full materials', async ()
   const q = await guestService(db, 'public/quote', 'POST', choice);
   assert.equal(q.service_total, PROMO_PRICE.service);
   assert.equal(q.material_total, 1000);
-  assert.equal(q.service_deposit, PROMO_PRICE.deposit); // 20% do serviço, com desconto quando ativo
+  assert.equal(q.service_deposit, PROMO_PRICE.deposit); // 10% do serviço, com desconto quando ativo
   assert.equal(q.upfront_total, PROMO_PRICE.upfront); // sinal + 10 € de material
   assert.equal(q.remaining_due, PROMO_PRICE.remaining);
   assert.equal(q.total, PROMO_PRICE.total);
-  // The example from the brief: 50 € service, 5 € material → 15 € now, 40 € later.
+  // The example from the brief: 50 € service, 5 € material → 10 € now, 45 € later.
   const ex = paymentBreakdown({ total: 5500, service_total: 5000, material_total: 500 });
-  assert.deepEqual([ex.deposit, ex.upfront_total, ex.remaining_due], [1000, 1500, 4000]);
+  assert.deepEqual([ex.deposit, ex.upfront_total, ex.remaining_due], [500, 1000, 4500]);
   // VIP / private bookings keep the existing full-payment rule.
   assert.equal(
     paymentBreakdown({ total: 12000, service_total: 12000, vip: true }).upfront_total,
@@ -158,7 +158,7 @@ test('stored amounts that break the deposit rule are refused', () => {
       total: 5500,
       service_total: 4500,
       material_total: 1000,
-      upfront_total: 1900,
+      upfront_total: 1450,
     }),
   );
 });
@@ -649,9 +649,9 @@ test('checkout confirma automaticamente o sinal público em pedidos novos e ante
    date:future,time:'10:00',name:client.name,age:18,phone:'+351911111111',accept:true,request_id:crypto.randomUUID()};
    const receipt=await guestService(db,'public/bookings','POST',options,'fixture',client);
    const b=(await readState(db)).state.bookings[0];
-   assert.equal(b.deposit_percent,20);
-   if(legacy) await transact(db,state=>{state.bookings[0].deposit_percent=10;});
-   assert.equal(receipt.upfront_total,Math.round(b.service_total*.2));
+   assert.equal(b.deposit_percent,10);
+   if(legacy) await transact(db,state=>{delete state.bookings[0].deposit_percent;});
+   assert.equal(receipt.upfront_total,Math.round(b.service_total*.1));
    const checkout=await createBookingCheckout(db,env,client,{booking_id:b.id},'https://example.invalid');
    assert.equal(Number(calls[0].params.get('line_items[0][price_data][unit_amount]')),receipt.upfront_total);
    await webhook(db,env,completed({id:'cs_test_session1',amount_total:receipt.upfront_total,booking_id:b.id}));
