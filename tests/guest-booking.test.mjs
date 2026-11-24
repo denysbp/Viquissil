@@ -66,8 +66,8 @@ const choice = {
   material: 'brand',
 };
 const promotional = servicePromotionActive();
-const servicePrice = promotional ? 1050 : 1500;
-const deposit = Math.round(servicePrice * 0.2);
+const servicePrice = promotional ? 1200 : 2000;
+const deposit = Math.round(servicePrice * 0.1);
 const price = await call('quote', choice);
 assert.equal(price.total, servicePrice);
 assert.equal(price.upfront_total, deposit);
@@ -228,7 +228,7 @@ const direct = await call('bookings', {
 const booking = state.bookings.find((b) => b.id === direct.id);
 assert.equal(booking.preferred_professional_id, 20);
 assert.equal(booking.referral_professional_id, 20);
-assert.equal(booking.referral_commission_rate, 20);
+assert.equal(booking.referral_commission_rate, 10);
 assert.equal(booking.commission, deposit);
 await assert.rejects(call('quote', { ...choice, professional: 999 }), /link profissional/);
 await assert.rejects(

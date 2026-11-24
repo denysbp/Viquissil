@@ -18,7 +18,7 @@ for (const hairTechnique of ['braids', 'twist'])
           ][thickness][length];
         assert.equal(brand.material_total, packets * 300 + (extras.includes('curls') ? 600 : 0));
         assert.equal(brand.service_total, own.service_total);
-        assert.equal(brand.service_deposit, Math.round(own.total * 0.2));
+        assert.equal(brand.service_deposit, Math.round(own.total * 0.1));
         assert.equal(brand.upfront_total, brand.service_deposit + brand.material_total);
         assert.equal(brand.total, brand.upfront_total + brand.remaining_due);
         assert.equal(own.minutes, 180 + thickness * 60 + length * 30 + extras.length * 30);

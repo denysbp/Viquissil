@@ -6,7 +6,7 @@ definir os segredos no Cloudflare.
 
 ## Como funciona
 
-Os pagamentos online cobrem **marcações** (sinal de 20% do serviço + material; VIP e marcações
+Os pagamentos online cobrem **marcações** (sinal de 10% do serviço + material; VIP e marcações
 personalizadas na totalidade) e **inscrições em workshops** (valor total da inscrição). O fluxo
 abaixo é igual para ambos; nos workshops o browser envia `{ workshop_id }`.
 
@@ -14,7 +14,7 @@ abaixo é igual para ambos; nos workshops o browser envia `{ workshop_id }`.
 2. Ao carregar em **Continuar para pagamento**, o browser envia apenas o número da marcação
    (`POST /api/payments/checkout { booking_id }`).
 3. O Worker lê a marcação na D1 e volta a validar os valores contra as regras do negócio
-   (20% do serviço + material na totalidade; marcações VIP/personalizadas pagas na totalidade).
+   (10% do serviço + material na totalidade; marcações VIP/personalizadas pagas na totalidade).
    Valores enviados pelo browser são ignorados.
 4. O Worker cria a sessão Checkout com a `STRIPE_SECRET_KEY` e devolve só o URL da Stripe.
 5. A cliente paga na Stripe e regressa a `/?pagamento=sucesso&session_id=…`.
