@@ -114,11 +114,11 @@ for (let i = 0; i < roles.length; i++) {
   assert.equal(u.role, roles[i]);
   assert.equal(b.client_id, u.id);
   assert.equal(b.professional_id, null);
-  assert.equal(b.total, promotional ? 4300 : 5200);
+  assert.equal(b.total, promotional ? 3800 : 5200);
   assert.equal(b.material_total, 1700);
-  assert.equal(b.service_total, promotional ? 2600 : 3500);
-  assert.equal(b.commission, promotional ? 520 : 700);
-  assert.equal(b.upfront_total, promotional ? 2220 : 2400);
+  assert.equal(b.service_total, promotional ? 2100 : 3500);
+  assert.equal(b.commission, promotional ? 210 : 350);
+  assert.equal(b.upfront_total, promotional ? 1910 : 2050);
   assert.equal(b.status, 'awaiting_payment');
   const view = await service(db, identity, owner.email, 'client-state', 'GET');
   assert.equal(view.user.role, 'client');
