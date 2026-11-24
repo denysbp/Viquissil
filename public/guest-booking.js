@@ -141,11 +141,11 @@
   function summaryPanel() {
     if (kind !== 'client') return '';
     const name = categoryName();
+    if (!name) return '';
     const lines = quote?.lines || [];
     return (
-      '<aside class="vq-summary" id="guest-summary" aria-live="polite"><p class="vq-summary-eyebrow">O seu pedido</p>' +
-      (name
-        ? '<h2>' +
+      '<aside class="vq-summary" id="guest-summary" aria-live="polite">' +
+      '<h2>' +
           esc(name) +
           '</h2>' +
           (lines.length
@@ -166,8 +166,7 @@
           (quote
             ? priceRows(quote)
             : '<p class="vq-summary-loading"><span class="vq-spinner" aria-hidden="true"></span>A calcular o preço…</p>')
-        : '<p class="vq-summary-empty">Escolhe um serviço para veres o preço, o sinal e o valor a pagar.</p>') +
-      '<p class="vq-summary-secure">🔒 Pagamento do sinal seguro com Stripe</p></aside>'
+        + '</aside>'
     );
   }
   function updateSummary() {
@@ -1328,9 +1327,6 @@
     if (step === 1 && kind === 'client')
       body =
         (d.category_id ? '<h1>Personaliza o serviço</h1>' : '<h1>Escolhe o serviço</h1>') +
-        (catalogue.promotion?.active
-          ? '<p class="tiny"><strong>40% de desconto no serviço base até 31 de dezembro.</strong> Material, adicionais, esticar cabelo e deslocação mantêm o preço normal.</p>'
-          : '') +
         (catalogue.professional
           ? '<p>Reserva com <strong>' + esc(catalogue.professional.name) + '</strong>.</p>'
           : '') +
@@ -1462,7 +1458,7 @@
         '<div class="guest-top"><button type="button" class="text-btn" data-guest="back">← Voltar</button></div>' +
           progress7() +
           '<div class="vq-booking-layout' +
-          (last ? ' vq-single' : '') +
+          (last || !d.category_id ? ' vq-single' : '') +
           '"><form id="guest-form" class="vq-booking-form" novalidate>' +
           body +
           '<p id="guest-error" class="form-error" tabindex="-1" role="alert"></p><button id="guest-next" class="btn primary guest-next' +
