@@ -11368,3 +11368,39 @@ window.addEventListener(
   },
   true,
 );
+
+// Normal customer reservations awaiting payment: show only the payment card.
+const detailBeforeSimplePayment114 = detail;
+detail = (id) => {
+  const b = S?.bookings?.find(row => row.id === Number(id));
+  const state = b && payState96(b);
+  if (!b || b.vip || S.user.role !== 'client' || b.client_id !== S.user.id ||
+      !['pending', 'failed', 'expired', 'processing'].includes(state)) return detailBeforeSimplePayment114(id);
+  let lines = [];
+  try { lines = JSON.parse(b.options || '[]'); } catch {}
+  const selected = window.VQPricing.paymentLines(lines);
+  const button = state !== 'processing' ? '<button type="button" class="btn primary vq-simple-reserve" ' +
+    (S.payments_online ? 'data-pay-booking96' : 'data-simple-manual114') + '="' + b.id + '">Reservar agora</button>' : '';
+  modal('<section class="vq-simple-payment"><header class="vq-simple-header"><h2>Pagamento</h2>' +
+    '<span class="vq-simple-state ' + state + '" role="status">' + esc(payLabels96[state]) + '</span></header>' +
+    '<section class="vq-simple-services"><h3>Serviço escolhido</h3><ul>' +
+    (selected.length ? selected : [b.category]).map(line => '<li>' + esc(line) + '</li>').join('') +
+    '</ul></section><div class="vq-simple-values"><div><span>Valor da reserva</span><strong>' + euro(dueNow(b)) +
+    '</strong></div><div><span>Pagar no dia do atendimento</span><strong>' + euro(remainingDue(b)) +
+    '</strong></div></div>' + button +
+    (S.payments_online && S.payments_mode === 'test' ? '<p class="vq-simple-test">Modo de testes · sem cobrança real</p>' : '') +
+    '</section>');
+};
+window.addEventListener('click', event => {
+  const button = event.target.closest('[data-simple-manual114]');
+  if (!button) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  const b = S.bookings.find(row => row.id === Number(button.dataset.simpleManual114));
+  if (!b || b.client_id !== S.user.id || S.user.role !== 'client' || S.payments_online ||
+      !['pending','failed','expired'].includes(payState96(b))) return;
+  modal('<h2>Pagamento da reserva</h2><p><strong>' + euro(dueNow(b)) + '</strong></p>' +
+    bankInfo() + '<p>Envie o comprovativo pelo Instagram para a direção verificar o pagamento.</p>' +
+    (S.payment_contact ? '<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/' +
+      encodeURIComponent(S.payment_contact) + '/">Enviar comprovativo</a>' : '') +
+    '<button type="button" class="btn" data-booking="' + b.id + '">Voltar ao pagamento</button>');
+}, true);

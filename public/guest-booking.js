@@ -125,10 +125,14 @@
   }
   function reviewBody() {
     return (
-      '<h1>Finalizar marcação</h1>' +
-      referenceField() +
-      '<p>A pagar agora <strong>' + money(quote?.upfront_total) + '</strong></p>' +
-      (payCfg.mode === 'test' ? '<p>Modo de testes</p>' : '') +
+      '<section class="vq-simple-payment"><header class="vq-simple-header"><h2>Pagamento</h2><span class="vq-simple-state">Pagamento pendente</span></header>' +
+      '<section class="vq-simple-services"><h3>Serviço escolhido</h3><ul>' +
+      (window.VQPricing?.paymentLines?.(quote?.lines) || quote?.lines || []).map(line => '<li>' + esc(line) + '</li>').join('') +
+      '</ul></section><div class="vq-simple-values"><div><span>Valor da reserva</span><strong>' +
+      money(quote?.upfront_total) + '</strong></div><div><span>Pagar no dia do atendimento</span><strong>' +
+      money(quote?.remaining_due) + '</strong></div></div>' +
+      (payCfg.mode === 'test' ? '<p class="vq-simple-test">Modo de testes · sem cobrança real</p>' : '') +
+      '</section>' + referenceField() +
       '<label class="guest-check"><input type="checkbox" name="accept" required ' +
       (d.accept ? 'checked' : '') +
       '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>'
@@ -1344,16 +1348,9 @@
           '<div class="vq-booking-layout vq-single"><form id="guest-form" class="vq-booking-form" novalidate>' +
           body +
           '<p id="guest-error" class="form-error" tabindex="-1" role="alert"></p><button id="guest-next" class="btn primary guest-next' +
-          (last ? ' vq-pay-btn' : '') +
+          (last ? ' vq-simple-reserve' : '') +
           '" type="submit">' +
-          (last
-            ? payCfg.enabled
-              ? '🔒 Continuar para pagamento · ' + money(quote?.upfront_total)
-              : 'Enviar pedido'
-            : step === 3
-              ? 'Continuar'
-              : 'Continuar') +
-          ' →</button></form>' +
+          (last ? 'Reservar agora' : 'Continuar →') + '</button></form>' +
           '</div>' +
           policy(),
       );

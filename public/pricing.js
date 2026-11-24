@@ -261,5 +261,33 @@
       lines: reduction ? [...(q.lines || []), 'Campanha até 31/12: -40% no preço base do serviço'] : q.lines,
     };
   }
-  window.VQPricing = { quote, names, duration, applyRules, discountQuote, campaignActive };
+
+  // Presentation only: preserve the server's prices and selected options.
+  function paymentLines(lines) {
+    const result = [];
+    const add = value => { if (value && !result.includes(value)) result.push(value); };
+    let material = '', travel = '', stretch = false;
+    for (const raw of Array.isArray(lines) ? lines : []) {
+      const line = String(raw).trim();
+      if (/^(campanha|promoção|preçário atualizado|a cliente responsabiliza-se|aplicação anterior)/i.test(line)) continue;
+      if (/^(postiço viquissil|material de cachos|total do material|material da cliente|material viquissil)/i.test(line)) {
+        material = /^material da cliente/i.test(line) ? 'Material da cliente' : 'Material'; continue;
+      }
+      if (/^(com deslocação|deslocação|atendimento ao domicílio)/i.test(line)) { travel = 'Deslocação'; continue; }
+      if (/^(sem deslocação|atendimento sem deslocação)/i.test(line)) { travel = 'Sem deslocação'; continue; }
+      if (/^(preparação.*esticar|esticar (o )?cabelo)/i.test(line)) { stretch = true; continue; }
+      for (let part of line.split(/\s*·\s*/)) {
+        part = part.trim();
+        if (!part || /€|^grátis$|^\d+\s*(?:h(?:\d{1,2})?|min(?:utos)?)(?:\s+\d+\s*min)?$/i.test(part)) continue;
+        const thickness = part.match(/^\d+\s*voltas?\s*\(([^)]+)\)/i);
+        if (thickness) part = thickness[1][0].toUpperCase() + thickness[1].slice(1);
+        if (/^trança com postiço$/i.test(part)) part = 'Tranças soltas';
+        if (/^cachos na ponta$/i.test(part)) part = 'Cachos nas pontas';
+        add(part);
+      }
+    }
+    add(material); add(travel); if (stretch) add('Esticar o cabelo');
+    return result;
+  }
+  window.VQPricing = { quote, names, duration, applyRules, discountQuote, campaignActive, paymentLines };
 })();
