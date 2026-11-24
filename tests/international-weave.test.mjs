@@ -58,17 +58,17 @@ let q = specialQuote(config);
 assert.equal(q.total, 7000);
 assert.equal(q.service_total, 4000);
 assert.equal(q.material_total, 3000);
-assert.equal(q.service_deposit, 800);
-assert.equal(q.upfront_total, 3800);
-assert.equal(q.remaining_due, 3200);
+assert.equal(q.service_deposit, 400);
+assert.equal(q.upfront_total, 3400);
+assert.equal(q.remaining_due, 3600);
 q = specialQuote({ category_id: 9, weaveMaterial: 'own' });
 assert.equal(q.total, 4000);
-assert.equal(q.upfront_total, 800);
-assert.equal(q.remaining_due, 3200);
+assert.equal(q.upfront_total, 400);
+assert.equal(q.remaining_due, 3600);
 q = specialQuote({ ...config, stretch: true });
-assert.equal(q.total, 7500);
-assert.equal(q.service_total, 4500);
-assert.equal(q.upfront_total, 3900);
+assert.equal(q.total, 7000);
+assert.equal(q.service_total, 4000);
+assert.equal(q.upfront_total, 3400);
 assert.equal(q.remaining_due, 3600);
 await assert.rejects(async () => specialQuote({ ...config, weaveColor: 'pink' }));
 const db = structuredClone(initialState);
@@ -114,16 +114,16 @@ const result = await call(1, 'bookings', {
   sms_consent: true,
 });
 const b = db.bookings[0];
-assert.equal(b.total, 7000);
-assert.equal(b.commission, 800);
+assert.equal(b.total, 5400);
+assert.equal(b.commission, 240);
 assert.equal(b.material_total, 3000);
-assert.equal(b.upfront_total, 3800);
+assert.equal(b.upfront_total, 3240);
 assert.equal(db.users[0].phone, '+447911123456');
 await call(1, `bookings/${result.id}/confirm_payment`, { verified: true });
 assert.equal(db.finance.length, 2);
 assert.equal(
   db.finance.reduce((n, x) => n + x.incoming, 0),
-  3800,
+  3240,
 );
 await assert.rejects(() => call(1, `bookings/${result.id}/confirm_payment`, { verified: true }));
 assert.equal(db.finance.length, 2);
@@ -132,5 +132,5 @@ b.professional_id = 1;
 assert.equal(prepareSMS(db, new Date('2030-06-21T09:00:00Z')), 1);
 assert.equal(db.sms_outbox[0].to, '+447911123456');
 console.log(
-  'OK: international contacts preserve country codes, braid/twist share prices, mixed styles 5h–6h30, weave material paid in full plus service-only 20%, 38€ ledger split and correct UK SMS recipient.',
+  'OK: international contacts preserve country codes, braid/twist share prices, mixed styles 5h–6h30, weave material paid in full plus service-only 10%, 32,40€ ledger split and correct UK SMS recipient.',
 );
