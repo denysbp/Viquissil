@@ -131,7 +131,8 @@ assert(db.notifications.some((n) => n.kind === 'Combinação perfeita'));
 await assert.rejects(() => call(3, 'work-policy', { daily_limit: 2 }));
 await call(1, 'work-policy', { daily_limit: 2 });
 assert(!capacityFree(db, db.professionals[0], { ...b, id: 999, time: '15:00' }));
-assert(capacityFree(db, db.professionals[0], { ...b, id: 999, time: '17:00' }));
+assert(!capacityFree(db, db.professionals[0], { ...b, id: 999, time: '15:59', duration: 60 }));
+assert(capacityFree(db, db.professionals[0], { ...b, id: 999, time: '16:00', duration: 60 }));
 await call(1, 'work-policy', { daily_limit: 1 });
 // Independent coordinator powers do not approve the coordinator's own professional application.
 await call(1, 'team-access', { email: 'bia@test.invalid', grant: true });
@@ -211,7 +212,7 @@ const ps = await call(3, 'state', {}, 'GET');
 assert.equal(ps.bookings[0].client_photo, '/api/uploads/2');
 assert(!(await call(4, 'state', {}, 'GET')).bookings.some((x) => x.id === id));
 console.log(
-  'OK: 96 materials/extras combinations, full material + service-only deposit, locked categories, mandatory complete professional profile, one client/day, three-hour future buffer, mutual proposals, scoped combined roles, IBAN checksum, daily report upserts and permissions, demographic privacy, editable prices and durations, counterpart photos.',
+  'OK: 96 materials/extras combinations, full material + service-only deposit, locked categories, mandatory complete professional profile, one client/day, two-hour booking gap, mutual proposals, scoped combined roles, IBAN checksum, daily report upserts and permissions, demographic privacy, editable prices and durations, counterpart photos.',
 );
 
 const otherBooking = await call(2, 'bookings', { ...draft, date: '2030-06-26' });
