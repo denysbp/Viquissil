@@ -1112,7 +1112,38 @@ document.addEventListener('submit', (e) => {
     }
   });
 });
+function showPortfolioPhoto(url, label) {
+  if (!/^\/api\/uploads\//.test(url)) return;
+  const viewer = document.createElement('dialog');
+  viewer.setAttribute('aria-label', 'Fotografia do portefólio');
+  viewer.style.cssText = 'width:min(95vw,1000px);max-width:95vw;max-height:90vh;padding:12px;background:#171717;color:white;box-sizing:border-box;overflow:auto;text-align:center';
+  const closePhoto = document.createElement('button');
+  closePhoto.type = 'button';
+  closePhoto.setAttribute('aria-label', 'Fechar fotografia');
+  closePhoto.textContent = '✕';
+  closePhoto.style.cssText = 'display:block;position:sticky;top:0;margin:0 0 8px auto;width:48px;height:48px;border-radius:50%;border:0;background:white;color:#111;font-size:25px;cursor:pointer;z-index:1';
+  closePhoto.addEventListener('click', (event) => {
+    event.stopPropagation();
+    viewer.close();
+  });
+  const photo = document.createElement('img');
+  photo.src = url;
+  photo.alt = label || 'Fotografia do portefólio';
+  photo.style.cssText = 'display:block;max-width:100%;max-height:calc(85vh - 76px);object-fit:contain;margin:0 auto';
+  viewer.append(closePhoto, photo);
+  viewer.addEventListener('close', () => viewer.remove(), { once: true });
+  document.body.append(viewer);
+  viewer.showModal();
+  closePhoto.focus();
+}
 $('#modal').addEventListener('click', (e) => {
+  const portfolioPhoto = e.target.closest('[data-portfolio-photo]');
+  if (portfolioPhoto) {
+    e.preventDefault();
+    e.stopPropagation();
+    showPortfolioPhoto(portfolioPhoto.dataset.portfolioPhoto, portfolioPhoto.textContent.trim());
+    return;
+  }
   if (e.target === $('#modal')) {
     const r = $('#modal').getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
@@ -8919,7 +8950,9 @@ function applicationDetails43(key) {
       .filter((f) => /^\/api\/uploads\//.test(f.url))
       .map(
         (f) =>
-          `<a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name || 'Abrir trabalho')}</a>`,
+          (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''))
+            ? `<a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name || 'Abrir trabalho')}</a>`
+            : `<button type="button" class="btn" data-portfolio-photo="${esc(f.url)}">${esc(f.name || 'Abrir trabalho')}</button>`,
       )
       .join(
         '',
