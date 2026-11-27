@@ -389,7 +389,7 @@ function bookingTable(compact = false) {
     )
     .join(
       '',
-    )}</div><div class="table-scroll"><table><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>DATA E HORA</th><th>PROFISSIONAL</th><th>VALOR</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows.map((b, i) => `<tr><td><div class="person"><span class="avatar" style="--av:${['#f0e2dd', '#e9e3f0', '#e5ece4', '#f1e8d9'][i % 4]}">${initials(b.client_name)}</span><div><strong>${esc(b.client_name)}</strong><small>#VQ-${String(b.id).padStart(4, '0')} · Cliente #C-${String(b.client_id).padStart(4, '0')}<br>${esc(b.city)}${specificLocation(b)}${receivedStamp(b)}</small></div></div></td><td><strong>${esc(b.category)}</strong><div class="tiny" style="margin-top:4px">Ao domicílio</div></td><td><strong>${date(b.date)}</strong><div class="tiny" style="margin-top:4px">${esc(b.time)}</div></td><td>${b.professional_name ? `<div class="person"><span class="avatar" style="--av:#ede4e9;width:25px;height:25px;font-size:8px">${initials(b.professional_name)}</span>${esc(b.professional_name)}</div>` : '<span class="tiny">Por atribuir</span>'}</td><td><strong>${euro(b.total)}</strong></td><td>${badge(b.status)}</td><td><button data-booking="${b.id}" aria-label="Detalhes da marcação ${b.id}">${icon('chevron')}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Ainda não há marcações neste estado.</td></tr>'}</tbody></table></div><div class="table-footer"><span>A mostrar ${total ? 1 + (pageNumber - 1) * limit : 0}–${Math.min(pageNumber * limit, total)} de ${total} marcações</span><div class="pagination">${Array.from({ length: Math.ceil(total / limit) }, (_, i) => `<button data-pagination="${i + 1}" class="${pageNumber === i + 1 ? 'active' : ''}">${i + 1}</button>`).join('')}</div></div></section>`;
+    )}</div><div class="table-scroll"><table><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>DATA E HORA</th><th>PROFISSIONAL</th><th>Pagamento</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows.map((b, i) => `<tr><td><div class="person"><span class="avatar" style="--av:${['#f0e2dd', '#e9e3f0', '#e5ece4', '#f1e8d9'][i % 4]}">${initials(b.client_name)}</span><div><strong>${esc(b.client_name)}</strong><small>#VQ-${String(b.id).padStart(4, '0')} · Cliente #C-${String(b.client_id).padStart(4, '0')}<br>${esc(b.city)}${specificLocation(b)}${receivedStamp(b)}</small></div></div></td><td><strong>${esc(b.category)}</strong><div class="tiny" style="margin-top:4px">Ao domicílio</div></td><td><strong>${date(b.date)}</strong><div class="tiny" style="margin-top:4px">${esc(b.time)}</div></td><td>${b.professional_name ? `<div class="person"><span class="avatar" style="--av:#ede4e9;width:25px;height:25px;font-size:8px">${initials(b.professional_name)}</span>${esc(b.professional_name)}</div>` : '<span class="tiny">Por atribuir</span>'}</td><td>${bookingListAmounts(b)}</td><td>${badge(b.status)}</td><td><button data-booking="${b.id}" aria-label="Detalhes da marcação ${b.id}">${icon('chevron')}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Ainda não há marcações neste estado.</td></tr>'}</tbody></table></div><div class="table-footer"><span>A mostrar ${total ? 1 + (pageNumber - 1) * limit : 0}–${Math.min(pageNumber * limit, total)} de ${total} marcações</span><div class="pagination">${Array.from({ length: Math.ceil(total / limit) }, (_, i) => `<button data-pagination="${i + 1}" class="${pageNumber === i + 1 ? 'active' : ''}">${i + 1}</button>`).join('')}</div></div></section>`;
 }
 function bookingsPage() {
   return (
@@ -586,7 +586,7 @@ function personalDashboard() {
   );
 }
 function bookingCard(b) {
-  return `<article class="booking-card"><header><span class="tiny">#VQ-${String(b.id).padStart(4, '0')}</span>${badge(b.status)}</header><h3>${esc(b.category)}</h3>${receivedStamp(b)}${specificLocation(b)}<p>${icon('calendar')} ${date(b.date)} · ${esc(b.time)}<br>${icon('pin')} ${esc(b.city)}${b.professional_name ? '<br>' + icon('spark') + ' ' + esc(b.professional_name) : ''}</p><div class="price">${euro(b.total)}</div><div class="buttons"><button class="btn" data-booking="${b.id}">Ver detalhes ${icon('arrow')}</button>${S.user.role === 'professional' && b.status === 'pending' ? `<button class="btn primary" data-book-action="accept" data-id="${b.id}">Aceitar pedido</button>` : ''}</div></article>`;
+  return `<article class="booking-card"><header><span class="tiny">#VQ-${String(b.id).padStart(4, '0')}</span>${badge(b.status)}</header><h3>${esc(b.category)}</h3>${receivedStamp(b)}${specificLocation(b)}<p>${icon('calendar')} ${date(b.date)} · ${esc(b.time)}<br>${icon('pin')} ${esc(b.city)}${b.professional_name ? '<br>' + icon('spark') + ' ' + esc(b.professional_name) : ''}</p><div class="price">${bookingListAmounts(b)}</div><div class="buttons"><button class="btn" data-booking="${b.id}">Ver detalhes ${icon('arrow')}</button>${S.user.role === 'professional' && b.status === 'pending' ? `<button class="btn primary" data-book-action="accept" data-id="${b.id}">Aceitar pedido</button>` : ''}</div></article>`;
 }
 function requests() {
   const b = S.bookings.filter((x) => x.status === 'pending');
@@ -10973,7 +10973,7 @@ function paymentsPage96() {
     ) +
     (payError96 ? `<div class="notice notice-danger" role="alert">${esc(payError96)}</div>` : '') +
     (!data.stripe
-      ? '<div class="notice">A Stripe ainda não está configurada. Defina os segredos STRIPE_SECRET_KEY e STRIPE_WEBHOOK_SECRET no Cloudflare para ativar os pagamentos online. Os pedidos continuam a poder ser confirmados manualmente.</div>'
+      ? '<div class="notice">Pagamentos online indisponíveis. Pode confirmar os pagamentos manuais.</div>'
       : data.mode === 'test'
         ? '<div class="notice"><span class="vq-test-badge">Modo de testes</span> Pagamentos de teste — nenhum valor real é cobrado.</div>'
         : '') +
@@ -11010,11 +11010,11 @@ function paymentsPage96() {
       )
       .join(
         '',
-      )}</div><div class="table-scroll"><table class="vq-pay-table"><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>MARCAÇÃO</th><th>TOTAL</th><th>PAGO / A PAGAR</th><th>ESTADO</th><th></th></tr></thead><tbody>${
+      )}</div><div class="table-scroll"><table class="vq-pay-table"><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>MARCAÇÃO</th><th>RESERVA / INSCRIÇÃO</th><th>PAGAR NO DIA</th><th>ESTADO</th><th></th></tr></thead><tbody>${
       rows
         .map(
           (p) =>
-            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Total">${euro(p.booking?.total)}<small>Restante ${euro(p.remaining_due)}</small></td><td data-label="Pago / a pagar"><strong>${euro(p.amount)}</strong><small>${p.kind === 'workshop' ? 'Inscrição · valor total' : `Sinal ${euro(p.deposit_amount)}${p.material_total ? ' + material ' + euro(p.material_total) : ''}`}</small></td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
+            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Reserva / inscrição"><strong>${euro(p.amount)}</strong></td><td data-label="Pagar no dia">${euro(p.remaining_due ?? 0)}</td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
         )
         .join('') || '<tr><td colspan="7" class="empty">Sem pagamentos neste estado.</td></tr>'
     }</tbody></table></div></section>`
@@ -11377,25 +11377,63 @@ window.addEventListener(
   true,
 );
 
+function bookingListAmounts(b) {
+  if (b.vip || !['admin', 'professional'].includes(S.user.role)) return euro(b.total);
+  return '<small>Reserva · ' + euro(dueNow(b)) + '</small><br><small>No dia · ' + euro(remainingDue(b)) + '</small>';
+}
+
+function bookingSummary(b) {
+  let lines = [];
+  try { lines = Array.isArray(b.options) ? b.options : JSON.parse(b.options || '[]'); } catch {}
+  const selected = window.VQPricing.paymentLines(Array.isArray(lines) ? lines : []);
+  return '<section class="vq-simple-services"><h3>Serviço</h3><ul>' +
+    (selected.length ? selected : [b.category]).map(line => '<li>' + esc(line) + '</li>').join('') +
+    '</ul></section><div class="vq-simple-values"><div><span>Valor da reserva</span><strong>' + euro(dueNow(b)) +
+    '</strong></div><div><span>Pagar no dia do atendimento</span><strong>' + euro(remainingDue(b)) +
+    '</strong></div></div>';
+}
+
+function staffBookingDetail(b) {
+  const box = $('#modal');
+  const closeButton = box.querySelector('[data-action="close"]');
+  const more = document.createElement('details');
+  more.className = 'panel';
+  more.innerHTML = '<summary>Gerir marcação</summary>';
+  // Keep existing role-authorized forms and service documents with their event handlers.
+  for (const node of Array.from(box.children)) {
+    if (node !== closeButton) more.append(node);
+  }
+  more.querySelectorAll('.vq-paybox, .payment-breakdown, .summary-row, .signal-highlight, .payment-bank').forEach(node => node.remove());
+  const state = payState96(b);
+  const contact = [b.client_name, b.client_phone, b.address || b.city].filter(Boolean).map(esc).join(' · ');
+  box.insertAdjacentHTML('beforeend', '<section class="vq-simple-payment"><header><h2>Marcação</h2>' +
+    badge(b.status) + '</header><p><strong>' + date(b.date) + ' · ' + esc(b.time) + '</strong><br>' +
+    contact + (S.user.role === 'admin' ? '<br>Profissional · ' + esc(b.professional_name || 'Por atribuir') : '') +
+    '</p><header class="vq-simple-header"><h3>Pagamento</h3>' +
+    (state ? '<span class="vq-simple-state ' + state + '">' + esc(payLabels96[state]) + '</span>' : '') +
+    '</header>' + bookingSummary(b) +
+    (S.user.role === 'admin' && b.stripe_attention ? '<p class="notice notice-danger">' + esc(b.stripe_attention) + '</p>' : '') +
+    (S.payments_online && S.payments_mode === 'test' ? '<p class="vq-simple-test">Modo de testes · sem cobrança real</p>' : '') + '</section>');
+  box.append(more);
+  box.scrollTop = 0;
+}
+
 // Normal customer reservations awaiting payment: show only the payment card.
 const detailBeforeSimplePayment114 = detail;
 detail = (id) => {
   const b = S?.bookings?.find(row => row.id === Number(id));
+  if (b && !b.vip && (S.user.role === 'admin' || (S.user.role === 'professional' && b.client_id !== S.user.id))) {
+    detailBeforeSimplePayment114(id);
+    return staffBookingDetail(b);
+  }
   const state = b && payState96(b);
   if (!b || b.vip || S.user.role !== 'client' || b.client_id !== S.user.id ||
       !['pending', 'failed', 'expired', 'processing'].includes(state)) return detailBeforeSimplePayment114(id);
-  let lines = [];
-  try { lines = JSON.parse(b.options || '[]'); } catch {}
-  const selected = window.VQPricing.paymentLines(lines);
   const button = state !== 'processing' ? '<button type="button" class="btn primary vq-simple-reserve" ' +
     (S.payments_online ? 'data-pay-booking96' : 'data-simple-manual114') + '="' + b.id + '">Reservar agora</button>' : '';
   modal('<section class="vq-simple-payment"><header class="vq-simple-header"><h2>Pagamento</h2>' +
     '<span class="vq-simple-state ' + state + '" role="status">' + esc(payLabels96[state]) + '</span></header>' +
-    '<section class="vq-simple-services"><h3>Serviço</h3><ul>' +
-    (selected.length ? selected : [b.category]).map(line => '<li>' + esc(line) + '</li>').join('') +
-    '</ul></section><div class="vq-simple-values"><div><span>Valor da reserva</span><strong>' + euro(dueNow(b)) +
-    '</strong></div><div><span>Pagar no dia do atendimento</span><strong>' + euro(remainingDue(b)) +
-    '</strong></div></div>' + button +
+    bookingSummary(b) + button +
     (S.payments_online && S.payments_mode === 'test' ? '<p class="vq-simple-test">Modo de testes · sem cobrança real</p>' : '') +
     '</section>');
 };
