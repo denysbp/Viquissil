@@ -389,7 +389,7 @@ function bookingTable(compact = false) {
     )
     .join(
       '',
-    )}</div><div class="table-scroll"><table><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>DATA E HORA</th><th>PROFISSIONAL</th><th>Pagamento</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows.map((b, i) => `<tr><td><div class="person"><span class="avatar" style="--av:${['#f0e2dd', '#e9e3f0', '#e5ece4', '#f1e8d9'][i % 4]}">${initials(b.client_name)}</span><div><strong>${esc(b.client_name)}</strong><small>#VQ-${String(b.id).padStart(4, '0')} · Cliente #C-${String(b.client_id).padStart(4, '0')}<br>${esc(b.city)}${specificLocation(b)}${receivedStamp(b)}</small></div></div></td><td><strong>${esc(b.category)}</strong><div class="tiny" style="margin-top:4px">Ao domicílio</div></td><td><strong>${date(b.date)}</strong><div class="tiny" style="margin-top:4px">${esc(b.time)}</div></td><td>${b.professional_name ? `<div class="person"><span class="avatar" style="--av:#ede4e9;width:25px;height:25px;font-size:8px">${initials(b.professional_name)}</span>${esc(b.professional_name)}</div>` : '<span class="tiny">Por atribuir</span>'}</td><td>${bookingListAmounts(b)}</td><td>${badge(b.status)}</td><td><button data-booking="${b.id}" aria-label="Detalhes da marcação ${b.id}">${icon('chevron')}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Ainda não há marcações neste estado.</td></tr>'}</tbody></table></div><div class="table-footer"><span>A mostrar ${total ? 1 + (pageNumber - 1) * limit : 0}–${Math.min(pageNumber * limit, total)} de ${total} marcações</span><div class="pagination">${Array.from({ length: Math.ceil(total / limit) }, (_, i) => `<button data-pagination="${i + 1}" class="${pageNumber === i + 1 ? 'active' : ''}">${i + 1}</button>`).join('')}</div></div></section>`;
+    )}</div><div class="table-scroll"><table><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>DATA E HORA</th><th>PROFISSIONAL</th><th>Pagamento</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows.map((b, i) => `<tr><td><div class="person"><span class="avatar" style="--av:${['#f0e2dd', '#e9e3f0', '#e5ece4', '#f1e8d9'][i % 4]}">${initials(b.client_name)}</span><div><strong class="${S.user.role === 'admin' && (messageDue(b,'confirmation') || messageDue(b,'reminder')) ? 'contact-due' : ''}">${esc(b.client_name)}</strong><small>#VQ-${String(b.id).padStart(4, '0')} · Cliente #C-${String(b.client_id).padStart(4, '0')}<br>${esc(b.city)}${specificLocation(b)}${receivedStamp(b)}</small></div></div></td><td><strong>${esc(b.category)}</strong><div class="tiny" style="margin-top:4px">Ao domicílio</div></td><td><strong>${date(b.date)}</strong><div class="tiny" style="margin-top:4px">${esc(b.time)}</div></td><td>${b.professional_name ? `<div class="person"><span class="avatar" style="--av:#ede4e9;width:25px;height:25px;font-size:8px">${initials(b.professional_name)}</span>${esc(b.professional_name)}</div>` : '<span class="tiny">Por atribuir</span>'}</td><td>${bookingListAmounts(b)}</td><td>${badge(b.status)}</td><td><button data-booking="${b.id}" aria-label="Detalhes da marcação ${b.id}">${icon('chevron')}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Ainda não há marcações neste estado.</td></tr>'}</tbody></table></div><div class="table-footer"><span>A mostrar ${total ? 1 + (pageNumber - 1) * limit : 0}–${Math.min(pageNumber * limit, total)} de ${total} marcações</span><div class="pagination">${Array.from({ length: Math.ceil(total / limit) }, (_, i) => `<button data-pagination="${i + 1}" class="${pageNumber === i + 1 ? 'active' : ''}">${i + 1}</button>`).join('')}</div></div></section>`;
 }
 function bookingsPage() {
   return (
@@ -462,7 +462,7 @@ function finance() {
       'Valores e clientes das marcações confirmadas.',
       btn('Exportar Excel', 'export-finance', 'down'),
     ) +
-    `<div class="notice">Atendimentos das profissionais contam a percentagem da Viquissil. Os teus atendimentos contam o total. Workshops contam apenas inscrições pagas confirmadas.</div>` +
+    `<div class="notice">Atendimentos das profissionais contam a percentagem da Viquissil. Workshops contam apenas inscrições pagas confirmadas.</div>` +
     financeMetrics75() +
     `<section class="panel"><div class="table-toolbar"><h3>Movimentos financeiros</h3></div><div class="table-scroll"><table><thead><tr><th>DATA / ID</th><th>CATEGORIA</th><th>DESCRIÇÃO</th><th>ENTRADA</th><th>SAÍDA</th><th>MÉTODO</th><th>MARCAÇÃO</th><th>RESPONSÁVEL</th></tr></thead><tbody>${f.map((x) => `<tr><td>${new Date(x.created).toLocaleDateString('pt-PT')}<div class="tiny">#M-${x.id}</div></td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td style="color:var(--green)">${x.incoming ? euro(x.incoming) : '—'}</td><td>${x.outgoing ? euro(x.outgoing) : '—'}</td><td>${esc(x.method)}</td><td>#VQ-${x.booking_id}</td><td>#U-${x.responsible}</td></tr>`).join('')}</tbody></table></div></section>`
   );
@@ -761,7 +761,7 @@ document.addEventListener('click', (e) => {
             .filter((x) => x.client_id === u.id)
             .map(
               (x) =>
-                `<p class="detail-list">#${x.id} · ${esc(x.category)} · ${date(x.date)} ${badge(x.status)}</p>`,
+                `<button class="vq-agenda-row" data-booking="${x.id}"><strong>${date(x.date)} · ${esc(x.time)}</strong><span>${esc(x.category)} · ${esc(x.professional_name || 'Por atribuir')}</span>${badge(x.status)}</button>`,
             )
             .join('') || '<p>Sem marcações.</p>'
         }`,
@@ -1135,7 +1135,7 @@ const oldNav = navItems,
 navItems = () => {
   const n = oldNav();
   if (S.user.role === 'admin')
-    n.splice(1, 0, ['regions', 'pin', 'Distritos'], ['marketing', 'chart', 'Marketing']);
+    n.splice(1, 0, ['regions', 'users', 'Comunidade'], ['marketing', 'chart', 'Marketing']);
   if (S.user.role === 'staff')
     return [
       ['marketing', 'chart', 'Relatórios de marketing'],
@@ -1276,7 +1276,7 @@ function regions() {
     ['Número de workshops', m.workshops || 0, 'calendar', 'Inscrições confirmadas', 'workshops'],
   ];
   return (
-    head('Lisboa e Margem Sul.', '') +
+    head('Comunidade', '') +
     `<div class="stats">${rows.map(([label, value, ic, note, destination]) => `<${destination ? 'button' : 'div'} class="stat ${destination ? 'stat-link' : ''}" ${destination ? `data-page="${destination}"` : ''}><div class="stat-head">${label}<span class="bubble">${icon(ic)}</span></div><strong>${value}</strong><small>${note}</small></${destination ? 'button' : 'div'}>`).join('')}</div><section class="panel"><table><thead><tr><th>Zona de atendimento</th><th>Clientes confirmados</th><th>Profissionais aprovadas</th></tr></thead><tbody>${districts.map((d) => `<tr><td>${d}</td><td>${m.client_zones?.[d] || 0}</td><td>${pros.filter((p) => p.city === d).length}</td></tr>`).join('')}</tbody></table></section>`
   );
 }
@@ -1967,7 +1967,7 @@ catalog = () =>
 const appNavIds = {
   client: ['dashboard', 'services', 'bookings', 'profile'],
   professional: ['dashboard', 'requests', 'agenda', 'profile'],
-  admin: ['dashboard', 'agenda', 'regions', 'finance'],
+  admin: ['dashboard', 'agenda', 'viquissil-agenda'],
   staff: ['marketing', 'profile'],
 };
 let installEvent = null;
@@ -1985,13 +1985,13 @@ render = () => {
     ids = appNavIds[S.user.role] || ['dashboard', 'profile'];
   const selected = ids.map((id) => nav.find((n) => n[0] === id)).filter(Boolean);
   const short = {
-    agenda: 'Agenda',
+    agenda: S.user.role === 'admin' ? 'Agenda pessoal' : 'Agenda',
     dashboard: 'Início',
     services: 'Reservar',
     bookings: 'Marcações',
     profile: 'Perfil',
     requests: 'Pedidos',
-    regions: 'Distritos',
+    regions: 'Comunidade',
     finance: 'Finanças',
     marketing: 'Relatórios',
   };
@@ -2656,10 +2656,7 @@ async function startCloud() {
   try {
     cloudIdentity = await api('identity');
     const params = new URLSearchParams(location.search);
-    if (params.has('convite_vip')) {
-      await vipInvitationPage74(params.get('convite_vip'));
-      return;
-    }
+    if (params.has('convite_vip') || params.has('vip')) { location.replace('/?reservar=1'); return; }
     const onboard = params.get('onboard'),
       workshop = params.get('workshop'),
       portfolio = params.get('portfolio');
@@ -2673,6 +2670,18 @@ async function startCloud() {
     ) {
       S = null;
       login();
+      return;
+    }
+    if (cloudIdentity.registered && params.has('meu_painel')) {
+      const panel = sessionStorage.getItem('vq-booking-return-panel');
+      sessionStorage.removeItem('vq-booking-return-panel');
+      if (['professional','client','mentor','coordinator','staff'].includes(panel)) selectedPanel = panel;
+      try { S = await api('state'); } catch (error) {
+        if (!selectedPanel || error.status !== 403) throw error;
+        selectedPanel = ''; S = await api('state');
+      }
+      page = S.user.role === 'staff' ? 'marketing' : 'dashboard';
+      render();
       return;
     }
     if (cloudIdentity.registered && params.has('painel_cliente')) {
@@ -3057,7 +3066,7 @@ function operationsPanel() {
   const rows = [...S.bookings].sort((a, b) => (a.created || '').localeCompare(b.created || ''));
   return (
     head(
-      'Confirmar marcações.',
+      'Marcações por tratar',
       '1. Verifique o sinal. 2. Escolha a profissional e confirme a marcação.',
     ) +
     `<section class="panel"><h2>Pedidos a tratar</h2>${
@@ -3065,7 +3074,7 @@ function operationsPanel() {
         .filter((b) => ['awaiting_payment', 'pending'].includes(b.status))
         .map(
           (b) =>
-            `<article class="workshop-application"><h3>${esc(b.client_name)} · #${requestRef(b)}</h3>${receivedStamp(b)}${specificLocation(b)}<p>${esc(b.client_phone || 'Sem telefone')} · ${esc(b.date)} às ${esc(b.time)} · ${esc(b.city)}</p><p>${b.payment_status === 'confirmed' ? '✓ Sinal verificado · falta atribuir profissional' : 'Sinal por verificar: ' + euro(dueNow(b))}</p><button class="btn primary confirmation-main" data-booking="${b.id}">${b.payment_status === 'confirmed' ? 'ESCOLHER PROFISSIONAL E CONFIRMAR' : 'VERIFICAR SINAL E APROVAR PEDIDO'} →</button></article>`,
+            `<article class="workshop-application"><h3>${esc(b.client_name)} · #${requestRef(b)}</h3>${receivedStamp(b)}${specificLocation(b)}<p>${esc(b.client_phone || 'Sem telefone')} · ${esc(b.date)} às ${esc(b.time)} · ${esc(b.city)}</p><p>${b.payment_status === 'confirmed' ? '✓ Sinal verificado · falta atribuir profissional' : 'Sinal por verificar: ' + euro(dueNow(b))}</p><button class="btn primary confirmation-main" data-booking="${b.id}">${b.payment_status === 'confirmed' ? 'Atribuir profissional' : 'Ver pagamento'} →</button></article>`,
         )
         .join('') || '<p>Não há pedidos pendentes.</p>'
     }</section><section class="panel"><h2>Histórico de pedidos</h2>${
@@ -3092,7 +3101,7 @@ dashboard = () =>
 const accessSettings = settings;
 settings = () =>
   accessSettings() +
-  `<section class="panel"><h2>Apoio à gestão</h2><p>A pessoa precisa primeiro de criar uma conta de cliente. Depois, indique o e-mail dessa conta. Terá acesso a pedidos, contactos das clientes e aprovação de profissionais; não verá finanças, faturação, despesas nem as suas definições.</p><form id="team-access-form">${input('email', 'E-mail da conta', 'email')}<button type="submit" class="btn primary">Dar acesso de apoio à gestão</button></form><h3>Acessos atuais</h3>${(S.team || []).map((u) => `<p>${esc(u.name)} · ${esc(u.email)} <button class="btn" data-revoke-team="${esc(u.email)}">Revogar acesso</button></p>`).join('') || '<p>Ainda sem assistentes.</p>'}</section>`;
+  `<section class="panel"><h2>Apoio à gestão</h2><p>A pessoa precisa primeiro de criar uma conta de cliente. Depois, indique o e-mail dessa conta. Terá acesso a pedidos, contactos das clientes; não verá finanças, faturação, despesas nem as suas definições.</p><form id="team-access-form">${input('email', 'E-mail da conta', 'email')}<button type="submit" class="btn primary">Dar acesso de apoio à gestão</button></form><h3>Acessos atuais</h3>${(S.team || []).map((u) => `<p>${esc(u.name)} · ${esc(u.email)} <button class="btn" data-revoke-team="${esc(u.email)}">Revogar acesso</button></p>`).join('') || '<p>Ainda sem assistentes.</p>'}</section>`;
 const operationDetail = detail;
 detail = (id) => {
   operationDetail(id);
@@ -3922,7 +3931,7 @@ navItems = () => {
 };
 const accessHome = dashboard;
 dashboard = () =>
-  `<section class="panel"><h2>Acessos e permissões</h2><p>Só a direção e o apoio autorizado podem aprovar profissionais. Escolher «Sou profissional» não dá acesso aos pedidos das clientes.</p><div class="buttons"><button class="btn primary confirmation-main" data-page="recruitment">APROVAR OU RECUSAR PROFISSIONAIS →</button><button class="btn" data-page="settings">DAR / REMOVER ACESSO AO ASSISTENTE →</button></div><p>O assistente pode verificar sinais de 10%, confirmar marcações e analisar candidaturas. Não tem acesso às finanças.</p></section>` +
+  `<section class="panel"><h2>Acessos e permissões</h2><p>Só a direção pode aprovar profissionais. Escolher «Sou profissional» não dá acesso aos pedidos das clientes.</p><div class="buttons"><button class="btn primary confirmation-main" data-page="recruitment">APROVAR OU RECUSAR PROFISSIONAIS →</button><button class="btn" data-page="settings">DAR / REMOVER ACESSO AO ASSISTENTE →</button></div><p>O assistente pode verificar sinais de 10%, confirmar marcações. Não tem acesso às finanças.</p></section>` +
   accessHome();
 const workshopWithReturn = workshopPanel;
 workshopPanel = () =>
@@ -3969,7 +3978,7 @@ availability = () => {
       'A sua agenda disponível.',
       'Só os horários que autorizar podem ser confirmados automaticamente após verificação do sinal.',
     ) +
-    `<section class="panel"><form id="live-schedule-form"><label class="choice-small"><input name="available" type="checkbox" ${p.available ? 'checked' : ''}> Estou disponível para novos pedidos</label><h2>Zonas de atendimento</h2><p>Lisboa e Margem Sul. Podes aceitar ou recusar cada pedido.</p><input type="hidden" name="zones" value="Lisboa"><input type="hidden" name="zones" value="Margem Sul"><label class="choice-small"><input name="instant" type="checkbox" ${a.instant ? 'checked' : ''}> Autorizo a confirmação automática nestes horários, apenas depois de a direção verificar o sinal de 10%.</label><h2>Dias de trabalho *</h2><div class="time-options">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label class="guided-option"><input name="weekdays" type="checkbox" value="${i}" ${a.weekdays.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div><div class="form-grid">${input('start', 'Início *', 'time', a.start)}${input('end', 'Fim *', 'time', a.end)}${input('breakStart', 'Início da pausa (opcional)', 'time', a.breakStart, false)}${input('breakEnd', 'Fim da pausa (opcional)', 'time', a.breakEnd, false)}${input('fallbackMinutes', 'Duração para serviços sem tempo definido (minutos; 0 desativa)', 'number', a.fallbackMinutes || '0')}</div><label class="field">Dias de ausência (opcional, AAAA-MM-DD separados por vírgulas)<textarea name="daysOff">${esc(a.daysOff.join(', '))}</textarea></label><p>Limite atual: ${S.daily_limit || 1} cliente por dia. Intervalo mínimo de 3h entre serviços quando a direção ativar duas clientes por dia. Só aparecem vagas dentro da sua agenda.</p><p class="form-error" role="alert"></p><button class="btn primary confirmation-main" type="submit">GUARDAR AGENDA E AUTORIZAÇÃO →</button></form></section>`
+    `<section class="panel"><form id="live-schedule-form"><label class="choice-small"><input name="available" type="checkbox" ${p.available ? 'checked' : ''}> Estou disponível para novos pedidos</label><h2>Zonas de atendimento</h2><p>Lisboa e Margem Sul. Podes aceitar ou recusar cada pedido.</p><input type="hidden" name="zones" value="Lisboa"><input type="hidden" name="zones" value="Margem Sul"><label class="choice-small"><input name="instant" type="checkbox" ${a.instant ? 'checked' : ''}> Autorizo a confirmação automática nestes horários, apenas depois de a direção verificar o sinal de 10%.</label><h2>Dias de trabalho *</h2><div class="time-options">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label class="guided-option"><input name="weekdays" type="checkbox" value="${i}" ${a.weekdays.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div><div class="form-grid">${input('start', 'Início *', 'time', a.start)}${input('end', 'Fim *', 'time', a.end)}${input('breakStart', 'Início da pausa (opcional)', 'time', a.breakStart, false)}${input('breakEnd', 'Fim da pausa (opcional)', 'time', a.breakEnd, false)}${input('fallbackMinutes', 'Duração para serviços sem tempo definido (minutos; 0 desativa)', 'number', a.fallbackMinutes || '0')}</div><label class="field">Dias de ausência (opcional, AAAA-MM-DD separados por vírgulas)<textarea name="daysOff">${esc(a.daysOff.join(', '))}</textarea></label><p>Limite atual: ${S.daily_limit || 1} cliente por dia. Intervalo mínimo de 2h entre serviços quando a direção ativar duas clientes por dia. Só aparecem vagas dentro da sua agenda.</p><p class="form-error" role="alert"></p><button class="btn primary confirmation-main" type="submit">GUARDAR AGENDA E AUTORIZAÇÃO →</button></form></section>`
   );
 };
 const customizeBeforeLive = customize;
@@ -4880,17 +4889,8 @@ function quotesPanel(admin = S.user.role === 'admin') {
   const rows = S.service_quotes || [];
   return `<section class="panel"><h2>${admin ? 'Pedidos de orçamento' : 'Os meus pedidos de orçamento'}</h2>${rows.map((q) => `<article class="workshop-application"><h3>${esc(S.catalog.find((c) => c.id === q.category_id)?.name)} · ${esc(q.name)}</h3>${receivedStamp(q)}${specificLocation(q)}<p>${esc(q.notes)}</p><p>${esc(q.status)}${q.vip ? ' · VIP com Iliana' : ''}</p>${q.stretch ? '<p>Inclui preparação: esticar o cabelo, mais 30 min. Preparação gratuita nos serviços normais (no VIP, aplica-se a tarifa horária de Iliana).</p>' : ''}${q.total ? `<p><strong>${euro(q.total)}</strong> · ${window.VQPricing.duration(q.duration)}</p>` : ''}${admin && q.status !== 'Aceite' ? `<form class="service-quote-price" data-id="${q.id}"><label class="field">Preço total (€)${q.vip ? ' (calculado automaticamente a 100 €/h + deslocação)' : ''}<input name="total" type="number" step="0.01" min="0.01" value="${q.total ? q.total / 100 : 1}" required></label><label class="field">Duração prevista (horas) *<input name="hours" type="number" step="0.25" min="0.25" max="12" required></label>${q.vip ? '<label class="field">Deslocação<select name="city"><option>Lisboa</option><option>Setúbal</option><option>Portugal continental</option></select></label>' : ''}<button class="btn primary" type="submit">Enviar orçamento</button><p role="alert" class="form-error"></p></form>` : !admin && q.status === 'Orçamento enviado' ? `<button class="btn primary" data-accept-quote="${q.id}">Aceitar orçamento e escolher data →</button>` : ''}</article>`).join('') || '<p>Sem pedidos.</p>'}</section>`;
 }
-const dashboardBeforeExtra = dashboard;
-dashboard = () =>
-  `<section class="panel"><h2>O seu atendimento pessoal</h2><button class="btn primary confirmation-main" data-page="vip">MARCAÇÕES DA ILIANA · CLIENTES VIP →</button><button class="btn" data-page="servicequotes">Ver pedidos de orçamento</button></section>` +
-  dashboardBeforeExtra();
 const personalBeforeQuotes = personalDashboard;
-personalDashboard = () =>
-  personalBeforeQuotes() +
-  quotesPanel(false) +
-  (S.vip_access
-    ? '<section class="panel"><button class="btn" data-open-vip>O meu espaço VIP com Iliana →</button></section>'
-    : '');
+personalDashboard = () => personalBeforeQuotes() + quotesPanel(false);
 window.addEventListener('input', (e) => {
   const f = e.target.closest('#vip-manual-form');
   if (!f) return;
@@ -5605,13 +5605,12 @@ function peopleDecisions() {
 dashboard = () =>
   head('Direção', '') +
   `<div class="quick-actions">${[
-    ['operations', 'Confirmar marcações'],
+    ['viquissil-agenda', 'Agenda Viquissil'],
     ['recruitment', 'Profissionais'],
     ['workshops', 'Workshops'],
     ['clients', 'Clientes'],
-    ['vip', 'Marcações da Iliana'],
     ['settings', 'Acessos'],
-    ['mentors', 'Mentoras'],
+    ['regions', 'Comunidade'],
     ['finance', 'Finanças'],
     ['cleanup', 'Limpar testes'],
     ['trash', 'Lixeira e histórico'],
@@ -6104,7 +6103,7 @@ function audiencePanel() {
   );
 }
 function adminSettingsExtras() {
-  return `<section class="panel"><h2>Dados bancários para os pedidos</h2><form id="payment-details-form">${input('iban', 'IBAN', 'text', S.payment_iban || '', false)}${input('name', 'Titular', 'text', S.payment_name || '', false)}<button type="submit" class="btn primary">Guardar dados bancários</button><p role="alert" class="form-error"></p></form></section><section class="panel"><h2>Acesso ao marketing</h2><form id="marketing-access-form">${input('email', 'E-mail da pessoa *', 'email')}<button class="btn primary" type="submit">Dar acesso ao marketing</button><p role="alert" class="form-error"></p></form>${(S.marketing_team || []).map((u) => `<p>${esc(u.name)} · ${esc(u.email)} <button class="btn" data-revoke-marketer="${esc(u.email)}">Remover acesso</button></p>`).join('')}</section><section class="panel"><h2>Capacidade diária</h2><form id="work-policy-form"><label class="field">Clientes por profissional por dia<select name="daily_limit"><option value="1" ${(S.daily_limit || 1) === 1 ? 'selected' : ''}>1 cliente (atual)</option><option value="2" ${S.daily_limit === 2 ? 'selected' : ''}>2 clientes (ativar futuramente)</option></select></label><p>Intervalo mínimo entre serviços: 3 horas.</p><button class="btn" type="submit">Guardar limite</button><p role="alert" class="form-error"></p></form></section>`;
+  return `<section class="panel"><h2>Dados bancários para os pedidos</h2><form id="payment-details-form">${input('iban', 'IBAN', 'text', S.payment_iban || '', false)}${input('name', 'Titular', 'text', S.payment_name || '', false)}<button type="submit" class="btn primary">Guardar dados bancários</button><p role="alert" class="form-error"></p></form></section><section class="panel"><h2>Acesso ao marketing</h2><form id="marketing-access-form">${input('email', 'E-mail da pessoa *', 'email')}<button class="btn primary" type="submit">Dar acesso ao marketing</button><p role="alert" class="form-error"></p></form>${(S.marketing_team || []).map((u) => `<p>${esc(u.name)} · ${esc(u.email)} <button class="btn" data-revoke-marketer="${esc(u.email)}">Remover acesso</button></p>`).join('')}</section><section class="panel"><h2>Capacidade diária</h2><form id="work-policy-form"><label class="field">Clientes por profissional por dia<select name="daily_limit"><option value="1" ${(S.daily_limit || 1) === 1 ? 'selected' : ''}>1 cliente (atual)</option><option value="2" ${S.daily_limit === 2 ? 'selected' : ''}>2 clientes (ativar futuramente)</option></select></label><p>Intervalo mínimo entre serviços: 2 horas.</p><button class="btn" type="submit">Guardar limite</button><p role="alert" class="form-error"></p></form></section>`;
 }
 const operationalSettings = settings;
 settings = () => operationalSettings() + (S.user.role === 'admin' ? adminSettingsExtras() : '');
@@ -6163,7 +6162,7 @@ function scheduleCalendar() {
   );
   const dayJobs = jobs.filter((b) => b.date === agendaDay);
   return (
-    head('A minha agenda', '') +
+    head('Agenda pessoal', '') +
     `<section class="panel"><div class="calendar-heading"><button class="btn" data-agenda-shift="-1" aria-label="Mês anterior">←</button><h2>${esc(first.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' }))}</h2><button class="btn" data-agenda-shift="1" aria-label="Mês seguinte">→</button></div><div class="calendar-grid">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((x) => `<strong>${x}</strong>`).join('')}${'<span></span>'.repeat(offset)}${Array.from(
       { length: last },
       (_, i) => {
@@ -6504,6 +6503,7 @@ function accessPanel() {
 const vq30_accessNav = navItems;
 navItems = () => {
   const n = vq30_accessNav();
+  if (S.user.role === 'admin') n.push(['viquissil-agenda', 'calendar', 'Agenda Viquissil']);
   if (S.user.role === 'admin') n.push(['panel-access', 'users', 'Acessos por e-mail']);
   if (vipMode && S.user.role === 'admin') n.push(['vip-client', 'users', 'Cliente VIP']);
   return n;
@@ -6519,7 +6519,7 @@ const vq30_accessRender = render;
 render = () => {
   vq30_accessRender();
   if (!S) return;
-  const roles = S.panel_roles || [];
+  const roles = (S.panel_roles || []).filter(role => S.user.role !== 'admin' || role !== 'mentor');
   if (roles.length > 1) {
     const html = `<section class="panel panel-switcher"><h2>Os meus painéis</h2><div class="quick-actions">${roles.map((r) => `<button class="btn ${r === (selectedPanel || S.user.role) ? 'primary' : ''}" data-switch-panel="${r}">${panelLabels[r]}</button>`).join('')}</div></section>`;
     $('.content,.journey-body')?.insertAdjacentHTML('afterbegin', html);
@@ -9800,6 +9800,7 @@ window.addEventListener(
 const loginBefore52 = login;
 login = () =>
   window.VQGuest.open({
+    panelUrl: cloudIdentity?.registered ? '/?meu_painel=1' : null,
     clientAuthenticated: !!cloudIdentity?.authenticated,
     clientSignIn: () => {
       location.href = signInFor('/?finalizar_reserva=1');
@@ -10004,7 +10005,7 @@ myAgenda = () => {
   const controls = `<div class="agenda-controls65"><button class="btn" data-personal-new65>+ Pessoal</button><button class="btn ${agendaMode65 === 'day' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="day">Dia</button><button class="btn ${agendaMode65 === 'week' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="week">Semana</button><button class="btn ${agendaMode65 === 'hours' ? 'primary' : ''}" data-agenda-mode65="hours">Horas</button></div>`;
   if (agendaMode65 === 'hours') return controls + agendaBefore65();
   return (
-    head('A minha agenda', '') +
+    head('Agenda pessoal', '') +
     controls +
     `<section class="agenda-overview65"><button class="btn" type="button" data-month-toggle46>Calendário mensal ▾</button>${monthOpen46 ? calendarMonth46() : ''}<nav><button class="btn" data-agenda-shift43="${agendaMode65 === 'week' ? -7 : -1}">‹</button><label>Escolher data<input type="date" data-overview-date65 value="${date}"></label><button class="btn" data-agenda-today43>Hoje</button><button class="btn" data-agenda-shift43="${agendaMode65 === 'week' ? 7 : 1}">›</button></nav>${days
       .map((day) => {
@@ -10223,24 +10224,10 @@ myAgenda = () => {
     days =
       agendaMode65 === 'day' ? [day] : Array.from({ length: 7 }, (_, i) => dayShift43(monday, i)),
     view = S.ceo_calendar || { start: '08:00', end: '21:00', interval: 60 };
-  return `<section class="ceo-calendar67"><header class="ceo-brand67"><h1><img class="ceo-logo69" src="/assets/viquissil-original.png?v=black-1" alt="Viquissil — Serviços de beleza"></h1><p>Calendário CEO</p></header><div class="ceo-tools67"><button class="btn" data-personal-new65>+ Pessoal</button><button class="btn ${agendaMode65 === 'day' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="day">Dia</button><button class="btn ${agendaMode65 === 'week' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="week">Semana</button><button class="btn ${monthOpen46 ? 'primary' : ''}" data-month-toggle46 aria-expanded="${monthOpen46}">Mês</button></div><nav class="ceo-navigation67"><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? -1 : -7}" aria-label="Período anterior">‹</button><label><input type="date" aria-label="Data do calendário" value="${day}" data-overview-date65></label><button class="btn" data-agenda-today43>Hoje</button><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? 1 : 7}" aria-label="Período seguinte">›</button></nav>${monthOpen46 ? calendarMonth46() : ceoGrid67(days)}
+  return `<section class="ceo-calendar67"><header class="ceo-brand67"><h1><img class="ceo-logo69" src="/assets/viquissil-original.png?v=black-1" alt="Viquissil — Serviços de beleza"></h1><p>Agenda pessoal</p></header><div class="ceo-tools67"><button class="btn" data-personal-new65>+ Pessoal</button><button class="btn ${agendaMode65 === 'day' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="day">Dia</button><button class="btn ${agendaMode65 === 'week' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="week">Semana</button><button class="btn ${monthOpen46 ? 'primary' : ''}" data-month-toggle46 aria-expanded="${monthOpen46}">Mês</button></div><nav class="ceo-navigation67"><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? -1 : -7}" aria-label="Período anterior">‹</button><label><input type="date" aria-label="Data do calendário" value="${day}" data-overview-date65></label><button class="btn" data-agenda-today43>Hoje</button><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? 1 : 7}" aria-label="Período seguinte">›</button></nav>${monthOpen46 ? calendarMonth46(day => agendaEvents69(day).filter(r => r.kind === 'personal')) : ceoGrid67(days, days.flatMap(agendaEvents69).filter(r => r.kind === 'personal'))}
 <div class="ceo-legend68" aria-label="Tipos de compromisso">
-  <span class="ceo-kind-service">Cliente</span>
-  <span class="ceo-kind-workshop">Workshop</span>
-  <span class="ceo-kind-call">Reunião</span>
   <span class="ceo-kind-personal">Pessoal</span><span class="ceo-kind-school">Escola</span><span class="ceo-kind-driving">Aula de condução</span>
-</div></section><details class="panel"><summary>Workshops a remarcar para novembro</summary>${
-    (S.workshops || [])
-      .filter((a) => {
-        const r = workshopSchedule61(a);
-        return r && r.date > '2026-11-30';
-      })
-      .map(
-        (a) =>
-          `<button class="application-row43" data-open-application43="w-${a.id}">${esc(a.name)} · ${esc(a.course)}</button>`,
-      )
-      .join('') || '<p>Sem workshops por remarcar.</p>'
-  }</details>`;
+</div></section>`;
 };
 window.addEventListener(
   'click',
@@ -10278,7 +10265,7 @@ const participantNav73 = navItems;
 navItems = () => {
   const n = participantNav73();
   if (['client', 'professional'].includes(S.user.role) && !n.some((item) => item[0] === 'agenda'))
-    n.push(['agenda', 'calendar', 'Agenda']);
+    n.push(['agenda', 'calendar', S.user.role === 'admin' ? 'Agenda pessoal' : 'Agenda']);
   return n;
 };
 const participantContent73 = content;
@@ -10504,13 +10491,13 @@ function financeMetrics75() {
         'Alunas com inscrição paga confirmada',
       ],
       [
-        'Atendimentos da Iliana',
-        m.iliana?.total || 0,
-        m.iliana?.clients || 0,
-        'Clientes com marcação confirmada',
+        'Faturação da comunidade VIQUISSIL',
+        m.community_turnover || 0,
+        null,
+        'Total dos atendimentos concluídos · VIQUISSIL e profissionais',
       ],
       ['Reembolsos / saídas', m.refunds || 0, null, 'Saídas registadas'],
-      ['Saldo', m.balance || 0, null, 'Atendimentos + workshops + Iliana'],
+      ['Saldo', m.balance || 0, null, 'Receitas registadas da VIQUISSIL'],
     ];
   return `<div class="stats finance-metrics77">${rows.map(([label, value, count, note]) => `<div class="stat"><div class="stat-head">${label}<span class="bubble">${icon('wallet')}</span></div><strong>${euro(value)}</strong>${count !== null ? `<div class="metric-count75"><b>${count}</b><span>${label === 'Workshops' ? 'alunas' : 'clientes'}</span></div>` : ''}<small>${note}</small></div>`).join('')}</div>`;
 }
@@ -10527,16 +10514,10 @@ vipPanel = () =>
     ? `<div class="quick-actions"><button class="btn primary" data-custom-booking75>Marcação personalizada</button></div>` +
       customVip75()
     : customVip75();
-const customBookings75 = bookingsPage;
-bookingsPage = () =>
-  S.user.role === 'admin'
-    ? `<div class="quick-actions"><button class="btn primary" data-custom-booking75>Marcação personalizada da Iliana</button></div>` +
-      customBookings75()
-    : customBookings75();
 const permissionsPanel75 = accessPanel;
 accessPanel = () =>
   permissionsPanel75() +
-  `<section class="panel"><h2>Permissões de aprovação</h2>${(S.panel_access || []).map((person) => `<form class="approval-form75" data-user="${person.user_id}"><h3>${esc(person.name || person.email)}</h3><p>${esc(person.email)}</p><label class="choice-small"><input type="checkbox" name="bookings" ${person.approve_bookings ? 'checked' : ''}> Pode aprovar marcações</label><label class="choice-small"><input type="checkbox" name="professionals" ${person.approve_professionals ? 'checked' : ''}> Pode aprovar profissionais</label><p role="alert"></p><button class="btn" type="submit">Guardar permissões</button></form>`).join('')}</section>`;
+  `<section class="panel"><h2>Permissões de aprovação</h2>${(S.panel_access || []).map((person) => `<form class="approval-form75" data-user="${person.user_id}"><h3>${esc(person.name || person.email)}</h3><p>${esc(person.email)}</p><label class="choice-small"><input type="checkbox" name="bookings" ${person.approve_bookings ? 'checked' : ''}> Pode aprovar marcações</label><p role="alert"></p><button class="btn" type="submit">Guardar permissões</button></form>`).join('')}</section>`;
 function hideApprovalControls75(root = document) {
   if (!S || S.user.role === 'admin') return;
   if (S.approval_permissions?.bookings === false)
@@ -10910,7 +10891,7 @@ window.addEventListener(
 // Direction: payments overview (data from D1, updated by Stripe webhooks).
 let payData96 = null,
   payLoading96 = false,
-  payFilter96 = 'all',
+  payFilter96 = 'confirmed',
   payError96 = '';
 const payNav96 = navItems;
 navItems = () => {
@@ -10948,20 +10929,25 @@ function paymentsPage96() {
     payments: [],
     totals: { confirmed: 0, pending: 0, count: {}, attention: 0 },
   };
-  const rows = data.payments.filter((p) =>
+  const incomplete = p => ['pending','failed','expired','processing'].includes(p.status);
+  const missing = (S.bookings || []).filter(b => ['awaiting_payment','pending','expired'].includes(b.status) &&
+    b.payment_status !== 'confirmed' && !data.payments.some(p => p.kind === 'booking' && p.booking?.id === b.id)).map(b => ({
+      kind: 'booking', status: b.status === 'expired' ? 'expired' : payState96(b) || 'pending',
+      amount: dueNow(b), remaining_due: remainingDue(b), booking: b, created_at: b.created,
+      client: {name:b.client_name,phone:b.client_phone}, failure_reason: 'Sem pagamento online registado.',
+    }));
+  const payments = data.payments.concat(missing);
+  const rows = payments.filter((p) =>
     payFilter96 === 'all'
       ? true
-      : payFilter96 === 'attention'
+      : payFilter96 === 'incomplete' ? incomplete(p) : payFilter96 === 'attention'
         ? p.requires_attention
         : p.status === payFilter96,
   );
   const filters = [
-    ['all', 'Todos', data.payments.length],
+    ['all', 'Todos', payments.length],
     ['confirmed', 'Pagos', data.totals.count.confirmed || 0],
-    ['pending', 'Pendentes', data.totals.count.pending || 0],
-    ['processing', 'Em processamento', data.totals.count.processing || 0],
-    ['failed', 'Falhados', data.totals.count.failed || 0],
-    ['expired', 'Expirados', data.totals.count.expired || 0],
+    ['incomplete', 'Não concluídos', payments.filter(incomplete).length],
     ['attention', 'Requer atenção', data.totals.attention || 0],
   ];
   return (
@@ -11014,7 +11000,7 @@ function paymentsPage96() {
       rows
         .map(
           (p) =>
-            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Reserva / inscrição"><strong>${euro(p.amount)}</strong></td><td data-label="Pagar no dia">${euro(p.remaining_due ?? 0)}</td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
+            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${incomplete(p) && p.status !== 'processing' && p.booking?.payment_status !== 'confirmed' && window.VQPhone.e164(p.client?.phone) && !data.payments.some(other => other.kind === p.kind && other.booking?.id === p.booking?.id && other.status === 'confirmed') ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(whatsappUrl(p.client.phone, 'Olá, ' + (p.client.name || '') + '! O pagamento ficou por concluir. Se ainda pretende reservar, pode fazer uma nova marcação em https://viquissil.eu/.')) + '">Contactar no WhatsApp</a>' : esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Reserva / inscrição"><strong>${euro(p.amount)}</strong></td><td data-label="Pagar no dia">${euro(p.remaining_due ?? 0)}</td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention || p.failure_reason ? `<small class="vq-attention">${esc(p.requires_attention || p.failure_reason)}</small>` : ''}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
         )
         .join('') || '<tr><td colspan="7" class="empty">Sem pagamentos neste estado.</td></tr>'
     }</tbody></table></div></section>`
@@ -11022,6 +11008,7 @@ function paymentsPage96() {
 }
 const payContent96 = content;
 content = () =>
+  page === 'viquissil-agenda' && S.user.role === 'admin' ? viquissilAgenda() :
   page === 'payments' && S.user.role === 'admin' ? paymentsPage96() : payContent96();
 window.addEventListener(
   'click',
@@ -11306,7 +11293,7 @@ requestMessage = (b) =>
 const selfBookingUrl83 = '/?reservar=1&marcar_trancas=1';
 const selfNav83 = navItems;
 navItems = () => {
-  const items = selfNav83();
+  const items = selfNav83().filter(([id]) => !['vip','vip-client'].includes(id) && (S.user.role === 'admin' || id !== 'recruitment'));
   if (!items.some((item) => item[0] === 'self-booking83'))
     items.push(['self-booking83', 'calendar', 'Marcações de tranças']);
   return items;
@@ -11330,11 +11317,12 @@ window.addEventListener(
   'click',
   (e) => {
     const button = e.target.closest(
-      '[data-page="self-booking83"],[data-app-destination="self-booking83"]',
+      'a.self-booking83,[data-page="self-booking83"],[data-app-destination="self-booking83"]',
     );
     if (!button) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    sessionStorage.setItem('vq-booking-return-panel', S?.user?.role || '');
     location.href = selfBookingUrl83;
   },
   true,
@@ -11393,29 +11381,119 @@ function bookingSummary(b) {
     '</strong></div></div>';
 }
 
+function messageDue(b, kind, now = Date.now()) {
+  if (b.status !== 'confirmed' || !b.professional_id || !b.contact_version ||
+      b.client_contact?.[kind] === b.contact_version) return false;
+  const lisbon = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const start = b.date + ' ' + b.time;
+  return start >= lisbon.format(now) && (kind === 'confirmation' || start <= lisbon.format(now + 86400000));
+}
+function studioVisit(b) {
+  return (b.location_type || b.service_config?.location_type) === 'studio';
+}
+function clientMessage(b, kind) {
+  const when = b.date.split('-').reverse().join('/') + ' às ' + b.time;
+  return [
+    'Olá, ' + b.client_name + '!',
+    kind === 'confirmation' ? 'A sua marcação na VIQUISSIL está confirmada para ' + when + '.' :
+      'Lembramos que a sua marcação na VIQUISSIL é no dia ' + when + '.',
+    'Serviço: ' + b.category + '.',
+    'Profissional: ' + b.professional_name + ' · ' + b.professional_phone + '.',
+    studioVisit(b) ? 'O atendimento será na morada da profissional: ' + b.professional_studio + '.' :
+      'O atendimento será ao domicílio. Confirma que a morada está correta? ' + b.address,
+    'Pedimos que tenha o cabelo devidamente limpo.',
+    remainingDue(b) > 0 ? 'Falta pagar ' + euro(remainingDue(b)) + '. Tenha o valor certo em numerário para entregar no final do atendimento.' : 'O atendimento já está pago na totalidade.',
+    kind === 'reminder' ? 'No final, pode avaliar o atendimento de ' + b.professional_name + ' no seu painel em https://viquissil.eu/.' : '',
+  ].filter(Boolean).join('\n\n');
+}
+function whatsappUrl(phone, message) {
+  const number = window.VQPhone.e164(phone);
+  return number ? 'https://wa.me/' + number.slice(1) + '?text=' + encodeURIComponent(message) : '';
+}
+function studioForm(pro, address, booking = '') {
+  return '<form class="panel" data-studio-form="' + pro + '" data-current-booking="' + booking + '"><label class="field">Morada de atendimento da profissional<input name="address" maxlength="500" required value="' + esc(address || '') + '"></label><button class="btn">Guardar morada</button></form>';
+}
+function bookingContacts(b) {
+  if (S.user.role !== 'admin' || b.status !== 'confirmed' || !b.professional_id) return '';
+  const ready = window.VQPhone.e164(b.client_phone) && b.professional_phone && b.professional_name &&
+    (studioVisit(b) ? b.professional_studio : b.address);
+  const rows = [['confirmation','Mandar confirmação ao cliente'], ['reminder','Lembrete ao cliente · 24 h']];
+  return (studioVisit(b) && !b.professional_studio ? studioForm(b.professional_id, '', b.id) : '') +
+    (!ready ? '<p class="notice">Falta o contacto ou a morada de atendimento para preparar a mensagem.</p>' : '') +
+    rows.map(([kind,label]) => {
+      const sent = !!b.contact_version && b.client_contact?.[kind] === b.contact_version;
+      const tone = sent ? 'done' : messageDue(b, kind) ? 'due' : '';
+      const link = ready ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(whatsappUrl(b.client_phone, clientMessage(b, kind))) + '">' + label + ' ↗</a>' : '<span>' + label + '</span>';
+    const preview = ready ? '<details class="vq-message-preview"><summary>Ver mensagem</summary><p>' + esc(clientMessage(b, kind)) + '</p></details>' : '';
+    return '<div class="vq-contact ' + tone + '">' + link + '<label><input type="checkbox" data-sent-kind="' + kind + '" data-contact-id="' + b.id + '" ' + (sent ? 'checked ' : '') + (!ready ? 'disabled' : '') + '> Enviado</label>' + preview + '</div>';
+    }).join('');
+}
 function staffBookingDetail(b) {
   const box = $('#modal');
-  const closeButton = box.querySelector('[data-action="close"]');
-  const more = document.createElement('details');
-  more.className = 'panel';
-  more.innerHTML = '<summary>Gerir marcação</summary>';
-  // Keep existing role-authorized forms and service documents with their event handlers.
-  for (const node of Array.from(box.children)) {
-    if (node !== closeButton) more.append(node);
-  }
-  more.querySelectorAll('.vq-paybox, .payment-breakdown, .summary-row, .signal-highlight, .payment-bank').forEach(node => node.remove());
+  const operations = Array.from(box.querySelectorAll('form, button:not([data-action="close"]), a[href*="/api/uploads/"]'))
+    .filter(node => !node.parentElement?.closest('form'));
   const state = payState96(b);
-  const contact = [b.client_name, b.client_phone, b.address || b.city].filter(Boolean).map(esc).join(' · ');
-  box.insertAdjacentHTML('beforeend', '<section class="vq-simple-payment"><header><h2>Marcação</h2>' +
-    badge(b.status) + '</header><p><strong>' + date(b.date) + ' · ' + esc(b.time) + '</strong><br>' +
-    contact + (S.user.role === 'admin' ? '<br>Profissional · ' + esc(b.professional_name || 'Por atribuir') : '') +
-    '</p><header class="vq-simple-header"><h3>Pagamento</h3>' +
-    (state ? '<span class="vq-simple-state ' + state + '">' + esc(payLabels96[state]) + '</span>' : '') +
-    '</header>' + bookingSummary(b) +
-    (S.user.role === 'admin' && b.stripe_attention ? '<p class="notice notice-danger">' + esc(b.stripe_attention) + '</p>' : '') +
-    (S.payments_online && S.payments_mode === 'test' ? '<p class="vq-simple-test">Modo de testes · sem cobrança real</p>' : '') + '</section>');
-  box.append(more);
+  const contact = [b.client_name, b.client_phone, studioVisit(b) ? '' : b.address || b.city].filter(Boolean).map(esc).join(' · ');
+  const pro = '<div class="vq-assigned">' + (b.professional_photo ? '<img src="' + esc(b.professional_photo) + '" alt="Fotografia da profissional">' : '') +
+    '<div><small>Profissional</small><strong>' + esc(b.professional_name || 'Por atribuir') + '</strong>' +
+    (b.professional_phone ? '<span>' + esc(b.professional_phone) + '</span>' : '') + '</div></div>';
+  modal('<section class="vq-simple-payment"><header><h2>Marcação</h2>' + badge(b.status) +
+    '</header><p><strong>' + date(b.date) + ' · ' + esc(b.time) + '</strong><br>' + contact + '</p>' + pro +
+    '<header class="vq-simple-header"><h3>Pagamento</h3>' + (state ? '<span class="vq-simple-state ' + state + '">' + esc(payLabels96[state]) + '</span>' : '') +
+    '</header>' + bookingSummary(b) + (S.user.role === 'admin' && b.stripe_attention ? '<p class="notice">' + esc(b.stripe_attention) + '</p>' : '') +
+    (S.payments_online && S.payments_mode === 'test' ? '<p>Modo de testes · sem cobrança real</p>' : '') + '</section>' + bookingContacts(b));
+  for (const node of operations) {
+    if (node.matches('[data-request-copy]') || node.matches('[data-pay-booking96]')) continue;
+    if (node.id === 'manual-payment-decision') {
+      const fallback = document.createElement('details');
+      fallback.innerHTML = '<summary>Verificação manual do pagamento</summary>';
+      fallback.append(node); box.append(fallback);
+    } else box.append(node);
+  }
   box.scrollTop = 0;
+}
+window.addEventListener('change', e => {
+  const input = e.target.closest('[data-sent-kind]');
+  if (!input) return;
+  const b = S.bookings.find(x => x.id === Number(input.dataset.contactId));
+  if (!b) return;
+  const sent = input.checked;
+  input.disabled = true;
+  run(async () => {
+    try {
+      await api('bookings/' + b.id + '/client-contact', 'POST', {kind: input.dataset.sentKind, sent, version: b.contact_version});
+      await refresh();
+      detail(b.id);
+    } catch (error) { input.checked = !sent; throw error; }
+    finally { input.disabled = false; }
+  });
+});
+window.addEventListener('submit', e => {
+  const f = e.target.closest('[data-studio-form]');
+  if (!f) return;
+  e.preventDefault();
+  run(async () => {
+    await api('professional/studio-address', 'POST', {professional_id: Number(f.dataset.studioForm), address: f.elements.address.value});
+    await refresh();
+    if (f.dataset.currentBooking) detail(Number(f.dataset.currentBooking));
+    toast('Morada guardada.');
+  });
+});
+function viquissilAgenda() {
+  const rows = (S.bookings || []).filter(b => !b._trash && !['cancelled','expired','rejected'].includes(b.status))
+    .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || a.id-b.id);
+  const group = entries => entries.map((b,i) => {
+    const due = messageDue(b,'confirmation') || messageDue(b,'reminder');
+    return (entries[i-1]?.date === b.date ? '' : '<h3>' + esc(b.date.split('-').reverse().join('/')) + '</h3>') +
+      '<button class="vq-agenda-row" data-booking="' + b.id + '"><time>' + esc(b.time) + '</time><strong class="' + (due ? 'contact-due' : '') + '">' +
+      esc(b.client_name) + '</strong><small>' + (due ? 'Envio em falta' : esc(b.category)) + '</small></button>';
+  }).join('');
+  const today = todayLocal();
+  return head('Agenda Viquissil','') + '<section class="panel vq-agenda">' + (group(rows.filter(b => b.date >= today)) || '<p>Sem marcações futuras.</p>') +
+    '</section><details class="panel"><summary>Marcações anteriores</summary>' + (group(rows.filter(b => b.date < today)) || '<p>Sem marcações.</p>') + '</details>';
 }
 
 // Normal customer reservations awaiting payment: show only the payment card.
@@ -11450,3 +11528,28 @@ window.addEventListener('click', event => {
       encodeURIComponent(S.payment_contact) + '/">Enviar comprovativo</a>' : '') +
     '<button type="button" class="btn" data-booking="' + b.id + '">Voltar ao pagamento</button>');
 }, true);
+
+const panelContent121 = content;
+content = () => {
+  if (['services','customize'].includes(page) && S.user)
+    return '<button class="btn" data-page="dashboard">← Voltar ao meu painel</button>' + panelContent121();
+  const html = panelContent121();
+  if (page === 'availability' && S.user.role === 'professional' && S.professional?.active)
+    return html + studioForm(S.user.id, S.professional.studio_address);
+  if (['clients','professionals','regions','bookings','payments'].includes(page))
+    return '<div class="vq-compact-tables">' + html + '</div>';
+  return html;
+};
+window.setInterval?.(() => {
+  if (!document.hidden && S?.user?.role === 'admin' && page === 'viquissil-agenda' && !$('#modal')?.open) run(refresh);
+}, 60000);
+const compactTableRender = render;
+render = () => {
+  compactTableRender();
+  for (const table of document.querySelectorAll('.vq-compact-tables table')) {
+    const labels = Array.from(table.querySelectorAll('thead th'), th => th.textContent.trim());
+    for (const row of table.querySelectorAll('tbody tr')) {
+      Array.from(row.cells).forEach((cell,i) => { if (!cell.hasAttribute('data-label')) cell.dataset.label = labels[i] || ''; });
+    }
+  }
+};

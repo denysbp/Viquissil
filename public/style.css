@@ -6564,3 +6564,32 @@ button.stat-link:focus-visible {
 .vq-simple-reserve.btn.primary {display:flex;justify-content:center;align-items:center;width:100%;min-height:54px;margin:18px 0 0;background:#990b40;border:1px solid #990b40;color:#fff;font-size:20px;font-weight:750;border-radius:14px;}
 .vq-simple-reserve.btn.primary:hover {background:#7d0935;color:#fff;}
 .vq-simple-payment .vq-simple-test {font-size:12px;margin:10px 0 0;}
+
+.vq-simple-payment .vq-simple-state.confirmed {background:#e6f4eb;color:#23613d}
+.vq-assigned {display:flex;align-items:center;gap:.75rem;margin:1rem 0}
+.vq-assigned img {width:48px;height:48px;border-radius:50%;object-fit:cover}
+.vq-assigned small,.vq-assigned strong,.vq-assigned span {display:block}
+.vq-contact,.vq-agenda-row {display:flex;align-items:center;gap:.65rem;width:100%;margin:.45rem 0;padding:.8rem;border:1px solid #ddd;border-radius:12px;background:white;text-align:left}
+.vq-contact a {flex:1;color:inherit;font-weight:650;text-decoration:underline}
+.vq-contact label {white-space:nowrap;font-size:.8rem}
+.vq-contact.done {color:#23613d;background:#e6f4eb}
+.vq-contact.due,.contact-due {color:#a91c32}
+.vq-contact.due {background:#fff3f3;border-color:#e5bcc0}
+.vq-agenda {padding:1rem}
+.vq-agenda-row {flex-wrap:wrap}
+.vq-agenda-row small {margin-left:auto}
+@media(max-width:760px){
+  .vq-compact-tables,.vq-compact-tables .panel,.vq-compact-tables .table-scroll {min-width:0;max-width:100%}
+  .vq-compact-tables .table-toolbar,.vq-compact-tables .tools,.vq-compact-tables .tabs,.vq-compact-tables .vq-filter {display:flex;flex-wrap:wrap;min-width:0}
+  .vq-compact-tables table,.vq-compact-tables tbody {display:block;width:100%;min-width:0}
+  .vq-compact-tables thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .vq-compact-tables tbody tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:.55rem;gap:.35rem;border-bottom:1px solid #ddd}
+  .vq-compact-tables tbody td {display:block;min-width:0;padding:.18rem;font-size:.78rem;white-space:normal;overflow-wrap:anywhere}
+  .vq-compact-tables td::before {content:attr(data-label);display:block;font-size:.64rem;color:#725b69}
+  .vq-compact-tables td .person {flex-wrap:wrap}
+  .vq-compact-tables td small,.vq-compact-tables td strong {white-space:normal}
+  .app-tabs:has([data-page="viquissil-agenda"]) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.vq-contact {flex-wrap:wrap}
+.vq-message-preview {flex-basis:100%;font-size:.8rem}
+.vq-message-preview p {white-space:pre-line;color:#392e34}

@@ -509,7 +509,7 @@
   function frame(body) {
     document.body.classList.remove('app-signed-in');
     $('#app').innerHTML =
-      '<main id="guest-booking" class="guest-shell"><header class="guest-header"><a href="/?reservar=1" class="guest-brand">VIQUISSIL<small>SERVIÇOS DE BELEZA</small></a><button type="button" class="text-btn" data-guest="access">A minha conta</button></header>' +
+      '<main id="guest-booking" class="guest-shell"><header class="guest-header"><a href="/?reservar=1" class="guest-brand">VIQUISSIL<small>SERVIÇOS DE BELEZA</small></a>' + (callbacks.panelUrl ? '<a class="text-btn" href="' + callbacks.panelUrl + '">Voltar ao meu painel</a>' : '<button type="button" class="text-btn" data-guest="access">A minha conta</button>') + '</header>' +
       body +
       '<footer class="guest-footer">' +
       help() +
