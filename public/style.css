@@ -6593,3 +6593,20 @@ button.stat-link:focus-visible {
 .vq-contact {flex-wrap:wrap}
 .vq-message-preview {flex-basis:100%;font-size:.8rem}
 .vq-message-preview p {white-space:pre-line;color:#392e34}
+
+.vq-quiz, .guided-shell.vq-application {width:min(100%,36rem);margin:clamp(1rem,5vh,3rem) auto;padding:clamp(1rem,4vw,2rem);box-sizing:border-box}
+.vq-quiz-nav {display:flex;align-items:center;gap:1rem;margin-bottom:2rem}
+.vq-quiz progress,.vq-application progress {display:block;width:100%;height:.55rem;accent-color:#9b164b}
+.vq-quiz-nav button,.vq-other button {background:none;border:0;color:#751039;font:inherit;font-weight:600;cursor:pointer}
+.vq-quiz h1,.vq-application h1 {font-size:clamp(1.6rem,5vw,2.25rem);line-height:1.15;margin:0 0 1.3rem}
+.vq-quiz h1:focus,.vq-quiz h2:focus,.vq-application h1:focus {outline:0}
+.vq-answers {display:grid;gap:.65rem}
+.vq-answer {display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;min-height:3.5rem;padding:.85rem 1rem;background:white;border:1.5px solid #dfd7db;border-radius:1rem;text-align:left;font:inherit;font-weight:650;color:#22151a;cursor:pointer}
+.vq-answer[hidden] {display:none}
+.vq-answer small {color:#74163f;font-weight:600;white-space:nowrap}
+.vq-answer:hover,.vq-answer:focus-visible {border-color:#9b164b;background:#fff5f9}
+.vq-other {display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem}
+.vq-quiz input,.vq-quiz textarea,.vq-quiz select {max-width:100%}
+.vq-quiz #guest-next {width:100%;margin-top:.75rem}
+.vq-quiz #guest-error:empty {display:none}
+.vq-answer[aria-pressed="true"] {border-color:#9b164b;background:#fff5f9}

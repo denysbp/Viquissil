@@ -17,7 +17,7 @@
     },
     volume: ['Vazios', 'Não muito cheio', 'Cheio'],
     length: ['Ombro', 'Costas', 'Cintura', 'Rabo'],
-    thickness: ['3 voltas (grossas)', '4 voltas (médias)', '5 voltas (finas)'],
+    thickness: ['3 voltas (grossas)', '4 voltas (médias)', '5 voltas (finas)', '6 voltas (extra finas)'],
     extra: {
       curls: 'Cachos soltos',
       tipCurls: 'Cachos na ponta',
@@ -47,7 +47,7 @@
       return n;
     };
     if (id === 1) {
-      const t = integer(d.thickness, 2),
+      const t = integer(d.thickness, 3),
         l = integer(d.length, 3),
         technique = d.hairTechnique || 'braids';
       if (!['braids', 'twist', 'cornrowsTwist', 'cornrowsBraids'].includes(technique))
@@ -59,10 +59,12 @@
           cornrowsTwist: 'Corridas / viradas + twist',
           cornrowsBraids: 'Corridas / viradas + trança',
         }[technique];
+      const tier = mixed && d.journey_version !== 26 ? 0 : t;
+      const thicknessLabel = d.journey_version === 26 ? ['Grossas','Médias','Finas','Extra finas'][t] : names.thickness[t];
       add(
-        label + ' · ' + (mixed ? '' : names.thickness[t] + ' · ') + names.length[l],
-        mixed ? 5000 + l * 500 : 3000 + t * 1000 + l * 500,
-        mixed ? 300 + l * 30 : 180 + t * 60 + l * 30,
+        label + ' · ' + (mixed && d.journey_version !== 26 ? '' : thicknessLabel + ' · ') + names.length[l],
+        (mixed ? 5000 : 3000) + tier * 1000 + l * 500,
+        (mixed ? 300 : 180) + tier * 60 + l * 30,
       );
       for (const x of [...new Set(d.extras || [])]) {
         if (!names.extra[x]) throw Error('Extra inválido.');
@@ -148,9 +150,11 @@
         [2, 2, 2, 2],
         [2, 2, 3, 3],
         [2, 3, 3, 3],
+        [2, 3, 3, 3],
       ][Number(d.thickness || 0)][Number(d.length || 0)];
       if (d.material === 'brand') {
         if (
+          d.journey_version === 26 && !['Castanho escuro','Caramelo','Vermelho escuro'].includes(d.materialColor) ||
           d.journey_version === 25 &&
           !['Preto', 'Castanho escuro', 'Caramelo', 'Loiro'].includes(d.materialColor)
         )
@@ -284,7 +288,7 @@
         if (!part || /€|^grátis$|^\d+\s*(?:h(?:\d{1,2})?|min(?:utos)?)(?:\s+\d+\s*min)?$/i.test(part)) continue;
         const thickness = part.match(/^\d+\s*voltas?\s*\(([^)]+)\)/i);
         if (thickness) part = thickness[1][0].toUpperCase() + thickness[1].slice(1);
-        if (/^trança com postiço$/i.test(part)) part = 'Tranças soltas';
+        if (/^trança com postiço$/i.test(part)) part = 'Tranças com postiço';
         if (/^cachos na ponta$/i.test(part)) part = 'Cachos nas pontas';
         add(part);
       }

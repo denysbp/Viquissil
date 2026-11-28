@@ -1877,6 +1877,14 @@ async function enterDirection() {
   page = 'dashboard';
   await refresh();
 }
+window.addEventListener('click', event => {
+  const link = event.target.closest?.('[data-action="new-booking"],[data-page="services"],[data-app-destination="services"]');
+  if (!link || !S?.user) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  sessionStorage.setItem('vq-booking-return-panel', S.user.role);
+  location.href = '/?reservar=1&marcar_trancas=1';
+}, true);
 window.addEventListener('hashchange', () => {
   if (location.hash === '#direcao') run(enterDirection);
   else if (!S) login();
@@ -11403,10 +11411,17 @@ function bookingListAmounts(b) {
   return '<small>Reserva · ' + euro(dueNow(b)) + '</small><br><small>No dia · ' + euro(remainingDue(b)) + '</small>';
 }
 
-function bookingSummary(b) {
+function bookingSummary(b, staffView = false) {
   let lines = [];
   try { lines = Array.isArray(b.options) ? b.options : JSON.parse(b.options || '[]'); } catch {}
   const selected = window.VQPricing.paymentLines(Array.isArray(lines) ? lines : []);
+  if (staffView) {
+    const sizes = ['grossas', 'médias', 'finas', 'extra finas'];
+    selected.forEach((line, i) => {
+      const size = sizes.indexOf(line.toLocaleLowerCase('pt'));
+      if (size >= 0) selected[i] = line + ' · ' + (size + 3) + ' voltas';
+    });
+  }
   return '<section class="vq-simple-services"><h3>Serviço</h3><ul>' +
     (selected.length ? selected : [b.category]).map(line => '<li>' + esc(line) + '</li>').join('') +
     '</ul></section><div class="vq-simple-values"><div><span>Valor da reserva</span><strong>' + euro(dueNow(b)) +
@@ -11476,7 +11491,7 @@ function staffBookingDetail(b) {
   modal('<section class="vq-simple-payment"><header><h2>Marcação</h2>' + badge(b.status) +
     '</header><p><strong>' + date(b.date) + ' · ' + esc(b.time) + '</strong><br>' + contact + '</p>' + pro +
     '<header class="vq-simple-header"><h3>Pagamento</h3>' + (state ? '<span class="vq-simple-state ' + state + '">' + esc(payLabels96[state]) + '</span>' : '') +
-    '</header>' + bookingSummary(b) + (S.user.role === 'admin' && b.stripe_attention ? '<p class="notice">' + esc(b.stripe_attention) + '</p>' : '') +
+    '</header>' + bookingSummary(b, true) + (S.user.role === 'admin' && b.stripe_attention ? '<p class="notice">' + esc(b.stripe_attention) + '</p>' : '') +
     (S.payments_online && S.payments_mode === 'test' ? '<p>Modo de testes · sem cobrança real</p>' : '') + '</section>' + bookingContacts(b));
   for (const node of operations) {
     if (node.matches('[data-request-copy]') || node.matches('[data-pay-booking96]')) continue;
@@ -11585,4 +11600,23 @@ render = () => {
       Array.from(row.cells).forEach((cell,i) => { if (!cell.hasAttribute('data-label')) cell.dataset.label = labels[i] || ''; });
     }
   }
+};
+
+const showApplicationQuestion = showGuided;
+showGuided = () => {
+  showApplicationQuestion();
+  if (guided.kind !== 'professional') return;
+  const panel = document.querySelector('.guided-shell');
+  const title = panel?.querySelector('h1');
+  if (!title) return;
+  panel.classList.add('vq-application');
+  if (!panel.querySelector('.progress, progress')) {
+    const meter = document.createElement('progress');
+    meter.max = wizardSteps().length;
+    meter.value = guided.step + 1;
+    meter.setAttribute('aria-label', 'Progresso da candidatura');
+    title.before(meter);
+  }
+  title.tabIndex = -1;
+  title.focus({preventScroll:true});
 };
