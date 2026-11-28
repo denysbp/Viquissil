@@ -605,7 +605,7 @@
       nailService: 'handsGel',
       nailLength: 0,
       thickness: 0,
-      length: 0,
+      length: 1,
       volume: 0,
       art: 0,
       art3d: 0,
@@ -613,12 +613,12 @@
       finish: 'Verniz gel',
       color: 'Nude',
       extras: [],
-      material: Number(id) === 1 ? 'own' : 'brand',
+      material: [1,7].includes(Number(id)) ? 'own' : 'brand',
       materialColor: 'Castanho escuro',
       hairTechnique: 'braids',
       stretch: false,
       locCount: 'under60',
-      hairLength: Number(id) === 7 ? 'shoulder' : 'shoulder',
+      hairLength: Number(id) === 7 ? 'back' : 'shoulder',
       locStyle: 'maintenance',
       menLength: 'short',
       menStyle: 'twist',
@@ -646,29 +646,6 @@
       out.innerHTML = '<p>Escolhe o dia.</p>';
       return;
     }
-    if (!d.district) {
-      slots = Array.from({ length: 13 }, (_, i) => ({
-        time: String(i + 8).padStart(2, '0') + ':00',
-        professional_id: null,
-      }));
-      out.innerHTML =
-        '<div class="guest-times">' +
-        slots
-          .map(
-            (s, i) =>
-              '<button type="button" data-guest-slot="' +
-              i +
-              '" aria-pressed="' +
-              (s.time === previous) +
-              '">' +
-              s.time +
-              '</button>',
-          )
-          .join('') +
-        '</div><p class="tiny">O horário será verificado quando escolheres o distrito.</p>';
-      d.time = slots.some((s) => s.time === previous) ? previous : '';
-      return;
-    }
     out.innerHTML = '<p>A consultar horários…</p>';
     try {
       const result = await api('slots', 'POST', quoteData());
@@ -692,13 +669,7 @@
           )
           .join('') +
         '</div>' +
-        (result.manual_confirmation
-          ? '<p class="notice">A profissional confirma a disponibilidade para este horário.</p>' : '') +
-        (!slots.length
-          ? '<p>Sem horários para este dia. Escolhe outra data.</p>'
-          : previous && !selected
-            ? '<p role="alert">Esse horário não está disponível neste distrito. Escolhe outro.</p>'
-            : '');
+        (!slots.length ? '<p>Hoje este serviço já terminaria depois das 22h.</p><button type="button" data-guest="tomorrow">Ver horários de amanhã</button>' : '');
     } catch (e) {
       if (serial === slotSerial) error(e);
     }
@@ -925,13 +896,50 @@
     }
   }
   function quoteData(changes = {}) {
-    const {answered,phone,phone_national,phone_country,address,name,age,client_instagram,notes,referenceFiles,pendingReferences,...options} = d;
+    const {answered,request_id,time,slot_professional_id,phone,phone_national,phone_country,address,name,age,client_instagram,notes,referenceFiles,pendingReferences,...options} = d;
     return {...options,...changes};
+  }
+  const priceCache = new Map();
+  function choicePrice(changes = {}) {
+    const data = quoteData(changes);
+    const key = JSON.stringify(data);
+    if (!priceCache.has(key)) {
+      if (priceCache.size >= 80) priceCache.clear();
+      priceCache.set(key, api('quote','POST',data).catch(error => { priceCache.delete(key); throw error; }));
+    }
+    return priceCache.get(key);
+  }
+  function tomorrow() {
+    const day = new Date(today()+'T12:00:00Z');
+    day.setUTCDate(day.getUTCDate()+1);
+    return day.toISOString().slice(0,10);
+  }
+  let totalRevision = 0;
+  async function updateTotal() {
+    const field = $('#guest-running-total'), id = ++totalRevision;
+    if (!field) return;
+    try {
+      const q = !d.category_id ? {total:0} : question === 'review' ? quote : await choicePrice();
+      if (id !== totalRevision || field !== $('#guest-running-total')) return;
+      field.textContent = money(q.total);
+      if (question === 'date') {
+        const input = $('#guest-form input[name=date]');
+        const clock = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Lisbon',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+        const [hour, minute] = clock.split(':').map(Number);
+        const nextStart = Math.max(480, (Math.floor((hour*60+minute)/30)+1)*30);
+        if (input && nextStart+q.minutes > 1320) {
+          input.min = tomorrow();
+          if (input.value && input.value < input.min) input.value = '';
+        }
+      }
+    } catch {
+      if (field === $('#guest-running-total')) field.innerHTML = '<button type="button" data-price-retry>Recalcular</button>';
+    }
   }
   function render() {
     const id = ++viewId, key = question, flow = questions(), index = flow.indexOf(key);
     step = key === 'review' ? (kind === 'client' ? 4 : 3) : key === 'time' ? 2 : 1;
-    const list = optionsFor(key), priced = ['length','thickness'].includes(key);
+    const list = optionsFor(key), priced = ['length','thickness','material'].includes(key);
     const filter = ['district','municipality'].includes(key);
     const body = list ? (filter ? '<label class="field">Procurar<input type="search" data-quiz-search autocomplete="off" placeholder="Escreve o nome"></label>' : '') +
       '<div class="vq-answers">'+list.map((opt,i) => {
@@ -940,16 +948,18 @@
       }).join('')+'</div>' : quizInput(key);
     frame('<section class="vq-quiz"><div class="vq-quiz-nav">'+(index || kind === 'workshop' ? '<button type="button" data-guest="back">← Voltar</button>' : '')+'<progress aria-label="Progresso" max="'+flow.length+'" value="'+(index+1)+'"></progress></div>'+
       '<form id="guest-form">'+(key === 'category_id' && catalogue.professional ? '<p>Marcação com '+esc(catalogue.professional.name)+'</p>' : '')+(key === 'review' && kind === 'client' ? '' : '<h1>'+titles[key]+'</h1>')+body+
+      (kind === 'client' ? '<div class="vq-running-total"><span>Total</span><strong id="guest-running-total" aria-live="polite">…</strong></div>' : '')+
       '<p id="guest-error" role="alert" tabindex="-1"></p>'+(!list && key !== 'time' ? '<button class="btn primary" id="guest-next" type="submit">'+
       (key === 'review' ? kind === 'client' ? 'Reservar agora' : 'Confirmar inscrição' : 'Continuar')+'</button>' : '')+
       '</form>'+(key === 'category_id' ? '<nav class="vq-other"><button type="button" data-guest="workshop">Fazer um workshop</button><button type="button" data-guest="professional">Candidatar-me à equipa</button></nav>' : '')+(key === 'review' ? policy() : '')+'</section>');
+    if (kind === 'client') updateTotal();
     if (key === 'phone') updatePhone82();
     if (key === 'time') loadSlots(true);
     if (priced) Promise.all(list.map(async ([value],i) => {
-      const q = await api('quote','POST',quoteData({[key]:value,...(key === 'thickness'?{length:1}:{}), material:'own',extras:[]}));
+      const q = await choicePrice(key === 'material' ? {material:value} : {[key]:value,...(key === 'thickness'?{length:1}:{}), material:'own',extras:[]});
       if (!active || viewId !== id) return;
       const price = $('[data-option-price="'+i+'"]');
-      if (price) { price.textContent = (key === 'thickness'?'Desde ':'')+money(q.service_total); price.parentElement.disabled=false; }
+      if (price) { price.textContent = key === 'material' ? '+ '+money(q.material_total || 0) : (key === 'thickness'?'Desde ':'')+money(q.service_total); price.parentElement.disabled=false; }
     })).catch(() => {
       if (id === viewId) $('#guest-error').innerHTML='Não foi possível carregar todos os preços. <button type="button" data-price-retry>Tentar novamente</button>';
     });
@@ -1178,6 +1188,11 @@
         open(callbacks);
         return;
       }
+      if (action === 'tomorrow') {
+        d.date = tomorrow();
+        render();
+        return;
+      }
       if (action === 'back') {
         remember($('#guest-form'));
         const flow = questions(), index = flow.indexOf(question);
@@ -1211,6 +1226,7 @@
         return;
       }
       remember(e.target.form);
+      if (question === 'extras') updateTotal();
       if ((question === 'date' && kind === 'workshop' || question === 'date2' || question === 'date3') && e.target.value)
         submit(e.target.form).catch(error);
     },

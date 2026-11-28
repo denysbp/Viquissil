@@ -11530,6 +11530,20 @@ window.addEventListener('submit', e => {
     toast('Morada guardada.');
   });
 });
+function staffingNotice() {
+  if (S.user.role !== 'admin') return '';
+  const now = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+  const waiting = (S.bookings || []).filter(b => !b.vip && !b._trash && !b.professional_id &&
+    b.status === 'pending' && b.payment_status === 'confirmed' && b.date+' '+b.time >= now)
+    .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  if (!waiting.length) return '';
+  return '<details class="panel"><summary><strong>' + waiting.length +
+    (waiting.length === 1 ? ' marcação paga por atribuir' : ' marcações pagas por atribuir') +
+    '</strong></summary><p>Procura profissionais para estes horários.</p>' +
+    waiting.map(b => '<button class="btn" data-booking="'+Number(b.id)+'">'+esc(b.date.split('-').reverse().join('/')+' · '+b.time+' · '+(b.district || b.city)+' · '+b.client_name)+'</button>').join(' ')+'</details>';
+}
+const dashboardWithStaffing = dashboard;
+dashboard = () => staffingNotice() + dashboardWithStaffing();
 function viquissilAgenda() {
   const rows = (S.bookings || []).filter(b => !b._trash && !['cancelled','expired','rejected'].includes(b.status))
     .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || a.id-b.id);
@@ -11540,7 +11554,7 @@ function viquissilAgenda() {
       esc(b.client_name) + '</strong><small>' + (due ? 'Envio em falta' : esc(b.category)) + '</small></button>';
   }).join('');
   const today = todayLocal();
-  return head('Agenda Viquissil','') + '<section class="panel vq-agenda">' + (group(rows.filter(b => b.date >= today)) || '<p>Sem marcações futuras.</p>') +
+  return head('Agenda Viquissil','') + staffingNotice() + '<section class="panel vq-agenda">' + (group(rows.filter(b => b.date >= today)) || '<p>Sem marcações futuras.</p>') +
     '</section><details class="panel"><summary>Marcações anteriores</summary>' + (group(rows.filter(b => b.date < today)) || '<p>Sem marcações.</p>') + '</details>';
 }
 
