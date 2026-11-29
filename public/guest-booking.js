@@ -597,8 +597,8 @@
     };
     render();
   }
-  function defaults(id) {
-    Object.assign(d, {
+  function categoryDefaults(id) {
+    return {
       category_id: Number(id),
       action: 'new',
       kind: 'handsGel',
@@ -632,7 +632,7 @@
       weaveLeaveBack: 'no',
       journey_version: 26,
       location_type: d.location_type === 'home' ? 'home' : 'studio',
-    });
+    };
   }
   async function loadSlots(preserveTime = false) {
     const serial = ++slotSerial,
@@ -831,7 +831,7 @@
   const thicknesses = ['Grossas','Médias','Finas','Extra finas'];
   function questions() {
     const common = ['name','age','phone','client_instagram','notes','review'];
-    if (kind === 'workshop') return ['course','date','date2','date3','municipality','kit',...common];
+    if (kind === 'workshop') return ['course','date','date2','date3','district','kit',...common];
     const id = Number(d.category_id);
     return ['category_id','location_type','district',...(d.location_type === 'home' ? ['address'] : []),
       ...(id !== 4 ? ['stretch'] : []),
@@ -847,8 +847,8 @@
     address:'Qual é a tua morada?', stretch:'Quem vai esticar o cabelo?', hairTechnique:'Qual é a técnica?',
     thickness:'Que grossura preferes?', length:'Até onde queres as tranças?', locCount:'Quantos locs tens?',
     hairLength:'Qual é o comprimento?', locStyle:'Que manutenção queres?', menLength:'Qual é o comprimento?',
-    menStyle:'Que penteado queres?', cornrowCount:'Quantas corridas?', extras:'Queres adicionar cachos?',
-    material:'Quem traz o material?', materialColor:'Que cor queres?', photo:'Tens uma foto de referência?',
+    menStyle:'Que penteado queres?', cornrowCount:'Quantas corridas?', extras:'Extras?',
+    material:'Que material vais usar?', materialColor:'Que cor queres?', photo:'Tens uma foto de referência?',
     date:'Em que dia?', time:'A que horas?', name:'Qual é o teu nome completo?', age:'Que idade tens?',
     phone:'Qual é o teu telemóvel?', client_instagram:'Qual é o teu Instagram?', notes:'Queres acrescentar algo?',
     review:'Pagamento', course:'Que workshop queres?', date2:'Tens uma segunda data?', date3:'E outra data?',
@@ -857,14 +857,14 @@
   function optionsFor(key) {
     const id = Number(d.category_id);
     switch (key) {
-      case 'category_id': return catalogue.catalog.filter(c => c.id !== 7 || !catalogue.catalog.some(x => x.id === 1)).map(c => [c.id,({1:'Tranças',4:'Locs',5:'Cabelo natural'})[c.id] || c.name]);
+      case 'category_id': return catalogue.catalog.filter(c => c.id !== 7 || !catalogue.catalog.some(x => x.id === 1)).map(c => [c.id,({1:'Tranças com postiço',4:'Locs',5:'Cabelo natural'})[c.id] || c.name]);
       case 'location_type': return [['studio','Vou até à profissional'],['home','Quero atendimento ao domicílio']];
       case 'district': return catalogue.districts;
       case 'stretch': return [[false,'Vou esticar o meu cabelo'],[true,'Quero que a profissional o estique']];
       case 'hairTechnique': return [['braids','Tranças com postiço'],['twist','Twist com postiço'],['cornrowsTwist','Corridas + twist'],['cornrowsBraids','Corridas + tranças']];
       case 'thickness': return thicknesses.map((label,i) => [i,label]);
       case 'length': return [[1,'Costas'],[2,'Cintura'],[3,'Rabo']];
-      case 'material': return [['own','Trago o meu material'],['brand','A profissional traz o material']];
+      case 'material': return [['own','Trago o meu material'],['brand','Material da Viquissil']];
       case 'materialColor': return ['Castanho escuro','Caramelo','Vermelho escuro'];
       case 'course': return catalogue.workshops;
       case 'municipality': return catalogue.municipalities;
@@ -880,7 +880,7 @@
   function quizInput(key) {
     switch(key) {
       case 'address': return field(key,'Rua, número, andar e código postal','text','required maxlength="500" autocomplete="street-address"');
-      case 'extras': return [['curls','Cachos soltos'],['tipCurls','Cachos nas pontas']].map(([v,t]) => '<label class="guest-check"><input type="checkbox" name="extras" value="'+v+'" '+(d.extras.includes(v)?'checked':'')+'> '+t+'</label>').join('');
+      case 'extras': return [['curls','Cachos soltos'],['tipCurls','Cachos nas pontas'],['ends','Trançar até à ponta'],['burn','Queimar a ponta']].map(([v,t]) => '<label class="guest-check"><input type="checkbox" name="extras" value="'+v+'" '+(d.extras.includes(v)?'checked':'')+'> '+t+' <small>Grátis</small></label>').join('');
       case 'photo': return referenceField();
       case 'date': return kind === 'workshop' ? workshopDate66(key,'Data preferida',true) : field(key,'Dia','date','required min="'+today()+'"');
       case 'date2': case 'date3': return workshopDate66(key,'Opcional');
@@ -891,7 +891,7 @@
       case 'phone': return phoneFields82();
       case 'client_instagram': return field(key,'Opcional','text','maxlength="31" pattern="@?[A-Za-z0-9._]{1,30}" placeholder="@nome"');
       case 'notes': return '<label class="field">Opcional<textarea name="notes" maxlength="2000">'+esc(d.notes || '')+'</textarea></label>';
-      case 'review': return kind === 'client' ? reviewBody() : '<p>'+esc(d.course)+' · '+prettyDate(d.date)+' · '+esc(d.municipality)+'</p><p>Inscrição <strong>'+money(catalogue.workshop_price)+'</strong></p><label class="guest-check"><input type="checkbox" name="accept" required '+(d.accept?'checked':'')+'> Aceito a política de cancelamento de 24 horas.</label>';
+      case 'review': return kind === 'client' ? reviewBody() : '<p>'+esc(d.course)+' · '+prettyDate(d.date)+' · '+esc(d.district || d.municipality)+'</p><p>Inscrição <strong>'+money(catalogue.workshop_price)+'</strong></p><label class="guest-check"><input type="checkbox" name="accept" required '+(d.accept?'checked':'')+'> Aceito a política de cancelamento de 24 horas.</label>';
       default: return '';
     }
   }
@@ -939,14 +939,17 @@
   function render() {
     const id = ++viewId, key = question, flow = questions(), index = flow.indexOf(key);
     step = key === 'review' ? (kind === 'client' ? 4 : 3) : key === 'time' ? 2 : 1;
-    const list = optionsFor(key), priced = ['length','thickness','material'].includes(key);
+    const list = optionsFor(key);
+    const free = kind === 'client' && ['district','location_type','stretch','materialColor'].includes(key);
+    const priced = kind === 'client' && !!list && !free;
     const filter = ['district','municipality'].includes(key);
     const body = list ? (filter ? '<label class="field">Procurar<input type="search" data-quiz-search autocomplete="off" placeholder="Escreve o nome"></label>' : '') +
       '<div class="vq-answers">'+list.map((opt,i) => {
         const [value,label] = Array.isArray(opt) ? opt : [opt,opt];
-        return '<button type="button" class="vq-answer" data-answer="'+esc(value)+'" aria-pressed="'+(String(d.answered?.[key])===String(value))+'" '+(priced?'disabled':'')+'><span>'+esc(label)+'</span>'+(priced?'<small data-option-price="'+i+'">A calcular…</small>':'')+'</button>';
+        return '<button type="button" class="vq-answer" data-answer="'+esc(value)+'" aria-pressed="'+(String(d.answered?.[key])===String(value))+'" '+(priced?'disabled':'')+'><span>'+esc(label)+'</span>'+(priced?'<small data-option-price="'+i+'">A calcular…</small>':free?'<small>Grátis</small>':'')+'</button>';
       }).join('')+'</div>' : quizInput(key);
     frame('<section class="vq-quiz"><div class="vq-quiz-nav">'+(index || kind === 'workshop' ? '<button type="button" data-guest="back">← Voltar</button>' : '')+'<progress aria-label="Progresso" max="'+flow.length+'" value="'+(index+1)+'"></progress></div>'+
+      (key === 'category_id' && catalogue.promotion?.active ? '<p class="vq-offer"><strong>40% de desconto</strong> no serviço até 31 de dezembro.</p>' : '')+
       '<form id="guest-form">'+(key === 'category_id' && catalogue.professional ? '<p>Marcação com '+esc(catalogue.professional.name)+'</p>' : '')+(key === 'review' && kind === 'client' ? '' : '<h1>'+titles[key]+'</h1>')+body+
       (kind === 'client' ? '<div class="vq-running-total"><span>Total</span><strong id="guest-running-total" aria-live="polite">…</strong></div>' : '')+
       '<p id="guest-error" role="alert" tabindex="-1"></p>'+(!list && key !== 'time' ? '<button class="btn primary" id="guest-next" type="submit">'+
@@ -955,14 +958,27 @@
     if (kind === 'client') updateTotal();
     if (key === 'phone') updatePhone82();
     if (key === 'time') loadSlots(true);
-    if (priced) Promise.all(list.map(async ([value],i) => {
-      const q = await choicePrice(key === 'material' ? {material:value} : {[key]:value,...(key === 'thickness'?{length:1}:{}), material:'own',extras:[]});
-      if (!active || viewId !== id) return;
-      const price = $('[data-option-price="'+i+'"]');
-      if (price) { price.textContent = key === 'material' ? '+ '+money(q.material_total || 0) : (key === 'thickness'?'Desde ':'')+money(q.service_total); price.parentElement.disabled=false; }
-    })).catch(() => {
-      if (id === viewId) $('#guest-error').innerHTML='Não foi possível carregar todos os preços. <button type="button" data-price-retry>Tentar novamente</button>';
-    });
+    if (priced) {
+      const base = key === 'category_id' || key === 'material' ? null : choicePrice();
+      Promise.all(list.map(async (option,i) => {
+        const value = Array.isArray(option) ? option[0] : option;
+        const [q, current] = await Promise.all([
+          choicePrice(key === 'category_id' ? categoryDefaults(value) : {[key]:value}), base,
+        ]);
+        if (!active || viewId !== id) return;
+        const price = $('[data-option-price="'+i+'"]');
+        if (!price) return;
+        if (key === 'category_id') price.textContent = money(q.total);
+        else if (key === 'material') price.textContent = value === 'own' ? '' : '+ '+money(q.material_total);
+        else {
+          const delta = q.total-current.total;
+          price.textContent = delta === 0 ? 'Incluído' : (delta > 0 ? '+ ' : '− ')+money(Math.abs(delta));
+        }
+        price.parentElement.disabled=false;
+      })).catch(() => {
+        if (id === viewId) $('#guest-error').innerHTML='Não foi possível carregar todos os preços. <button type="button" data-price-retry>Tentar novamente</button>';
+      });
+    }
     const heading = $('#guest-form h1') || $('#guest-form h2');
     if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
     window.scrollTo?.(0,0);
@@ -1137,7 +1153,7 @@
         const key = question, value = b.dataset.answer;
         (d.answered ||= {})[key] = value;
         if (key === 'category_id') {
-          if (Number(d.category_id) !== Number(value)) defaults(value);
+          if (Number(d.category_id) !== Number(value)) Object.assign(d,categoryDefaults(value),{answered:{category_id:value}});
         } else {
           d[key] = key === 'stretch' ? value === 'true' : ['thickness','length'].includes(key) ? Number(value) : value;
           if (key === 'location_type' && value === 'studio') delete d.address;

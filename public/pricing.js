@@ -21,7 +21,7 @@
     extra: {
       curls: 'Cachos soltos',
       tipCurls: 'Cachos na ponta',
-      burn: 'Queimar pontas',
+      burn: 'Queimar a ponta',
       beads: 'Missangas',
       ends: 'Trançar até à ponta',
     },
@@ -278,7 +278,7 @@
       if (/^a cliente responsabiliza-se por trazer o cabelo devidamente esticado/i.test(line)) { stretch = 'Eu estico o cabelo'; continue; }
       if (/^(campanha|promoção|preçário atualizado|aplicação anterior)/i.test(line)) continue;
       if (/^(postiço viquissil|material de cachos|total do material|material da cliente|material viquissil)/i.test(line)) {
-        material = /^material da cliente/i.test(line) ? 'Meu material' : 'Material da profissional'; continue;
+        material = /^material da cliente/i.test(line) ? 'Meu material' : 'Material da Viquissil'; continue;
       }
       if (/^(com deslocação|deslocação|atendimento ao domicílio)/i.test(line)) { travel = 'Deslocação'; continue; }
       if (/^(sem deslocação|atendimento sem deslocação)/i.test(line)) { travel = 'Sem deslocação'; continue; }

@@ -6613,3 +6613,7 @@ button.stat-link:focus-visible {
 
 .vq-running-total {display:flex;align-items:baseline;justify-content:space-between;gap:1rem;border-top:1px solid #dfd7db;margin-top:1.5rem;padding-top:1rem;font-weight:650}
 .vq-running-total strong {font-size:clamp(1.65rem,5vw,2.25rem);line-height:1.15;color:#751039;font-variant-numeric:tabular-nums}
+
+.vq-offer {margin:0 0 1rem;color:#751039}
+.vq-other button {border:1px solid #c7a5b4;border-radius:.6rem;padding:.55rem .8rem;background:white}
+.vq-quiz .guest-check small {margin-left:auto;color:#66555c}
