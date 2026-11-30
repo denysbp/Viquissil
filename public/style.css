@@ -6505,6 +6505,121 @@ button.stat-link:focus-visible {
   background: var(--vq-rose);
 }
 
+
+/* Identidade Viquissil: nome da marca em rosa, sem alterar o restante texto. */
+.brand,
+.brand span,
+.guest-brand,
+.auth-brand,
+.team-welcome-brand,
+.team-welcome-brand span {
+  color: #e86aa6 !important;
+}
+
+/* Nome do painel principal em preto; outros logótipos mantêm a sua cor. */
+.sidebar .brand,
+.sidebar .brand span {
+  color: #000000 !important;
+}
+
+/* Campanha Viquissil: preço promocional em destaque, preço anterior discreto. */
+.vq-promo-list{display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:6px;vertical-align:middle}
+.vq-promo-tag{display:inline-block;font-size:.74em;font-weight:800;letter-spacing:.015em;color:inherit}
+.vq-old-price{display:inline-block;color:#777;font-size:.8em;font-weight:400;text-decoration:line-through;margin-right:8px}
+.vq-new-price{display:inline-block;font-size:1.17em;font-weight:800;color:inherit}
+.vq-price .vq-promo-service dd{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.vq-price .vq-promo-service .vq-new-price{font-size:1.35em}
+.vq-price .vq-promo-service dt{max-width:65%}
+.guest-service .vq-promo-list{gap:1px}
+.guest-service .vq-promo-list .vq-new-price{font-size:1.3em}
+.vq-price-total .vq-old-price{margin-left:8px}
+
+.vq-promo-banner{font-weight:800;letter-spacing:.015em;font-size:.92rem;margin:12px 0 0;padding:11px 14px;background:#f1f1f1;color:#111;border-radius:10px;max-width:48rem}
+
+/* Lançamento Viquissil: benefícios gratuitos sempre legíveis e a preto. */
+.vq-free-tag{color:#111!important;font-weight:900!important;display:inline-block;font-size:.88em;letter-spacing:.015em;margin-left:5px}
+.vq-stretch-choices{border:1px solid #d7d7d7;border-radius:12px;padding:14px;margin:12px 0 16px}
+.vq-stretch-choices legend{font-weight:800;padding:0 5px}
+.vq-stretch-choices label{display:flex;gap:10px;align-items:center;padding:12px 8px;font-weight:600;cursor:pointer}
+.vq-stretch-choices label+label{border-top:1px solid #ededed}
+.vq-stretch-choices input{width:18px;height:18px;flex:0 0 18px;accent-color:#111}
+.vq-stretch-choices label:has(input:checked){background:#f1f1f1;border-radius:8px}
+.vq-place-option .vq-free-tag{font-size:.8em;display:block}
+.guest-extras .vq-free-tag{margin-left:8px}
+
+/* Concise payment card for customers. */
+.vq-simple-payment {box-sizing:border-box;width:100%;padding:clamp(14px,4vw,24px);border:1px solid #e8e8e8;border-radius:22px;background:#fff;color:#111;box-shadow:0 2px 8px #0000000d;}
+.vq-simple-payment .vq-simple-header {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 18px;}
+.vq-simple-payment .vq-simple-header h2 {font-size:clamp(24px,5vw,32px);margin:0;color:#111;}
+.vq-simple-payment .vq-simple-state {display:inline-flex;align-items:center;gap:6px;border-radius:999px;font-size:12px;font-weight:700;padding:6px 9px;background:#fff0f0;color:#c90016;}
+.vq-simple-payment .vq-simple-state::before {content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;}
+.vq-simple-payment .vq-simple-state.processing {background:#fff4df;color:#805300;}
+.vq-simple-payment .vq-simple-services {background:#f7f7f7;border-radius:16px;padding:16px;}
+.vq-simple-payment .vq-simple-services h3 {margin:0 0 9px;color:#111;font-size:20px;}
+.vq-simple-payment .vq-simple-services ul {list-style:disc;margin:0;padding-left:22px;display:block;}
+.vq-simple-payment .vq-simple-services li {padding:2px 0;margin:0;font-size:16px;line-height:1.4;color:#111;}
+.vq-simple-payment .vq-simple-services li::marker {color:#a11549;}
+.vq-simple-payment .vq-simple-values {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 0;}
+.vq-simple-payment .vq-simple-values > div {background:#f8f2f5;border-radius:14px;padding:11px 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;min-width:0;}
+.vq-simple-payment .vq-simple-values span {font-size:12px;line-height:1.25;color:#111;}
+.vq-simple-payment .vq-simple-values strong {font-size:clamp(19px,5vw,26px);line-height:1.2;color:#111;}
+.vq-simple-reserve.btn.primary {display:flex;justify-content:center;align-items:center;width:100%;min-height:54px;margin:18px 0 0;background:#990b40;border:1px solid #990b40;color:#fff;font-size:20px;font-weight:750;border-radius:14px;}
+.vq-simple-reserve.btn.primary:hover {background:#7d0935;color:#fff;}
+.vq-simple-payment .vq-simple-test {font-size:12px;margin:10px 0 0;}
+
+.vq-simple-payment .vq-simple-state.confirmed {background:#e6f4eb;color:#23613d}
+.vq-assigned {display:flex;align-items:center;gap:.75rem;margin:1rem 0}
+.vq-assigned img {width:48px;height:48px;border-radius:50%;object-fit:cover}
+.vq-assigned small,.vq-assigned strong,.vq-assigned span {display:block}
+.vq-contact,.vq-agenda-row {display:flex;align-items:center;gap:.65rem;width:100%;margin:.45rem 0;padding:.8rem;border:1px solid #ddd;border-radius:12px;background:white;text-align:left}
+.vq-contact a {flex:1;color:inherit;font-weight:650;text-decoration:underline}
+.vq-contact label {white-space:nowrap;font-size:.8rem}
+.vq-contact.done {color:#23613d;background:#e6f4eb}
+.vq-contact.due,.contact-due {color:#a91c32}
+.vq-contact.due {background:#fff3f3;border-color:#e5bcc0}
+.vq-agenda {padding:1rem}
+.vq-agenda-row {flex-wrap:wrap}
+.vq-agenda-row small {margin-left:auto}
+@media(max-width:760px){
+  .vq-compact-tables,.vq-compact-tables .panel,.vq-compact-tables .table-scroll {min-width:0;max-width:100%}
+  .vq-compact-tables .table-toolbar,.vq-compact-tables .tools,.vq-compact-tables .tabs,.vq-compact-tables .vq-filter {display:flex;flex-wrap:wrap;min-width:0}
+  .vq-compact-tables table,.vq-compact-tables tbody {display:block;width:100%;min-width:0}
+  .vq-compact-tables thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .vq-compact-tables tbody tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:.55rem;gap:.35rem;border-bottom:1px solid #ddd}
+  .vq-compact-tables tbody td {display:block;min-width:0;padding:.18rem;font-size:.78rem;white-space:normal;overflow-wrap:anywhere}
+  .vq-compact-tables td::before {content:attr(data-label);display:block;font-size:.64rem;color:#725b69}
+  .vq-compact-tables td .person {flex-wrap:wrap}
+  .vq-compact-tables td small,.vq-compact-tables td strong {white-space:normal}
+  .app-tabs:has([data-page="viquissil-agenda"]) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.vq-contact {flex-wrap:wrap}
+.vq-message-preview {flex-basis:100%;font-size:.8rem}
+.vq-message-preview p {white-space:pre-line;color:#392e34}
+
+.vq-quiz, .guided-shell.vq-application {width:min(100%,36rem);margin:clamp(1rem,5vh,3rem) auto;padding:clamp(1rem,4vw,2rem);box-sizing:border-box}
+.vq-quiz-nav {display:flex;align-items:center;gap:1rem;margin-bottom:2rem}
+.vq-quiz progress,.vq-application progress {display:block;width:100%;height:.55rem;accent-color:#9b164b}
+.vq-quiz-nav button,.vq-other button {background:none;border:0;color:#751039;font:inherit;font-weight:600;cursor:pointer}
+.vq-quiz h1,.vq-application h1 {font-size:clamp(1.6rem,5vw,2.25rem);line-height:1.15;margin:0 0 1.3rem}
+.vq-quiz h1:focus,.vq-quiz h2:focus,.vq-application h1:focus {outline:0}
+.vq-answers {display:grid;gap:.65rem}
+.vq-answer {display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;min-height:3.5rem;padding:.85rem 1rem;background:white;border:1.5px solid #dfd7db;border-radius:1rem;text-align:left;font:inherit;font-weight:650;color:#22151a;cursor:pointer}
+.vq-answer[hidden] {display:none}
+.vq-answer small {color:#74163f;font-weight:600;white-space:nowrap}
+.vq-answer:hover,.vq-answer:focus-visible {border-color:#9b164b;background:#fff5f9}
+.vq-other {display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem}
+.vq-quiz input,.vq-quiz textarea,.vq-quiz select {max-width:100%}
+.vq-quiz #guest-next {width:100%;margin-top:.75rem}
+.vq-quiz #guest-error:empty {display:none}
+.vq-answer[aria-pressed="true"] {border-color:#9b164b;background:#fff5f9}
+
+.vq-running-total {display:flex;align-items:baseline;justify-content:space-between;gap:1rem;border-top:1px solid #dfd7db;margin-top:1.5rem;padding-top:1rem;font-weight:650}
+.vq-running-total strong {font-size:clamp(1.65rem,5vw,2.25rem);line-height:1.15;color:#751039;font-variant-numeric:tabular-nums}
+
+.vq-offer {margin:0 0 1rem;color:#751039}
+.vq-other button {border:1px solid #c7a5b4;border-radius:.6rem;padding:.55rem .8rem;background:white}
+.vq-quiz .guest-check small {margin-left:auto;color:#66555c}
+
 /* Viquissil · rosa (brand colour) */
 :root {
   --vq-brand: #c2185b;
@@ -6529,7 +6644,6 @@ button.stat-link:focus-visible {
   background: var(--vq-brand-deep) !important;
   border-color: var(--vq-brand-deep) !important;
 }
-.brand span,
 .guest-intro h1 {
   color: var(--vq-brand);
 }

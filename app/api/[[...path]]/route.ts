@@ -41,6 +41,18 @@ function identity(request: Request) {
     verified: h.get('x-vq-email-verified') !== '0',
   };
 }
+async function validateReferences(db: D1Database, owner: string | null, files: any) {
+  if (files === undefined) return;
+  if (!Array.isArray(files) || files.length > 30) throw new HttpError(400, 'Referências inválidas.');
+  for (const file of files) {
+    const id = typeof file?.url === 'string' && file.url.match(/^\/api\/uploads\/([a-f0-9-]{36})$/)?.[1];
+    if (!owner || !id || typeof file.name !== 'string' || file.name.length > 255)
+      throw new HttpError(400, 'Fotografia inválida.');
+    const row = await db.prepare('SELECT content_type FROM uploads WHERE id = ? AND owner_identity = ?')
+      .bind(id, owner).first<{content_type:string}>();
+    if (!row || row.content_type !== file.type) throw new HttpError(400, 'Fotografia indisponível.');
+  }
+}
 async function handle(request: Request) {
   try {
     if (!env.DB) return json({ error: 'Base de dados indisponível.' }, 503);
@@ -152,6 +164,7 @@ async function handle(request: Request) {
         if (!data || typeof data !== 'object' || Array.isArray(data))
           return json({ error: 'Pedido inválido.' }, 400);
       }
+      if (path === 'public/bookings') await validateReferences(db, who.id, data.referenceFiles);
       if (path === 'public/vip-invitation')
         return json(await vipInvitationService(db, who, request.method, data));
       const bytes = await crypto.subtle.digest(
@@ -328,7 +341,7 @@ async function handle(request: Request) {
     }
     if (!['GET', 'POST', 'PATCH'].includes(request.method))
       return json({ error: 'Método inválido.' }, 405);
-    let data = {};
+    let data: any = {};
     if (request.method !== 'GET') {
       if (!request.headers.get('content-type')?.startsWith('application/json'))
         return json({ error: 'Formato inválido.' }, 415);
@@ -342,6 +355,7 @@ async function handle(request: Request) {
       if (!data || typeof data !== 'object' || Array.isArray(data))
         return json({ error: 'Pedido inválido.' }, 400);
     }
+    if (request.method === 'POST' && path.endsWith('bookings')) await validateReferences(db, who.id, data.referenceFiles);
     const result = await service(db, who, env.VQ_OWNER_EMAIL, path, request.method, data);
     if (path === 'state' && result.user?.role === 'admin')
       result.sms_configured = smsConfigured(env);

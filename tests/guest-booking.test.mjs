@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { guestService } from '../lib/guest-booking.mjs';
+import { servicePromotionActive } from '../lib/service-promotion.mjs';
 import { readState, transact } from '../lib/store.mjs';
 import { service } from '../lib/service.mjs';
 import { kit } from './fixtures/kit.mjs';
@@ -64,10 +65,13 @@ const choice = {
   locStyle: 'maintenance',
   material: 'brand',
 };
+const promotional = servicePromotionActive();
+const servicePrice = promotional ? 1200 : 2000;
+const deposit = Math.round(servicePrice * 0.1);
 const price = await call('quote', choice);
-assert.equal(price.total, 1500);
-assert.equal(price.upfront_total, 300);
-assert.equal(price.remaining_due, 1200);
+assert.equal(price.total, servicePrice);
+assert.equal(price.upfront_total, deposit);
+assert.equal(price.remaining_due, servicePrice - deposit);
 const slots = await call('slots', { ...choice, date: '2030-06-22', municipality: 'Moita' });
 assert(slots.slots.length);
 assert(slots.slots.every((s) => !s.name));
@@ -87,10 +91,10 @@ const data = {
   role: 'admin',
 };
 const result = await call('bookings', data);
-assert.equal(result.total, 1500);
-assert.equal(result.upfront_total, 300);
+assert.equal(result.total, servicePrice);
+assert.equal(result.upfront_total, deposit);
 assert.equal(result.status, 'awaiting_payment');
-assert.equal(result.remaining_due, 1200);
+assert.equal(result.remaining_due, servicePrice - deposit);
 assert(result.cancellation.includes('24 horas'));
 assert.equal((await call('bookings', data)).id, result.id);
 await assert.rejects(call('bookings', data, 'POST', 'other-ip'), /já enviado/);
@@ -224,8 +228,8 @@ const direct = await call('bookings', {
 const booking = state.bookings.find((b) => b.id === direct.id);
 assert.equal(booking.preferred_professional_id, 20);
 assert.equal(booking.referral_professional_id, 20);
-assert.equal(booking.referral_commission_rate, 20);
-assert.equal(booking.commission, 300);
+assert.equal(booking.referral_commission_rate, 10);
+assert.equal(booking.commission, deposit);
 await assert.rejects(call('quote', { ...choice, professional: 999 }), /link profissional/);
 await assert.rejects(
   call('quote', { ...choice, category_id: 2, professional: 20 }),
@@ -236,7 +240,7 @@ await assert.rejects(
   /horário/,
 );
 console.log(
-  'OK: anonymous quote, slots, booking and workshop; no customer account; private state guarded; authoritative prices, 24h consent, idempotency, materials, restricted courses and 20% professional referral.',
+  'OK: anonymous quote, slots, booking and workshop; no customer account; private state guarded; authoritative prices, 24h consent, idempotency, materials, restricted courses and 10% professional referral.',
 );
 
 for (const config of [

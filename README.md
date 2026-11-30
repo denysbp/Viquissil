@@ -2,7 +2,7 @@
 
 Aplicação HTML/CSS/JavaScript preservada em `public/`, servida por Vinext em Cloudflare Workers. Dados de negócio persistidos no Cloudflare D1 (`DB`); fotografias em R2 (`BUCKET`).
 
-> **Atualização (novembro 2026)** — pagamentos online com **Stripe Checkout** (sinal de 20% + material), webhooks assinados, painel de pagamentos da direção, fluxo de marcação em 7 etapas e **autenticação própria** para publicação no Cloudflare (`AUTH_MODE=local`). Ver:
+> **Atualização (novembro 2026)** — pagamentos online com **Stripe Checkout** (sinal de 10% + material), webhooks assinados, painel de pagamentos da direção, fluxo de marcação em 7 etapas e **autenticação própria** para publicação no Cloudflare (`AUTH_MODE=local`). Ver:
 > - [`ALTERACOES.md`](ALTERACOES.md) — funcionalidades implementadas, testes realizados e limitações
 > - [`DEPLOY-CLOUDFLARE.md`](DEPLOY-CLOUDFLARE.md) — instalação local e publicação (Workers + D1 + R2)
 > - [`GUIA-STRIPE.md`](GUIA-STRIPE.md) — configurar a Stripe (modo de testes e produção)

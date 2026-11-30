@@ -1,3 +1,4 @@
+import { canReschedule } from './reschedule-window.mjs';
 // Keep the municipality list in this module so registration never depends on a second script.
 const VQMunicipalities = {
   Lisboa: [
@@ -199,7 +200,7 @@ function render() {
   if (!nav.some((x) => x[0] === page) && page !== 'customize') page = 'dashboard';
   const current = nav.find((x) => x[0] === page)?.[2] || 'Personalizar serviço';
   $('#app').innerHTML =
-    `<aside class="sidebar"><a class="brand" href="/">viquissil<span>✳</span></a><div class="brand-sub">BELEZA QUE VAI ATÉ SI</div><div class="nav-label">ESPAÇO ${S.user.role === 'admin' ? 'DE GESTÃO' : S.user.role === 'client' ? 'DA CLIENTE' : S.user.role === 'professional' ? 'DA PROFISSIONAL' : 'DA EQUIPA'}</div><nav class="nav">${nav.map(([id, ic, label]) => `<button class="${page === id ? 'active' : ''}" data-page="${id}">${icon(ic)}${label}${id === 'bookings' ? `<span class="count">${S.bookings.filter((x) => x.status === 'pending').length}</span>` : ''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="support">${icon('heart')}<h4>Estamos aqui para ajudar</h4><p>Uma equipa, o mesmo cuidado.<br>Conte connosco a cada passo.</p><button data-action="support">Ajuda da demonstração ${icon('arrow')}</button></div><div class="user"><span class="avatar">${initials(S.user.name)}</span><div><strong>${esc(S.user.name)}</strong><small>${roleName()}</small></div><button data-action="logout" title="Terminar sessão">${icon('logout')}</button></div></div></aside><div class="main"><header class="topbar"><button class="mobile-menu" data-action="menu" aria-label="Abrir menu">${icon('menu')}</button><div class="crumb">O meu espaço <span style="margin-left:12px">/</span><b>${current}</b></div><div class="top-actions">${S.demo ? '<span class="demo"><span class="dot"></span> Pré-visualização · dados sincronizados</span>' : ''}<button class="icon-button" data-action="notifications" aria-label="Notificações">${icon('bell')}${S.notifications.some((n) => !n.read) ? '<i></i>' : ''}</button><span style="height:24px;border-left:1px solid var(--line)"></span><button class="avatar" data-page="profile" title="O meu perfil">${initials(S.user.name)}</button></div></header><main class="content">${content()}<footer class="footer"><span>© ${new Date().getFullYear()} Viquissil. Beleza com cuidado, em cada detalhe.</span><span>${icon('shield')} Versão de testes · registos da Viquissil.</span></footer></main></div>`;
+    `<aside class="sidebar"><a class="brand" href="/">Viquissil<span>✳</span></a><div class="brand-sub">BELEZA QUE VAI ATÉ SI</div><div class="nav-label">ESPAÇO ${S.user.role === 'admin' ? 'DE GESTÃO' : S.user.role === 'client' ? 'DA CLIENTE' : S.user.role === 'professional' ? 'DA PROFISSIONAL' : 'DA EQUIPA'}</div><nav class="nav">${nav.map(([id, ic, label]) => `<button class="${page === id ? 'active' : ''}" data-page="${id}">${icon(ic)}${label}${id === 'bookings' ? `<span class="count">${S.bookings.filter((x) => x.status === 'pending').length}</span>` : ''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="support">${icon('heart')}<h4>Estamos aqui para ajudar</h4><p>Uma equipa, o mesmo cuidado.<br>Conte connosco a cada passo.</p><button data-action="support">Ajuda da demonstração ${icon('arrow')}</button></div><div class="user"><span class="avatar">${initials(S.user.name)}</span><div><strong>${esc(S.user.name)}</strong><small>${roleName()}</small></div><button data-action="logout" title="Terminar sessão">${icon('logout')}</button></div></div></aside><div class="main"><header class="topbar"><button class="mobile-menu" data-action="menu" aria-label="Abrir menu">${icon('menu')}</button><div class="crumb">O meu espaço <span style="margin-left:12px">/</span><b>${current}</b></div><div class="top-actions">${S.demo ? '<span class="demo"><span class="dot"></span> Pré-visualização · dados sincronizados</span>' : ''}<button class="icon-button" data-action="notifications" aria-label="Notificações">${icon('bell')}${S.notifications.some((n) => !n.read) ? '<i></i>' : ''}</button><span style="height:24px;border-left:1px solid var(--line)"></span><button class="avatar" data-page="profile" title="O meu perfil">${initials(S.user.name)}</button></div></header><main class="content">${content()}<footer class="footer"><span>© ${new Date().getFullYear()} Viquissil. Beleza com cuidado, em cada detalhe.</span><span>${icon('shield')} Versão de testes · registos da Viquissil.</span></footer></main></div>`;
 }
 function head(title, subtitle, actions = '', eyebrow = 'O SEU NEGÓCIO, COM CUIDADO') {
   return `<div class="pagehead"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${subtitle}</p></div><div class="buttons">${actions}</div></div>`;
@@ -388,7 +389,7 @@ function bookingTable(compact = false) {
     )
     .join(
       '',
-    )}</div><div class="table-scroll"><table><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>DATA E HORA</th><th>PROFISSIONAL</th><th>VALOR</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows.map((b, i) => `<tr><td><div class="person"><span class="avatar" style="--av:${['#f0e2dd', '#e9e3f0', '#e5ece4', '#f1e8d9'][i % 4]}">${initials(b.client_name)}</span><div><strong>${esc(b.client_name)}</strong><small>#VQ-${String(b.id).padStart(4, '0')} · Cliente #C-${String(b.client_id).padStart(4, '0')}<br>${esc(b.city)}${specificLocation(b)}${receivedStamp(b)}</small></div></div></td><td><strong>${esc(b.category)}</strong><div class="tiny" style="margin-top:4px">Ao domicílio</div></td><td><strong>${date(b.date)}</strong><div class="tiny" style="margin-top:4px">${esc(b.time)}</div></td><td>${b.professional_name ? `<div class="person"><span class="avatar" style="--av:#ede4e9;width:25px;height:25px;font-size:8px">${initials(b.professional_name)}</span>${esc(b.professional_name)}</div>` : '<span class="tiny">Por atribuir</span>'}</td><td><strong>${euro(b.total)}</strong></td><td>${badge(b.status)}</td><td><button data-booking="${b.id}" aria-label="Detalhes da marcação ${b.id}">${icon('chevron')}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Ainda não há marcações neste estado.</td></tr>'}</tbody></table></div><div class="table-footer"><span>A mostrar ${total ? 1 + (pageNumber - 1) * limit : 0}–${Math.min(pageNumber * limit, total)} de ${total} marcações</span><div class="pagination">${Array.from({ length: Math.ceil(total / limit) }, (_, i) => `<button data-pagination="${i + 1}" class="${pageNumber === i + 1 ? 'active' : ''}">${i + 1}</button>`).join('')}</div></div></section>`;
+    )}</div><div class="table-scroll"><table><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>DATA E HORA</th><th>PROFISSIONAL</th><th>Pagamento</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows.map((b, i) => `<tr><td><div class="person"><span class="avatar" style="--av:${['#f0e2dd', '#e9e3f0', '#e5ece4', '#f1e8d9'][i % 4]}">${initials(b.client_name)}</span><div><strong class="${S.user.role === 'admin' && (messageDue(b,'confirmation') || messageDue(b,'reminder')) ? 'contact-due' : ''}">${esc(b.client_name)}</strong><small>#VQ-${String(b.id).padStart(4, '0')} · Cliente #C-${String(b.client_id).padStart(4, '0')}<br>${esc(b.city)}${specificLocation(b)}${receivedStamp(b)}</small></div></div></td><td><strong>${esc(b.category)}</strong><div class="tiny" style="margin-top:4px">Ao domicílio</div></td><td><strong>${date(b.date)}</strong><div class="tiny" style="margin-top:4px">${esc(b.time)}</div></td><td>${b.professional_name ? `<div class="person"><span class="avatar" style="--av:#ede4e9;width:25px;height:25px;font-size:8px">${initials(b.professional_name)}</span>${esc(b.professional_name)}</div>` : '<span class="tiny">Por atribuir</span>'}</td><td>${bookingListAmounts(b)}</td><td>${badge(b.status)}</td><td><button data-booking="${b.id}" aria-label="Detalhes da marcação ${b.id}">${icon('chevron')}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Ainda não há marcações neste estado.</td></tr>'}</tbody></table></div><div class="table-footer"><span>A mostrar ${total ? 1 + (pageNumber - 1) * limit : 0}–${Math.min(pageNumber * limit, total)} de ${total} marcações</span><div class="pagination">${Array.from({ length: Math.ceil(total / limit) }, (_, i) => `<button data-pagination="${i + 1}" class="${pageNumber === i + 1 ? 'active' : ''}">${i + 1}</button>`).join('')}</div></div></section>`;
 }
 function bookingsPage() {
   return (
@@ -461,7 +462,7 @@ function finance() {
       'Valores e clientes das marcações confirmadas.',
       btn('Exportar Excel', 'export-finance', 'down'),
     ) +
-    `<div class="notice">Atendimentos das profissionais contam a percentagem da Viquissil. Os teus atendimentos contam o total. Workshops contam apenas inscrições pagas confirmadas.</div>` +
+    `<div class="notice">Atendimentos das profissionais contam a percentagem da Viquissil. Workshops contam apenas inscrições pagas confirmadas.</div>` +
     financeMetrics75() +
     `<section class="panel"><div class="table-toolbar"><h3>Movimentos financeiros</h3></div><div class="table-scroll"><table><thead><tr><th>DATA / ID</th><th>CATEGORIA</th><th>DESCRIÇÃO</th><th>ENTRADA</th><th>SAÍDA</th><th>MÉTODO</th><th>MARCAÇÃO</th><th>RESPONSÁVEL</th></tr></thead><tbody>${f.map((x) => `<tr><td>${new Date(x.created).toLocaleDateString('pt-PT')}<div class="tiny">#M-${x.id}</div></td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td style="color:var(--green)">${x.incoming ? euro(x.incoming) : '—'}</td><td>${x.outgoing ? euro(x.outgoing) : '—'}</td><td>${esc(x.method)}</td><td>#VQ-${x.booking_id}</td><td>#U-${x.responsible}</td></tr>`).join('')}</tbody></table></div></section>`
   );
@@ -474,8 +475,16 @@ function services() {
       '',
       'O SEU MOMENTO, ONDE ESTIVER',
     ) +
-    `<div class="hero"><div class="eyebrow">O SALÃO VAI ATÉ SI</div><h2>A sua beleza.<br>O conforto da sua casa.</h2><p>Escolha o serviço, dê-lhe o seu toque e deixe o resto connosco. Profissionais de confiança, ao seu domicílio.</p></div><div class="overview-title"><h3>O que vamos cuidar hoje?</h3><span class="tiny">Personalizado por si, cuidado por nós</span></div><div class="cards">${S.catalog.map((c, i) => `<button class="category-card" data-category="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>A partir de <strong>${euro(c.base_price)}</strong></span>${icon('arrow')}</div></section></button>`).join('')}</div>`
+    `<div class="hero"><div class="eyebrow">O SALÃO VAI ATÉ SI</div><h2>A sua beleza.<br>O conforto da sua casa.</h2><p>Escolha o serviço, dê-lhe o seu toque e deixe o resto connosco. Profissionais de confiança, ao seu domicílio.</p></div><div class="overview-title"><h3>O que vamos cuidar hoje?</h3><span class="tiny">Personalizado por si, cuidado por nós</span></div><div class="cards">${S.catalog.map((c, i) => `<button class="category-card" data-category="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>A partir de ${campaignPriceHTML(c.base_price)}</span>${icon('arrow')}</div></section></button>`).join('')}</div>`
   );
+}
+function campaignServiceCents(price) {
+  return window.VQPricing?.campaignActive() ? price - Math.round(price * 0.4) : price;
+}
+function campaignPriceHTML(price) {
+  if (price === null || price === undefined) return 'Preço a confirmar';
+  if (!window.VQPricing?.campaignActive()) return '<strong>' + euro(price) + '</strong>';
+  return '<span class="vq-promo-list"><small class="vq-promo-tag">-40%</small><del class="vq-old-price">' + euro(price) + '</del><strong class="vq-new-price">' + euro(campaignServiceCents(price)) + '</strong></span>';
 }
 function art(i) {
   if (i % 3 === 0)
@@ -520,7 +529,7 @@ function customize() {
       )
       .join(
         '',
-      )}<div class="summary-row total"><span>Total</span><span>${euro(total)}</span></div><div class="summary-note">${icon('shield')} Só paga a reserva de <strong>${euro(Math.round((total * (S.settings?.commission || 20)) / 100))}</strong> depois de uma profissional aceitar. O restante é pago diretamente à profissional no dia do serviço.</div><button class="btn primary" style="width:100%" type="submit">Enviar pedido ${icon('arrow')}</button><p class="tiny" style="line-height:1.8;margin-top:15px;text-align:center">Sem cobranças nesta fase.<br>A sua morada fica protegida até à confirmação.</p></aside></div></form>`
+      )}<div class="summary-row total"><span>Total</span><span>${euro(total)}</span></div><div class="summary-note">${icon('shield')} Só paga a reserva de <strong>${euro(Math.round((total * 10) / 100))}</strong> depois de uma profissional aceitar. O restante é pago diretamente à profissional no dia do serviço.</div><button class="btn primary" style="width:100%" type="submit">Enviar pedido ${icon('arrow')}</button><p class="tiny" style="line-height:1.8;margin-top:15px;text-align:center">Sem cobranças nesta fase.<br>A sua morada fica protegida até à confirmação.</p></aside></div></form>`
   );
 }
 function personalDashboard() {
@@ -577,7 +586,7 @@ function personalDashboard() {
   );
 }
 function bookingCard(b) {
-  return `<article class="booking-card"><header><span class="tiny">#VQ-${String(b.id).padStart(4, '0')}</span>${badge(b.status)}</header><h3>${esc(b.category)}</h3>${receivedStamp(b)}${specificLocation(b)}<p>${icon('calendar')} ${date(b.date)} · ${esc(b.time)}<br>${icon('pin')} ${esc(b.city)}${b.professional_name ? '<br>' + icon('spark') + ' ' + esc(b.professional_name) : ''}</p><div class="price">${euro(b.total)}</div><div class="buttons"><button class="btn" data-booking="${b.id}">Ver detalhes ${icon('arrow')}</button>${S.user.role === 'professional' && b.status === 'pending' ? `<button class="btn primary" data-book-action="accept" data-id="${b.id}">Aceitar pedido</button>` : ''}</div></article>`;
+  return `<article class="booking-card"><header><span class="tiny">#VQ-${String(b.id).padStart(4, '0')}</span>${badge(b.status)}</header><h3>${esc(b.category)}</h3>${receivedStamp(b)}${specificLocation(b)}<p>${icon('calendar')} ${date(b.date)} · ${esc(b.time)}<br>${icon('pin')} ${esc(b.city)}${b.professional_name ? '<br>' + icon('spark') + ' ' + esc(b.professional_name) : ''}</p><div class="price">${bookingListAmounts(b)}</div><div class="buttons"><button class="btn" data-booking="${b.id}">Ver detalhes ${icon('arrow')}</button>${S.user.role === 'professional' && b.status === 'pending' ? `<button class="btn primary" data-book-action="accept" data-id="${b.id}">Aceitar pedido</button>` : ''}</div></article>`;
 }
 function requests() {
   const b = S.bookings.filter((x) => x.status === 'pending');
@@ -631,7 +640,7 @@ function settings() {
       'As regras do seu negócio.',
       'Configurações editáveis para acompanhar a evolução da Viquissil.',
     ) +
-    `<div class="config-layout"><section class="panel"><form id="settings-form"><h3>Reservas e remarcações</h3><p>Pedidos sem expiração automática. Só a direção verifica o sinal recebido.</p><label class="field">Instagram para pagamentos (sem @)<input name="instagram_handle" maxlength="30" value="${esc(s.instagram_handle || '')}" placeholder="Nome de utilizador oficial"></label><p>As marcações apenas podem ser remarcadas, mantendo o valor pago. Reserva fixa de 20%.</p><div class="form-grid">${[
+    `<div class="config-layout"><section class="panel"><form id="settings-form"><h3>Reservas e remarcações</h3><p>Pedidos sem expiração automática. Só a direção verifica o sinal recebido.</p><label class="field">Instagram para pagamentos (sem @)<input name="instagram_handle" maxlength="30" value="${esc(s.instagram_handle || '')}" placeholder="Nome de utilizador oficial"></label><p>As marcações apenas podem ser remarcadas, mantendo o valor pago. Reserva fixa de 10%.</p><div class="form-grid">${[
       ['approval_minimum', 'Critério mínimo de aprovação (%)'],
       ['beginner_price', 'Formação presencial (€)'],
       ['workshop_price', 'Workshop online (€)'],
@@ -656,7 +665,7 @@ function detail(id) {
     pro = b.professional_id === S.user.id,
     role = S.user.role;
   modal(
-    `<span class="eyebrow">MARCAÇÃO #VQ-${String(b.id).padStart(4, '0')}</span><h2 style="margin-top:12px">${esc(b.category)}</h2>${badge(b.status)}<p class="detail-list">${opts.map(esc).join(' · ')}<br><strong>${date(b.date)} · ${esc(b.time)}</strong><br>${esc(b.city)}${b.client_phone ? '<br>Telefone: ' + esc(b.client_phone) : ''}${b.address ? '<br>' + esc(b.address) : '<br>Morada protegida até à confirmação.'}<br>Cliente: <strong>${esc(b.client_name)}</strong><br>Profissional: <strong>${esc(b.professional_name || 'Por atribuir')}</strong></p><div class="summary-row total"><span>Total</span><span>${euro(b.total)}</span></div><div class="summary-row"><span>${b.material_total ? 'A pagar agora (sinal + material)' : 'Reserva Viquissil'}</span><strong>${euro(dueNow(b))}</strong></div><div class="summary-row"><span>Diretamente à profissional</span><strong>${euro(remainingDue(b))}</strong></div><p>Pagamento: ${esc({ pending: 'Pendente', confirmed: 'Confirmado', failed: 'Falhado', refunded: 'Reembolsado', processing: 'Em processamento' }[b.payment_status])}</p><div class="buttons" style="flex-wrap:wrap">${role === 'professional' && b.status === 'pending' ? `<button class="btn" data-book-action="decline" data-id="${b.id}">Recusar</button><button class="btn primary" data-book-action="accept" data-id="${b.id}">Aceitar pedido</button>` : ''}${owner && ['pending', 'awaiting_payment', 'confirmed'].includes(b.status) ? `<button class="btn" data-book-action="reschedule" data-id="${b.id}">Remarcar</button>` : ''}${pro && b.status === 'confirmed' ? `<button class="btn primary" data-book-action="complete" data-id="${b.id}">Registar conclusão</button>` : ''}${owner && b.status === 'completed' && !S.reviews.some((r) => r.booking_id === b.id) ? `<button class="btn primary" data-book-action="review" data-id="${b.id}">Avaliar serviço</button>` : ''}<button class="btn" data-book-action="issue" data-id="${b.id}">Comunicar problema / atraso</button></div>`,
+    `<span class="eyebrow">MARCAÇÃO #VQ-${String(b.id).padStart(4, '0')}</span><h2 style="margin-top:12px">${esc(b.category)}</h2>${badge(b.status)}<p class="detail-list">${opts.map(esc).join(' · ')}<br><strong>${date(b.date)} · ${esc(b.time)}</strong><br>${esc(b.district || b.city)}${b.client_phone ? '<br>Telefone: ' + esc(b.client_phone) : ''}${b.client_instagram ? '<br>Instagram: ' + esc(b.client_instagram) : ''}${b.address ? '<br>' + esc(b.address) : '<br>Morada protegida até à confirmação.'}<br>Cliente: <strong>${esc(b.client_name)}</strong><br>Profissional: <strong>${esc(b.professional_name || 'Por atribuir')}</strong></p><div class="summary-row total"><span>Total</span><span>${euro(b.total)}</span></div><div class="summary-row"><span>${b.material_total ? 'A pagar agora (sinal + material)' : 'Reserva Viquissil'}</span><strong>${euro(dueNow(b))}</strong></div><div class="summary-row"><span>Diretamente à profissional</span><strong>${euro(remainingDue(b))}</strong></div><p>Pagamento: ${esc({ pending: 'Pendente', confirmed: 'Confirmado', failed: 'Falhado', refunded: 'Reembolsado', processing: 'Em processamento' }[b.payment_status])}</p><div class="buttons" style="flex-wrap:wrap">${role === 'professional' && b.status === 'pending' ? `<button class="btn" data-book-action="decline" data-id="${b.id}">Recusar</button><button class="btn primary" data-book-action="accept" data-id="${b.id}">Aceitar pedido</button>` : ''}${owner && ['pending', 'awaiting_payment', 'confirmed'].includes(b.status) ? `<button class="btn" data-book-action="reschedule" data-id="${b.id}">Remarcar</button>` : ''}${pro && b.status === 'confirmed' ? `<button class="btn primary" data-book-action="complete" data-id="${b.id}">Registar conclusão</button>` : ''}${owner && b.status === 'completed' && !S.reviews.some((r) => r.booking_id === b.id) ? `<button class="btn primary" data-book-action="review" data-id="${b.id}">Avaliar serviço</button>` : ''}<button class="btn" data-book-action="issue" data-id="${b.id}">Comunicar problema / atraso</button></div>`,
   );
 }
 function login(register = false) {
@@ -752,7 +761,7 @@ document.addEventListener('click', (e) => {
             .filter((x) => x.client_id === u.id)
             .map(
               (x) =>
-                `<p class="detail-list">#${x.id} · ${esc(x.category)} · ${date(x.date)} ${badge(x.status)}</p>`,
+                `<button class="vq-agenda-row" data-booking="${x.id}"><strong>${date(x.date)} · ${esc(x.time)}</strong><span>${esc(x.category)} · ${esc(x.professional_name || 'Por atribuir')}</span>${badge(x.status)}</button>`,
             )
             .join('') || '<p>Sem marcações.</p>'
         }`,
@@ -1103,7 +1112,38 @@ document.addEventListener('submit', (e) => {
     }
   });
 });
+function showPortfolioPhoto(url, label) {
+  if (!/^\/api\/uploads\//.test(url)) return;
+  const viewer = document.createElement('dialog');
+  viewer.setAttribute('aria-label', 'Fotografia do portefólio');
+  viewer.style.cssText = 'width:min(95vw,1000px);max-width:95vw;max-height:90vh;padding:12px;background:#171717;color:white;box-sizing:border-box;overflow:auto;text-align:center';
+  const closePhoto = document.createElement('button');
+  closePhoto.type = 'button';
+  closePhoto.setAttribute('aria-label', 'Fechar fotografia');
+  closePhoto.textContent = '✕';
+  closePhoto.style.cssText = 'display:block;position:sticky;top:0;margin:0 0 8px auto;width:48px;height:48px;border-radius:50%;border:0;background:white;color:#111;font-size:25px;cursor:pointer;z-index:1';
+  closePhoto.addEventListener('click', (event) => {
+    event.stopPropagation();
+    viewer.close();
+  });
+  const photo = document.createElement('img');
+  photo.src = url;
+  photo.alt = label || 'Fotografia do portefólio';
+  photo.style.cssText = 'display:block;max-width:100%;max-height:calc(85vh - 76px);object-fit:contain;margin:0 auto';
+  viewer.append(closePhoto, photo);
+  viewer.addEventListener('close', () => viewer.remove(), { once: true });
+  document.body.append(viewer);
+  viewer.showModal();
+  closePhoto.focus();
+}
 $('#modal').addEventListener('click', (e) => {
+  const portfolioPhoto = e.target.closest('[data-portfolio-photo]');
+  if (portfolioPhoto) {
+    e.preventDefault();
+    e.stopPropagation();
+    showPortfolioPhoto(portfolioPhoto.dataset.portfolioPhoto, portfolioPhoto.textContent.trim());
+    return;
+  }
   if (e.target === $('#modal')) {
     const r = $('#modal').getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
@@ -1126,7 +1166,7 @@ const oldNav = navItems,
 navItems = () => {
   const n = oldNav();
   if (S.user.role === 'admin')
-    n.splice(1, 0, ['regions', 'pin', 'Distritos'], ['marketing', 'chart', 'Marketing']);
+    n.splice(1, 0, ['regions', 'users', 'Comunidade'], ['marketing', 'chart', 'Marketing']);
   if (S.user.role === 'staff')
     return [
       ['marketing', 'chart', 'Relatórios de marketing'],
@@ -1148,7 +1188,7 @@ login = () => {
   }
   if (entry === 0) {
     $('#app').innerHTML =
-      `<main class="splash"><img src="/assets/logo.png" alt="Viquissil · Serviços de beleza"><button data-v="start" aria-label="Continuar">→</button><small>O seu momento. No seu espaço.</small></main>`;
+      `<main class="splash"><img src="/assets/logo.png?v=black-1" alt="Viquissil · Serviços de beleza"><button data-v="start" aria-label="Continuar">→</button><small>O seu momento. No seu espaço.</small></main>`;
     return;
   }
   if (entry === 1) {
@@ -1236,9 +1276,9 @@ function registration() {
 const terms = (role) =>
   role === 'client'
     ? (S?.payments_online
-        ? 'O pedido é aprovado assim que o sinal de 20% for pago online, com segurança, através da Stripe.'
-        : 'O pedido só é aprovado após a direção verificar o recebimento do sinal de 20%, combinado por Instagram.') +
-      ' Não expira automaticamente. As marcações apenas podem ser remarcadas. O valor já pago mantém-se como saldo associado à marcação na aplicação. O sinal corresponde a 20% apenas do serviço. O material é pago na totalidade com o sinal. ' +
+        ? 'O pedido é aprovado assim que o sinal de 10% for pago online, com segurança, através da Stripe.'
+        : 'O pedido só é aprovado após a direção verificar o recebimento do sinal de 10%, combinado por Instagram.') +
+      ' Não expira automaticamente. As marcações apenas podem ser remarcadas. O valor já pago mantém-se como saldo associado à marcação na aplicação. O sinal corresponde a 10% apenas do serviço. O material é pago na totalidade com o sinal. ' +
       (Number(draft?.category_id) === 3
         ? 'Manutenção de cílios: até 7 dias aplica-se a primeira tabela; 8–14 dias, a segunda; 15–21 dias, confirme com a direção; após 3 semanas, nova aplicação.'
         : '') +
@@ -1267,7 +1307,7 @@ function regions() {
     ['Número de workshops', m.workshops || 0, 'calendar', 'Inscrições confirmadas', 'workshops'],
   ];
   return (
-    head('Lisboa e Margem Sul.', '') +
+    head('Comunidade', '') +
     `<div class="stats">${rows.map(([label, value, ic, note, destination]) => `<${destination ? 'button' : 'div'} class="stat ${destination ? 'stat-link' : ''}" ${destination ? `data-page="${destination}"` : ''}><div class="stat-head">${label}<span class="bubble">${icon(ic)}</span></div><strong>${value}</strong><small>${note}</small></${destination ? 'button' : 'div'}>`).join('')}</div><section class="panel"><table><thead><tr><th>Zona de atendimento</th><th>Clientes confirmados</th><th>Profissionais aprovadas</th></tr></thead><tbody>${districts.map((d) => `<tr><td>${d}</td><td>${m.client_zones?.[d] || 0}</td><td>${pros.filter((p) => p.city === d).length}</td></tr>`).join('')}</tbody></table></section>`
   );
 }
@@ -1345,7 +1385,7 @@ customize = () => {
       )
       .join(
         '',
-      )}<p>${esc(draft.date)} · ${esc(draft.time)} · ${esc(draft.city)}</p><div class="summary-row"><span>Deslocação</span><span>0 €</span></div><div class="summary-row total"><span>Total</span><strong>${euro(totalDraft())}</strong></div><p>Reserva de 20%: <strong>${euro(Math.round(totalDraft() * 0.2))}</strong>. Restante no dia do serviço.</p><label class="field">Método de pagamento de teste<select name="payment"><option>MB WAY · simulação</option><option>Cartão · simulação</option></select></label><p class="notice">${terms('client')}</p><label class="choice-small"><input name="accept" type="checkbox" required> Li e aceito as condições de reserva.</label><p class="tiny">Nenhuma cobrança será efetuada. Depois da aceitação pode consultar a identidade e contactar a profissional.</p>`;
+      )}<p>${esc(draft.date)} · ${esc(draft.time)} · ${esc(draft.city)}</p><div class="summary-row"><span>Deslocação</span><span>0 €</span></div><div class="summary-row total"><span>Total</span><strong>${euro(totalDraft())}</strong></div><p>Reserva de 10%: <strong>${euro(window.VQPricing.serviceDeposit(totalDraft()))}</strong>. Restante no dia do serviço.</p><label class="field">Método de pagamento de teste<select name="payment"><option>MB WAY · simulação</option><option>Cartão · simulação</option></select></label><p class="notice">${terms('client')}</p><label class="choice-small"><input name="accept" type="checkbox" required> Li e aceito as condições de reserva.</label><p class="tiny">Nenhuma cobrança será efetuada. Depois da aceitação pode consultar a identidade e contactar a profissional.</p>`;
   }
   return (
     head(
@@ -1354,7 +1394,7 @@ customize = () => {
       btn('Serviços', 'back-services', 'arrow'),
       'RESERVAR, AO SEU RITMO',
     ) +
-    `<div class="progress"><i style="width:${((bookStep + 1) / 6) * 100}%"></i></div><form id="step-booking"><section class="panel booking-step">${body}<div class="summary-row"><span>Total atual ${draft.material === 'brand' ? '(sem material)' : ''}</span><strong>${euro(totalDraft())}</strong></div><div class="buttons"><button type="button" class="btn" data-v="bookback">← Voltar</button><button class="btn primary" ${bookStep === 5 && draft.material === 'brand' ? 'disabled' : ''}>${bookStep === 5 ? 'Simular reserva de ' + euro(Math.round(totalDraft() * 0.2)) : 'Continuar'} →</button></div><p class="tiny">Pode voltar e ajustar ao seu orçamento.</p></section></form>`
+    `<div class="progress"><i style="width:${((bookStep + 1) / 6) * 100}%"></i></div><form id="step-booking"><section class="panel booking-step">${body}<div class="summary-row"><span>Total atual ${draft.material === 'brand' ? '(sem material)' : ''}</span><strong>${euro(totalDraft())}</strong></div><div class="buttons"><button type="button" class="btn" data-v="bookback">← Voltar</button><button class="btn primary" ${bookStep === 5 && draft.material === 'brand' ? 'disabled' : ''}>${bookStep === 5 ? 'Simular reserva de ' + euro(window.VQPricing.serviceDeposit(totalDraft())) : 'Continuar'} →</button></div><p class="tiny">Pode voltar e ajustar ao seu orçamento.</p></section></form>`
   );
 };
 profile = () =>
@@ -1659,7 +1699,8 @@ const choose = (key, values) =>
   `<div class="option-grid">${values.map(([value, label, small]) => `<button type="button" class="option ${String(draft[key]) === String(value) ? 'selected' : ''}" data-config="${key}" data-value="${esc(value)}">${key === 'thickness' ? `<img class="braid-reference" src="/assets/braid-thickness-${value}.jpeg" alt="${esc(label)}" loading="lazy">` : ''}<h3>${esc(label)}</h3>${small ? `<small>${esc(small)}</small>` : ''}</button>`).join('')}</div>`;
 function currentQuote() {
   initConfig();
-  return window.VQPricing.quote(draft, S.bookings, S.user.id);
+  const q = window.VQPricing.quote(draft, S.bookings, S.user.id);
+  return vipMode ? q : window.VQPricing.discountQuote(q, draft);
 }
 function summaryQuote() {
   try {
@@ -1687,7 +1728,7 @@ customize = () => {
             PN.thickness.map((n, i) => [
               i,
               n,
-              (vipMode ? (3 + i) * 100 : 30 + i * 10) + ' € · ' + (3 + i) + 'h',
+              euro(vipMode ? (3 + i) * 10000 : campaignServiceCents(3000 + i * 1000)) + ' · ' + (3 + i) + 'h',
             ]),
           )
         : id === 2
@@ -1696,7 +1737,7 @@ customize = () => {
               Object.entries(PN.kind).map(([v, l]) => [v, l]),
             ) +
             '<button type="button" class="option" data-nail-removal><h3>Remoção total</h3><small>' +
-            (vipMode ? '100 €' : '15 €') +
+            (vipMode ? '100 €' : euro(campaignServiceCents(1500))) +
             ' · 1h · sem nova aplicação</small></button>'
           : choose(
               'action',
@@ -1712,10 +1753,10 @@ customize = () => {
             PN.length.map((n, i) => [
               i,
               n,
-              (vipMode
-                ? ((180 + Number(draft.thickness) * 60 + i * 30) * 100) / 60
-                : 30 + Number(draft.thickness) * 10 + i * 5) +
-                ' € · ' +
+              euro(vipMode
+                ? Math.round(((180 + Number(draft.thickness) * 60 + i * 30) * 10000) / 60)
+                : campaignServiceCents(3000 + Number(draft.thickness) * 1000 + i * 500)) +
+                ' · ' +
                 window.VQPricing.duration(180 + Number(draft.thickness) * 60 + i * 30),
             ]),
           )
@@ -1727,13 +1768,13 @@ customize = () => {
           : removal
             ? vipMode
               ? '<p>Remoção de cílios: duração e preço a confirmar com Iliana.</p>'
-              : '<p>Remoção de cílios: 10 €. Tempo médio por confirmar.</p>'
+              : '<p>Remoção de cílios: ' + euro(campaignServiceCents(1000)) + '. Tempo médio por confirmar.</p>'
             : choose(
                 'volume',
                 PN.volume.map((n, i) => [
                   i,
                   n,
-                  'Nova aplicação: ' + (vipMode ? 200 : 20 + 5 * i) + ' €',
+                  'Nova aplicação: ' + euro(vipMode ? 20000 : campaignServiceCents(2000 + i * 500)),
                 ]),
               );
   }
@@ -1744,7 +1785,7 @@ customize = () => {
       body = `<div class="option-grid">${Object.entries(PN.extra)
         .map(
           ([v, l]) =>
-            `<button type="button" class="option ${draft.extras.includes(v) ? 'selected' : ''}" data-extra="${v}">${esc(l)}<small>${v === 'tipCurls' ? 'GRÁTIS' : vipMode ? '+ 50 €' : '+ 5 €'} · + 30 min</small></button>`,
+            `<button type="button" class="option ${draft.extras.includes(v) ? 'selected' : ''}" data-extra="${v}">${esc(l)}<small>${vipMode && v !== 'tipCurls' ? '+ 50 €' : '<b class="vq-free-tag">GRÁTIS · 0 €</b>'} · + 30 min</small></button>`,
         )
         .join('')}</div>`;
     else if (id === 2) {
@@ -1763,13 +1804,13 @@ customize = () => {
                     ['Base gel', 'Base gel', '15 € · 60 min'],
                   ])
                 : '<p>Alongamento de gel nos pés: 20 € · 90 min.</p>'
-          }<label class="field">Nail art simples · 0,50 € e 5 min por unha<input data-number="art" type="number" min="0" max="10" step="1" value="${draft.art}"></label><label class="field">Nail art elaborada / 3D · 1 € e 5 min por unha<input data-number="art3d" type="number" min="0" max="10" step="1" value="${draft.art3d}"></label><p class="tiny">Indique o número exato. Até 10 unhas no total, sem sobrepor os dois tipos.</p>${gel ? `<button type="button" class="option ${draft.shape ? 'selected' : ''}" data-shape="1">Mudança de formato · + 5 € · + 20 min</button>` : ''}${draft.action !== 'remove' ? `<h3>Qual cor?</h3><div class="colour-palette">${colours.map(([n, h]) => `<button type="button" class="option ${draft.color === n ? 'selected' : ''}" data-config="color" data-value="${n}"><span style="display:inline-block;width:28px;height:28px;border-radius:50%;border:1px solid #ccc;background:${h}"></span> ${n}</button>`).join('')}</div>` : ''}<p class="tiny">Manutenção de unhas tem o mesmo preço da nova aplicação. Remoção para refazer: + 10 € e + 60 min.</p>`;
+          }<label class="field">Nail art simples · GRÁTIS · 0 € · 5 min por unha<input data-number="art" type="number" min="0" max="10" step="1" value="${draft.art}"></label><label class="field">Nail art elaborada / 3D · GRÁTIS · 0 € · 5 min por unha<input data-number="art3d" type="number" min="0" max="10" step="1" value="${draft.art3d}"></label><p class="tiny">Indique o número exato. Até 10 unhas no total, sem sobrepor os dois tipos.</p>${gel ? `<button type="button" class="option ${draft.shape ? 'selected' : ''}" data-shape="1">Mudança de formato · GRÁTIS · 0 € · + 20 min</button>` : ''}${draft.action !== 'remove' ? `<h3>Qual cor?</h3><div class="colour-palette">${colours.map(([n, h]) => `<button type="button" class="option ${draft.color === n ? 'selected' : ''}" data-config="color" data-value="${n}"><span style="display:inline-block;width:28px;height:28px;border-radius:50%;border:1px solid #ccc;background:${h}"></span> ${n}</button>`).join('')}</div>` : ''}<p class="tiny">Manutenção de unhas tem o mesmo preço da nova aplicação. Remoção para refazer: GRÁTIS · 0 € e + 60 min.</p>`;
     } else if (draft.action === 'maintenance') {
       const past = S.bookings.filter((b) => b.category_id === 3 && b.status === 'completed');
       body = `<p>Exclusivo de clientes Viquissil. A data registada determina o preço.</p><label class="field">Aplicação anterior<select data-source="1"><option value="">Escolha a marcação</option>${past.map((b) => `<option value="${b.id}" ${Number(draft.source) === b.id ? 'selected' : ''}>#${b.id} · ${esc(b.date)}</option>`).join('')}</select></label><p>Até 7 dias: 10 € / 15 € / 20 €.<br>8–14 dias: 15 € / 20 € / 25 €.<br>15–21 dias: preço a confirmar com a direção.<br>Mais de 3 semanas: nova aplicação.</p>${!past.length ? '<p class="notice">Ainda não tem uma aplicação Viquissil concluída registada.</p>' : ''}`;
     } else
       body =
-        '<p>Remoção: 10 €. Remoção para refazer: + 6 € ao valor da nova aplicação.</p><p>Tempo médio de cílios: 2h.</p>';
+        '<p>Remoção: 10 €. Remoção para refazer: GRÁTIS · 0 €.</p><p>Tempo médio de cílios: 2h.</p>';
   }
   if (bookStep === 3) {
     title = 'O material do seu serviço.';
@@ -1785,14 +1826,7 @@ customize = () => {
             [
               'brand',
               'Com o nosso material',
-              '+ ' +
-                euro(
-                  window.VQPricing.quote(
-                    { ...draft, journey_version: undefined, material: 'brand' },
-                    S.bookings,
-                    S.user.id,
-                  ).material_total,
-                ),
+              braidMaterialPreview(),
             ],
           ])
         : '<p class="notice">Unhas e cílios são sempre realizados com o nosso material, incluído no preço.</p>';
@@ -1843,6 +1877,14 @@ async function enterDirection() {
   page = 'dashboard';
   await refresh();
 }
+window.addEventListener('click', event => {
+  const link = event.target.closest?.('[data-action="new-booking"],[data-page="services"],[data-app-destination="services"]');
+  if (!link || !S?.user) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  sessionStorage.setItem('vq-booking-return-panel', S.user.role);
+  location.href = '/?reservar=1&marcar_trancas=1';
+}, true);
 window.addEventListener('hashchange', () => {
   if (location.hash === '#direcao') run(enterDirection);
   else if (!S) login();
@@ -1959,12 +2001,12 @@ catalog = () =>
     'Preços e tempos médios.',
     'Tabela atual de serviços. Os tempos são estimativas e podem variar.',
   ) +
-  `<section class="panel"><h2>Tranças</h2><div class="table-scroll"><table><thead><tr><th>Grossura</th><th>Ombro</th><th>Costas</th><th>Cintura</th><th>Rabo</th></tr></thead><tbody>${PN.thickness.map((n, t) => `<tr><td>${n}</td>${[0, 1, 2, 3].map((l) => `<td>${30 + t * 10 + l * 5} € · ${180 + t * 60 + l * 30} min</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>Cachos soltos, queimar pontas, missangas ou trançar até à ponta: + 5 € e + 30 min por extra.</p></section><section class="panel"><h2>Unhas · material incluído</h2><p>Gel nas mãos: curto 25 € / 90 min; médio 30 € / 120 min; comprido 35 € / 150 min.</p><p>Manicure ou pedicure sem alongamento, verniz gel ou base gel: 15 € / 60 min.<br>Alongamento de gel nos pés: 20 € / 90 min.</p><p>Nail art: 0,50 € por unha / 5 min. Elaborada ou 3D: 1 € por unha / 5 min.<br>Mudança de formato: 5 € / 20 min, apenas no alongamento em gel.</p><p>Remoção total: 15 € / 60 min. Remoção para refazer: + 10 € / + 60 min.<br>Manutenção: o mesmo preço da nova aplicação.</p></section><section class="panel"><h2>Cílios · material incluído</h2><table><thead><tr><th>Serviço</th><th>Vazios</th><th>Não muito cheio</th><th>Cheio</th></tr></thead><tbody><tr><td>Nova aplicação</td><td>20 €</td><td>25 €</td><td>30 €</td></tr><tr><td>Manutenção até 7 dias</td><td>10 €</td><td>15 €</td><td>20 €</td></tr><tr><td>Manutenção 8–14 dias</td><td>15 €</td><td>20 €</td><td>25 €</td></tr></tbody></table><p>15–21 dias: confirmar preço com a direção. Mais de 3 semanas: nova aplicação. Apenas manutenção de aplicações Viquissil registadas.</p><p>Remoção: 10 €. Remoção para refazer: + 6 €. Tempos médios por confirmar.</p></section>`;
+  `<section class="panel"><h2>Tranças</h2><div class="table-scroll"><table><thead><tr><th>Grossura</th><th>Ombro</th><th>Costas</th><th>Cintura</th><th>Rabo</th></tr></thead><tbody>${PN.thickness.map((n, t) => `<tr><td>${n}</td>${[0, 1, 2, 3].map((l) => `<td>${campaignPriceHTML((30 + t * 10 + l * 5) * 100)} · ${180 + t * 60 + l * 30} min</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>Cachos soltos, queimar pontas, missangas ou trançar até à ponta: GRÁTIS · 0 € · + 30 min por extra. Material pago à parte quando escolhido.</p></section><section class="panel"><h2>Unhas · material incluído</h2><p>Gel nas mãos: curto ${campaignPriceHTML(2500)} / 90 min; médio ${campaignPriceHTML(3000)} / 120 min; comprido ${campaignPriceHTML(3500)} / 150 min.</p><p>Manicure ou pedicure sem alongamento, verniz gel ou base gel: ${campaignPriceHTML(1500)} / 60 min.<br>Alongamento de gel nos pés: ${campaignPriceHTML(2000)} / 90 min.</p><p>Nail art simples, elaborada ou 3D: GRÁTIS · 0 € por unha / 5 min.<br>Mudança de formato: GRÁTIS · 0 € / 20 min, apenas no alongamento em gel.</p><p>Remoção total: ${campaignPriceHTML(1500)} / 60 min. Remoção para refazer: GRÁTIS · 0 € / + 60 min.<br>Manutenção: o mesmo preço da nova aplicação.</p></section><section class="panel"><h2>Cílios · material incluído</h2><table><thead><tr><th>Serviço</th><th>Vazios</th><th>Não muito cheio</th><th>Cheio</th></tr></thead><tbody><tr><td>Nova aplicação</td><td>${campaignPriceHTML(2000)}</td><td>${campaignPriceHTML(2500)}</td><td>${campaignPriceHTML(3000)}</td></tr><tr><td>Manutenção até 7 dias</td><td>${campaignPriceHTML(1000)}</td><td>${campaignPriceHTML(1500)}</td><td>${campaignPriceHTML(2000)}</td></tr><tr><td>Manutenção 8–14 dias</td><td>${campaignPriceHTML(1500)}</td><td>${campaignPriceHTML(2000)}</td><td>${campaignPriceHTML(2500)}</td></tr></tbody></table><p>15–21 dias: confirmar preço com a direção. Mais de 3 semanas: nova aplicação. Apenas manutenção de aplicações Viquissil registadas.</p><p>Remoção: ${campaignPriceHTML(1000)}. Remoção para refazer: GRÁTIS · 0 €. Tempos médios por confirmar.</p></section>`;
 // App shell: mobile navigation and home-screen installation.
 const appNavIds = {
   client: ['dashboard', 'services', 'bookings', 'profile'],
   professional: ['dashboard', 'requests', 'agenda', 'profile'],
-  admin: ['dashboard', 'agenda', 'regions', 'finance'],
+  admin: ['dashboard', 'agenda', 'viquissil-agenda'],
   staff: ['marketing', 'profile'],
 };
 let installEvent = null;
@@ -1982,13 +2024,13 @@ render = () => {
     ids = appNavIds[S.user.role] || ['dashboard', 'profile'];
   const selected = ids.map((id) => nav.find((n) => n[0] === id)).filter(Boolean);
   const short = {
-    agenda: 'Agenda',
+    agenda: S.user.role === 'admin' ? 'Agenda pessoal' : 'Agenda',
     dashboard: 'Início',
     services: 'Reservar',
     bookings: 'Marcações',
     profile: 'Perfil',
     requests: 'Pedidos',
-    regions: 'Distritos',
+    regions: 'Comunidade',
     finance: 'Finanças',
     marketing: 'Relatórios',
   };
@@ -2599,7 +2641,7 @@ function signInFor(returnTo) {
 }
 function showPublicPrices() {
   modal(
-    `<span class="eyebrow">VIQUISSIL · SERVIÇOS DE BELEZA</span><h2>Escolha o seu próximo cuidado.</h2><div class="public-price-list"><article><h3>Tranças <span>desde 30 €</span></h3><p>Escolha grossura, comprimento e extras. Deslocação atualmente a 0 €. Material da marca sujeito a confirmação.</p></article><article><h3>Unhas <span>desde 15 €</span></h3><p>Manicure e pedicure, com ou sem alongamento em gel. Material incluído. Nail art a partir de 0,50 € por unha.</p></article><article><h3>Cílios <span>desde 20 €</span></h3><p>Nova aplicação, manutenção de serviços Viquissil e remoção. Material incluído.</p></article><article><h3>Workshops <span>${workshopPrice()}</span></h3><p>Unhas, locs, twist, tranças soltas com postiço, corridas / viradas com postiço, penteado simples e aplicação de tissagem. 10h; até 5 alunas, sem mínimo. Inscrição até 10/11/2026: uma técnica gratuita.</p></article></div><p class="notice">O sinal (20% do serviço + material) é pago online, em segurança, com a Stripe. Para enviar um pedido, entre ou crie a sua conta.</p><button class="btn primary" data-action="close">Continuar a explorar →</button>`,
+    `<span class="eyebrow">VIQUISSIL · SERVIÇOS DE BELEZA</span><h2>Escolha o seu próximo cuidado.</h2><div class="public-price-list"><article><h3>Tranças <span>desde ${campaignPriceHTML(3000)}</span></h3><p>Escolha grossura, comprimento e extras. Deslocação GRÁTIS · 0 €. Extras GRÁTIS. Material pago integralmente com o sinal.</p></article><article><h3>Unhas <span>desde ${campaignPriceHTML(1500)}</span></h3><p>Manicure e pedicure, com ou sem alongamento em gel. Material incluído. Nail art GRÁTIS · 0 € por unha.</p></article><article><h3>Cílios <span>desde ${campaignPriceHTML(2000)}</span></h3><p>Nova aplicação, manutenção de serviços Viquissil e remoção. Material incluído.</p></article><article><h3>Workshops <span>${workshopPrice()}</span></h3><p>Unhas, locs, twist, tranças soltas com postiço, corridas / viradas com postiço, penteado simples e aplicação de tissagem. 10h; até 5 alunas, sem mínimo. Inscrição até 10/11/2026: uma técnica gratuita.</p></article></div><p class="notice">O sinal (10% do serviço + material) é pago online, em segurança, com a Stripe. Para enviar um pedido, entre ou crie a sua conta.</p><button class="btn primary" data-action="close">Continuar a explorar →</button>`,
   );
 }
 function publicWorkshops() {
@@ -2653,10 +2695,7 @@ async function startCloud() {
   try {
     cloudIdentity = await api('identity');
     const params = new URLSearchParams(location.search);
-    if (params.has('convite_vip')) {
-      await vipInvitationPage74(params.get('convite_vip'));
-      return;
-    }
+    if (params.has('convite_vip') || params.has('vip')) { location.replace('/?reservar=1'); return; }
     const onboard = params.get('onboard'),
       workshop = params.get('workshop'),
       portfolio = params.get('portfolio');
@@ -2670,6 +2709,18 @@ async function startCloud() {
     ) {
       S = null;
       login();
+      return;
+    }
+    if (cloudIdentity.registered && params.has('meu_painel')) {
+      const panel = sessionStorage.getItem('vq-booking-return-panel');
+      sessionStorage.removeItem('vq-booking-return-panel');
+      if (['professional','client','mentor','coordinator','staff'].includes(panel)) selectedPanel = panel;
+      try { S = await api('state'); } catch (error) {
+        if (!selectedPanel || error.status !== 403) throw error;
+        selectedPanel = ''; S = await api('state');
+      }
+      page = S.user.role === 'staff' ? 'marketing' : 'dashboard';
+      render();
       return;
     }
     if (cloudIdentity.registered && params.has('painel_cliente')) {
@@ -2738,7 +2789,7 @@ function requestMessage(b) {
   try {
     lines = JSON.parse(b.options);
   } catch {}
-  return `Olá! Eu sou o(a) ${b.client_name}, do Pedido #${requestRef(b)}\n${b.category}: ${durationText(lines.join(' · '))}\n${b.date} às ${b.time} · ${b.city}\nTotal: ${euro(b.total)}${b.material_total ? ' · Serviço: ' + euro(b.service_total) + ' · Material: ' + euro(b.material_total) : ''} · Sinal de 20% sobre o serviço: ${euro(b.commission)} · A pagar agora: ${euro(dueNow(b))}\nNúmero: ${b.client_phone || (b.client_id === S.user.id ? S.user.phone : '') || 'Por indicar'}\nGostaria de fazer o pagamento e enviar o comprovativo para confirmar a marcação.\nO restante (${euro(remainingDue(b))}) será entregue em mãos, em numerário e com o valor certo (trocado), no final do serviço.`;
+  return `Olá! Eu sou o(a) ${b.client_name}, do Pedido #${requestRef(b)}\n${b.category}: ${durationText(lines.join(' · '))}\n${b.date} às ${b.time} · ${b.city}\nTotal: ${euro(b.total)}${b.material_total ? ' · Serviço: ' + euro(b.service_total) + ' · Material: ' + euro(b.material_total) : ''} · Sinal sobre o serviço: ${euro(b.commission)} · A pagar agora: ${euro(dueNow(b))}\nNúmero: ${b.client_phone || (b.client_id === S.user.id ? S.user.phone : '') || 'Por indicar'}\nGostaria de fazer o pagamento e enviar o comprovativo para confirmar a marcação.\nO restante (${euro(remainingDue(b))}) será entregue em mãos, em numerário e com o valor certo (trocado), no final do serviço.`;
 }
 
 detail = (id) => {
@@ -2760,7 +2811,7 @@ function printRequest(b) {
     lines = JSON.parse(b.options);
   } catch {}
   modal(
-    `<div class="receipt-controls"><button type="button" class="btn" data-receipt-close="${b.id}" aria-label="Fechar resumo e voltar">✕ Voltar ao pedido</button><button type="button" class="btn primary" data-print-receipt>Imprimir / guardar em PDF</button></div><article class="receipt-print"><h1>VIQUISSIL</h1><h2>Resumo do pedido #${requestRef(b)}</h2><p>${esc(b.client_name)} · Cliente #${clientRef(b)}<br>Número: ${esc(b.client_phone || (b.client_id === S.user.id ? S.user.phone : '') || 'Por indicar')}<br>Recebido: ${esc(new Date(b.created).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</p><h3>${esc(b.category)}</h3>${receivedStamp(b)}${specificLocation(b)}<ul>${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul><p>${esc(b.date)} às ${esc(b.time)} · ${esc(b.city)}<br>${esc(b.address || '')}</p><div class="summary-row"><span>Total do pedido</span><strong>${euro(b.total)}</strong></div><div class="receipt-signal"><strong>SINAL DE 20% SOBRE O SERVIÇO: ${euro(b.commission)}</strong>${b.material_total ? `<p>Material pago na totalidade: <strong>${euro(b.material_total)}</strong></p><strong>TOTAL A PAGAR AGORA: ${euro(dueNow(b))}</strong>` : ''}<p>Pagamento por transferência bancária para o IBAN indicado abaixo. Envie o comprovativo por mensagem no Instagram para confirmação pela gestão.</p></div><p><strong>RESTANTE: ${euro(remainingDue(b))}</strong> — entregar em mãos, em numerário e com o valor certo (trocado), no final do serviço.</p><p>Estado: ${esc(labels[b.status] || b.status)} · Pagamento: ${b.payment_status === 'confirmed' ? 'Verificado pela gestão' : 'Não confirmado'}</p><p class="notice">Documento informativo. Não é uma fatura fiscal nem um comprovativo de pagamento. O pedido não expira automaticamente e depende da confirmação da gestão e da disponibilidade de uma profissional.</p></article>`,
+    `<div class="receipt-controls"><button type="button" class="btn" data-receipt-close="${b.id}" aria-label="Fechar resumo e voltar">✕ Voltar ao pedido</button><button type="button" class="btn primary" data-print-receipt>Imprimir / guardar em PDF</button></div><article class="receipt-print"><h1>VIQUISSIL</h1><h2>Resumo do pedido #${requestRef(b)}</h2><p>${esc(b.client_name)} · Cliente #${clientRef(b)}<br>Número: ${esc(b.client_phone || (b.client_id === S.user.id ? S.user.phone : '') || 'Por indicar')}<br>Recebido: ${esc(new Date(b.created).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</p><h3>${esc(b.category)}</h3>${receivedStamp(b)}${specificLocation(b)}<ul>${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul><p>${esc(b.date)} às ${esc(b.time)} · ${esc(b.city)}<br>${esc(b.address || '')}</p><div class="summary-row"><span>Total do pedido</span><strong>${euro(b.total)}</strong></div><div class="receipt-signal"><strong>SINAL DE 10% SOBRE O SERVIÇO: ${euro(b.commission)}</strong>${b.material_total ? `<p>Material pago na totalidade: <strong>${euro(b.material_total)}</strong></p><strong>TOTAL A PAGAR AGORA: ${euro(dueNow(b))}</strong>` : ''}<p>Pagamento por transferência bancária para o IBAN indicado abaixo. Envie o comprovativo por mensagem no Instagram para confirmação pela gestão.</p></div><p><strong>RESTANTE: ${euro(remainingDue(b))}</strong> — entregar em mãos, em numerário e com o valor certo (trocado), no final do serviço.</p><p>Estado: ${esc(labels[b.status] || b.status)} · Pagamento: ${b.payment_status === 'confirmed' ? 'Verificado pela gestão' : 'Não confirmado'}</p><p class="notice">Documento informativo. Não é uma fatura fiscal nem um comprovativo de pagamento. O pedido não expira automaticamente e depende da confirmação da gestão e da disponibilidade de uma profissional.</p></article>`,
   );
   $('#modal').classList?.add('receipt-dialog');
 }
@@ -2871,7 +2922,7 @@ function openServiceReview(id) {
 const paperServices = services;
 services = () =>
   paperServices() +
-  `<section class="panel"><h2>Como funciona a sua marcação?</h2><ol class="booking-flow"><li>Escolha o serviço e personalize o seu pedido.</li>${S?.payments_online ? '<li>Pague o sinal de 20% (e o material, se aplicável) online, em segurança, com a Stripe.</li><li>O pagamento é confirmado automaticamente; acompanhe aqui a aceitação da profissional.</li>' : '<li>Guarde o resumo com o ID e envie-o pelo Instagram para combinar o sinal de 20%.</li><li>Acompanhe aqui a verificação do pagamento e a aceitação da profissional.</li>'}<li>Após a confirmação, consulte o nome, contacto, avaliação e serviços concluídos da profissional.</li><li>No final, avalie a experiência. Pode voltar a pedir a mesma profissional.</li></ol><p class="tiny">Serviços em Lisboa e Margem Sul. Os pedidos não expiram automaticamente.</p></section>`;
+  `<section class="panel"><h2>Como funciona a sua marcação?</h2><ol class="booking-flow"><li>Escolha o serviço e personalize o seu pedido.</li>${S?.payments_online ? '<li>Pague o sinal de 10% (e o material, se aplicável) online, em segurança, com a Stripe.</li><li>O pagamento é confirmado automaticamente; acompanhe aqui a aceitação da profissional.</li>' : '<li>Guarde o resumo com o ID e envie-o pelo Instagram para combinar o sinal de 10%.</li><li>Acompanhe aqui a verificação do pagamento e a aceitação da profissional.</li>'}<li>Após a confirmação, consulte o nome, contacto, avaliação e serviços concluídos da profissional.</li><li>No final, avalie a experiência. Pode voltar a pedir a mesma profissional.</li></ol><p class="tiny">Serviços em Lisboa e Margem Sul. Os pedidos não expiram automaticamente.</p></section>`;
 const paperCustomize = customize;
 customize = () =>
   paperCustomize() +
@@ -3054,7 +3105,7 @@ function operationsPanel() {
   const rows = [...S.bookings].sort((a, b) => (a.created || '').localeCompare(b.created || ''));
   return (
     head(
-      'Confirmar marcações.',
+      'Marcações por tratar',
       '1. Verifique o sinal. 2. Escolha a profissional e confirme a marcação.',
     ) +
     `<section class="panel"><h2>Pedidos a tratar</h2>${
@@ -3062,7 +3113,7 @@ function operationsPanel() {
         .filter((b) => ['awaiting_payment', 'pending'].includes(b.status))
         .map(
           (b) =>
-            `<article class="workshop-application"><h3>${esc(b.client_name)} · #${requestRef(b)}</h3>${receivedStamp(b)}${specificLocation(b)}<p>${esc(b.client_phone || 'Sem telefone')} · ${esc(b.date)} às ${esc(b.time)} · ${esc(b.city)}</p><p>${b.payment_status === 'confirmed' ? '✓ Sinal verificado · falta atribuir profissional' : 'Sinal por verificar: ' + euro(dueNow(b))}</p><button class="btn primary confirmation-main" data-booking="${b.id}">${b.payment_status === 'confirmed' ? 'ESCOLHER PROFISSIONAL E CONFIRMAR' : 'VERIFICAR SINAL E APROVAR PEDIDO'} →</button></article>`,
+            `<article class="workshop-application"><h3>${esc(b.client_name)} · #${requestRef(b)}</h3>${receivedStamp(b)}${specificLocation(b)}<p>${esc(b.client_phone || 'Sem telefone')} · ${esc(b.date)} às ${esc(b.time)} · ${esc(b.city)}</p><p>${b.payment_status === 'confirmed' ? '✓ Sinal verificado · falta atribuir profissional' : 'Sinal por verificar: ' + euro(dueNow(b))}</p><button class="btn primary confirmation-main" data-booking="${b.id}">${b.payment_status === 'confirmed' ? 'Atribuir profissional' : 'Ver pagamento'} →</button></article>`,
         )
         .join('') || '<p>Não há pedidos pendentes.</p>'
     }</section><section class="panel"><h2>Histórico de pedidos</h2>${
@@ -3089,7 +3140,7 @@ dashboard = () =>
 const accessSettings = settings;
 settings = () =>
   accessSettings() +
-  `<section class="panel"><h2>Apoio à gestão</h2><p>A pessoa precisa primeiro de criar uma conta de cliente. Depois, indique o e-mail dessa conta. Terá acesso a pedidos, contactos das clientes e aprovação de profissionais; não verá finanças, faturação, despesas nem as suas definições.</p><form id="team-access-form">${input('email', 'E-mail da conta', 'email')}<button type="submit" class="btn primary">Dar acesso de apoio à gestão</button></form><h3>Acessos atuais</h3>${(S.team || []).map((u) => `<p>${esc(u.name)} · ${esc(u.email)} <button class="btn" data-revoke-team="${esc(u.email)}">Revogar acesso</button></p>`).join('') || '<p>Ainda sem assistentes.</p>'}</section>`;
+  `<section class="panel"><h2>Apoio à gestão</h2><p>A pessoa precisa primeiro de criar uma conta de cliente. Depois, indique o e-mail dessa conta. Terá acesso a pedidos, contactos das clientes; não verá finanças, faturação, despesas nem as suas definições.</p><form id="team-access-form">${input('email', 'E-mail da conta', 'email')}<button type="submit" class="btn primary">Dar acesso de apoio à gestão</button></form><h3>Acessos atuais</h3>${(S.team || []).map((u) => `<p>${esc(u.name)} · ${esc(u.email)} <button class="btn" data-revoke-team="${esc(u.email)}">Revogar acesso</button></p>`).join('') || '<p>Ainda sem assistentes.</p>'}</section>`;
 const operationDetail = detail;
 detail = (id) => {
   operationDetail(id);
@@ -3919,7 +3970,7 @@ navItems = () => {
 };
 const accessHome = dashboard;
 dashboard = () =>
-  `<section class="panel"><h2>Acessos e permissões</h2><p>Só a direção e o apoio autorizado podem aprovar profissionais. Escolher «Sou profissional» não dá acesso aos pedidos das clientes.</p><div class="buttons"><button class="btn primary confirmation-main" data-page="recruitment">APROVAR OU RECUSAR PROFISSIONAIS →</button><button class="btn" data-page="settings">DAR / REMOVER ACESSO AO ASSISTENTE →</button></div><p>O assistente pode verificar sinais de 20%, confirmar marcações e analisar candidaturas. Não tem acesso às finanças.</p></section>` +
+  `<section class="panel"><h2>Acessos e permissões</h2><p>Só a direção pode aprovar profissionais. Escolher «Sou profissional» não dá acesso aos pedidos das clientes.</p><div class="buttons"><button class="btn primary confirmation-main" data-page="recruitment">APROVAR OU RECUSAR PROFISSIONAIS →</button><button class="btn" data-page="settings">DAR / REMOVER ACESSO AO ASSISTENTE →</button></div><p>O assistente pode verificar sinais de 10%, confirmar marcações. Não tem acesso às finanças.</p></section>` +
   accessHome();
 const workshopWithReturn = workshopPanel;
 workshopPanel = () =>
@@ -3966,7 +4017,7 @@ availability = () => {
       'A sua agenda disponível.',
       'Só os horários que autorizar podem ser confirmados automaticamente após verificação do sinal.',
     ) +
-    `<section class="panel"><form id="live-schedule-form"><label class="choice-small"><input name="available" type="checkbox" ${p.available ? 'checked' : ''}> Estou disponível para novos pedidos</label><h2>Zonas de atendimento</h2><p>Lisboa e Margem Sul. Podes aceitar ou recusar cada pedido.</p><input type="hidden" name="zones" value="Lisboa"><input type="hidden" name="zones" value="Margem Sul"><label class="choice-small"><input name="instant" type="checkbox" ${a.instant ? 'checked' : ''}> Autorizo a confirmação automática nestes horários, apenas depois de a direção verificar o sinal de 20%.</label><h2>Dias de trabalho *</h2><div class="time-options">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label class="guided-option"><input name="weekdays" type="checkbox" value="${i}" ${a.weekdays.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div><div class="form-grid">${input('start', 'Início *', 'time', a.start)}${input('end', 'Fim *', 'time', a.end)}${input('breakStart', 'Início da pausa (opcional)', 'time', a.breakStart, false)}${input('breakEnd', 'Fim da pausa (opcional)', 'time', a.breakEnd, false)}${input('fallbackMinutes', 'Duração para serviços sem tempo definido (minutos; 0 desativa)', 'number', a.fallbackMinutes || '0')}</div><label class="field">Dias de ausência (opcional, AAAA-MM-DD separados por vírgulas)<textarea name="daysOff">${esc(a.daysOff.join(', '))}</textarea></label><p>Limite atual: ${S.daily_limit || 1} cliente por dia. Intervalo mínimo de 3h entre serviços quando a direção ativar duas clientes por dia. Só aparecem vagas dentro da sua agenda.</p><p class="form-error" role="alert"></p><button class="btn primary confirmation-main" type="submit">GUARDAR AGENDA E AUTORIZAÇÃO →</button></form></section>`
+    `<section class="panel"><form id="live-schedule-form"><label class="choice-small"><input name="available" type="checkbox" ${p.available ? 'checked' : ''}> Estou disponível para novos pedidos</label><h2>Zonas de atendimento</h2><p>Lisboa e Margem Sul. Podes aceitar ou recusar cada pedido.</p><input type="hidden" name="zones" value="Lisboa"><input type="hidden" name="zones" value="Margem Sul"><label class="choice-small"><input name="instant" type="checkbox" ${a.instant ? 'checked' : ''}> Autorizo a confirmação automática nestes horários, apenas depois de a direção verificar o sinal de 10%.</label><h2>Dias de trabalho *</h2><div class="time-options">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label class="guided-option"><input name="weekdays" type="checkbox" value="${i}" ${a.weekdays.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div><div class="form-grid">${input('start', 'Início *', 'time', a.start)}${input('end', 'Fim *', 'time', a.end)}${input('breakStart', 'Início da pausa (opcional)', 'time', a.breakStart, false)}${input('breakEnd', 'Fim da pausa (opcional)', 'time', a.breakEnd, false)}${input('fallbackMinutes', 'Duração para serviços sem tempo definido (minutos; 0 desativa)', 'number', a.fallbackMinutes || '0')}</div><label class="field">Dias de ausência (opcional, AAAA-MM-DD separados por vírgulas)<textarea name="daysOff">${esc(a.daysOff.join(', '))}</textarea></label><p>Limite atual: ${S.daily_limit || 1} cliente por dia. Intervalo mínimo de 2h entre serviços quando a direção ativar duas clientes por dia. Só aparecem vagas dentro da sua agenda.</p><p class="form-error" role="alert"></p><button class="btn primary confirmation-main" type="submit">GUARDAR AGENDA E AUTORIZAÇÃO →</button></form></section>`
   );
 };
 const customizeBeforeLive = customize;
@@ -3975,7 +4026,7 @@ customize = () => {
   return bookStep === 4
     ? html.replace(
         '<h2>Hora pretendida *</h2>',
-        `<section class="panel"><h2>Vagas disponíveis agora</h2><p>Escolha primeiro a data e a zona. A vaga é confirmada quando a direção verifica o sinal de 20%, se ainda estiver livre. Enviar o pedido não bloqueia o horário.</p><input type="hidden" name="slot_professional_id" value="${esc(draft.slot_professional_id || '')}"><div id="live-slot-options" role="status">A consultar a agenda…</div></section><h2>Ou pedir outro horário *</h2>`,
+        `<section class="panel"><h2>Vagas disponíveis agora</h2><p>Escolha primeiro a data e a zona. A vaga é confirmada quando a direção verifica o sinal, se ainda estiver livre. Enviar o pedido não bloqueia o horário.</p><input type="hidden" name="slot_professional_id" value="${esc(draft.slot_professional_id || '')}"><div id="live-slot-options" role="status">A consultar a agenda…</div></section><h2>Ou pedir outro horário *</h2>`,
       )
     : html;
 };
@@ -4530,17 +4581,17 @@ function specialStages() {
         'cornrowCount',
         'Quantas corridas / viradas?',
         [
-          ['4-6', '4 a 6', '3h · 30 €'],
-          ['8-10', '8 a 10', '3h · 30 €'],
-          ['12-16', '12 a 16', '3h · 35 €'],
+          ['4-6', '4 a 6', '3h · ' + euro(vipMode ? 30000 : campaignServiceCents(3000))],
+          ['8-10', '8 a 10', '3h · ' + euro(vipMode ? 30000 : campaignServiceCents(3000))],
+          ['12-16', '12 a 16', '3h · ' + euro(vipMode ? 30000 : campaignServiceCents(3500))],
         ],
       ]);
     stages.push([
       'stretch',
       'Quer esticar o cabelo antes do penteado?',
       [
-        ['no', 'Não'],
-        ['yes', 'Sim', '+5 € · 30 min'],
+        ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+        ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
       ],
     ]);
     return stages;
@@ -4551,8 +4602,8 @@ function specialStages() {
       'stretch',
       'Quer esticar o cabelo antes do penteado?',
       [
-        ['no', 'Não'],
-        ['yes', 'Sim', '+5 € · 30 min'],
+        ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+        ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
       ],
     ],
   ];
@@ -4637,7 +4688,7 @@ services = () =>
     vipMode ? 'Marcar com Iliana.' : 'Escolha o seu serviço.',
     'Responda uma etapa de cada vez. O total é apresentado antes de enviar o pedido.',
   ) +
-  `<div class="cards">${S.catalog.map((c, i) => `<button type="button" class="category-card" data-special-service="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>${vipMode ? '100 €/h + deslocação' : c.id === 4 || c.base_price === null ? 'Preço após as suas respostas' : 'Desde ' + euro(c.base_price)}</span>${icon('arrow')}</div></section></button>`).join('')}</div>`;
+  `<div class="cards">${S.catalog.map((c, i) => `<button type="button" class="category-card" data-special-service="${c.id}"><div class="category-art">${art(i)}</div><section><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><span>${vipMode ? '100 €/h + deslocação' : c.id === 4 || c.base_price === null ? 'Preço após as suas respostas' : 'Desde ' + campaignPriceHTML(c.base_price)}</span>${icon('arrow')}</div></section></button>`).join('')}</div>`;
 const customizeBeforeSpecial = customize;
 customize = () => {
   if (!draft) return customizeBeforeSpecial();
@@ -4692,7 +4743,7 @@ customize = () => {
           ? 'Depois de enviar, paga online, em segurança, na página da Stripe.'
           : 'O pagamento é combinado por Instagram. Nenhuma cobrança é feita no site.',
       ) +
-      `<section class="panel"><p>${esc(S.catalog.find((c) => c.id === id)?.name)} · ${esc(draft.date)} às ${esc(draft.time)} · ${esc(draft.city)}</p><div id="service-price-error" class="form-error" role="alert"></div>${q && q.total !== null ? `${q.lines.map((l) => '<p>' + esc(l) + '</p>').join('')}<p>Tempo médio: <strong>${q.minutes ? window.VQPricing.duration(q.minutes) : 'Por confirmar'}</strong></p>${vipMode ? `<p>Atendimento com Iliana: ${euro(q.service)} · deslocação: ${euro(q.travel)}</p>` : ''}<h2>Total: ${euro(q.total)}</h2>${paymentBreakdown(q)}<p>Restante ${euro(q.remaining_due ?? q.total - Math.round(q.total * 0.2))}, em mãos, em numerário e trocado, no final do serviço.</p>` : q ? '<h2>Orçamento por confirmar</h2><p>A direção vai indicar o preço e a duração. Só depois de aceitar o orçamento poderá reservar e combinar o sinal.</p>' : '<p>A calcular o preço final…</p>'}<form id="special-final-form"><label class="field">Informações adicionais${q?.total === null ? ' *' : ' (opcional)'}<textarea name="notes" maxlength="2000" ${q?.total === null ? 'required' : ''}>${esc(draft.notes || '')}</textarea></label><label class="choice-small"><input type="checkbox" name="accept" required> Confirmo as respostas e aceito as condições de reserva e remarcação.</label><p class="form-error" role="alert"></p><button class="btn back-visible" type="button" data-special-back>← Voltar</button><button class="btn primary confirmation-main" type="submit" ${q ? '' : 'disabled'}>${q?.total === null ? 'PEDIR ORÇAMENTO' : 'ENVIAR PEDIDO E OBTER RESUMO'} →</button></form></section>`
+      `<section class="panel"><p>${esc(S.catalog.find((c) => c.id === id)?.name)} · ${esc(draft.date)} às ${esc(draft.time)} · ${esc(draft.city)}</p><div id="service-price-error" class="form-error" role="alert"></div>${q && q.total !== null ? `${q.lines.map((l) => '<p>' + esc(l) + '</p>').join('')}<p>Tempo médio: <strong>${q.minutes ? window.VQPricing.duration(q.minutes) : 'Por confirmar'}</strong></p>${vipMode ? `<p>Atendimento com Iliana: ${euro(q.service)} · deslocação: ${euro(q.travel)}</p>` : ''}<h2>Total: ${euro(q.total)}</h2>${paymentBreakdown(q)}<p>Restante ${euro(q.remaining_due ?? q.total - window.VQPricing.serviceDeposit(q.service_total ?? q.total))}, em mãos, em numerário e trocado, no final do serviço.</p>` : q ? '<h2>Orçamento por confirmar</h2><p>A direção vai indicar o preço e a duração. Só depois de aceitar o orçamento poderá reservar e combinar o sinal.</p>' : '<p>A calcular o preço final…</p>'}<form id="special-final-form"><label class="field">Informações adicionais${q?.total === null ? ' *' : ' (opcional)'}<textarea name="notes" maxlength="2000" ${q?.total === null ? 'required' : ''}>${esc(draft.notes || '')}</textarea></label><label class="choice-small"><input type="checkbox" name="accept" required> Confirmo as respostas e aceito as condições de reserva e remarcação.</label><p class="form-error" role="alert"></p><button class="btn back-visible" type="button" data-special-back>← Voltar</button><button class="btn primary confirmation-main" type="submit" ${q ? '' : 'disabled'}>${q?.total === null ? 'PEDIR ORÇAMENTO' : 'ENVIAR PEDIDO E OBTER RESUMO'} →</button></form></section>`
     );
   }
   const original = customizeBeforeSpecial();
@@ -4862,7 +4913,7 @@ function vipPanel() {
       )
       .join(
         '',
-      )}${input('address', 'Morada *')}<label class="field">Serviço combinado / observações<textarea name="notes" maxlength="1000"></textarea></label><p id="vip-preview">Total previsto: 75,00 € · sinal de 20%: 15,00 €</p><p role="alert" class="form-error"></p><button class="btn primary confirmation-main" type="submit">CRIAR MARCAÇÃO DA ILIANA →</button></form></section><section class="panel"><h2>Dar acesso a uma cliente VIP</h2><p>O acesso fica associado ao e-mail verificado da cliente. Partilhar o link não autoriza outras pessoas.</p><form id="vip-access-form">${input('email', 'E-mail da cliente *', 'email')}<button class="btn primary" type="submit">Autorizar acesso VIP</button><p role="alert" class="form-error"></p></form><button class="btn" data-copy-vip-link>Copiar link do espaço VIP</button>${(S.vip_accounts || []).map((a) => `<p>${esc(a.email)} · ${a.active ? 'Autorizada' : 'Revogada'} ${a.active ? `<button class="btn" data-revoke-vip="${esc(a.email)}">Revogar</button>` : ''}</p>`).join('')}</section><section class="panel"><h2>Agenda privada da Iliana</h2>${
+      )}${input('address', 'Morada *')}<label class="field">Serviço combinado / observações<textarea name="notes" maxlength="1000"></textarea></label><p id="vip-preview">Total previsto: 75,00 € · pagamento integral: 75,00 €</p><p role="alert" class="form-error"></p><button class="btn primary confirmation-main" type="submit">CRIAR MARCAÇÃO DA ILIANA →</button></form></section><section class="panel"><h2>Dar acesso a uma cliente VIP</h2><p>O acesso fica associado ao e-mail verificado da cliente. Partilhar o link não autoriza outras pessoas.</p><form id="vip-access-form">${input('email', 'E-mail da cliente *', 'email')}<button class="btn primary" type="submit">Autorizar acesso VIP</button><p role="alert" class="form-error"></p></form><button class="btn" data-copy-vip-link>Copiar link do espaço VIP</button>${(S.vip_accounts || []).map((a) => `<p>${esc(a.email)} · ${a.active ? 'Autorizada' : 'Revogada'} ${a.active ? `<button class="btn" data-revoke-vip="${esc(a.email)}">Revogar</button>` : ''}</p>`).join('')}</section><section class="panel"><h2>Agenda privada da Iliana</h2>${
       S.bookings
         .filter((b) => b.vip)
         .map(
@@ -4875,19 +4926,10 @@ function vipPanel() {
 }
 function quotesPanel(admin = S.user.role === 'admin') {
   const rows = S.service_quotes || [];
-  return `<section class="panel"><h2>${admin ? 'Pedidos de orçamento' : 'Os meus pedidos de orçamento'}</h2>${rows.map((q) => `<article class="workshop-application"><h3>${esc(S.catalog.find((c) => c.id === q.category_id)?.name)} · ${esc(q.name)}</h3>${receivedStamp(q)}${specificLocation(q)}<p>${esc(q.notes)}</p><p>${esc(q.status)}${q.vip ? ' · VIP com Iliana' : ''}</p>${q.stretch ? '<p>Inclui preparação: esticar o cabelo, mais 30 min. No preço base indicado abaixo serão acrescentados 5 € (ou o tempo à tarifa de Iliana, no VIP).</p>' : ''}${q.total ? `<p><strong>${euro(q.total)}</strong> · ${window.VQPricing.duration(q.duration)}</p>` : ''}${admin && q.status !== 'Aceite' ? `<form class="service-quote-price" data-id="${q.id}"><label class="field">Preço total (€)${q.vip ? ' (calculado automaticamente a 100 €/h + deslocação)' : ''}<input name="total" type="number" step="0.01" min="0.01" value="${q.total ? q.total / 100 : 1}" required></label><label class="field">Duração prevista (horas) *<input name="hours" type="number" step="0.25" min="0.25" max="12" required></label>${q.vip ? '<label class="field">Deslocação<select name="city"><option>Lisboa</option><option>Setúbal</option><option>Portugal continental</option></select></label>' : ''}<button class="btn primary" type="submit">Enviar orçamento</button><p role="alert" class="form-error"></p></form>` : !admin && q.status === 'Orçamento enviado' ? `<button class="btn primary" data-accept-quote="${q.id}">Aceitar orçamento e escolher data →</button>` : ''}</article>`).join('') || '<p>Sem pedidos.</p>'}</section>`;
+  return `<section class="panel"><h2>${admin ? 'Pedidos de orçamento' : 'Os meus pedidos de orçamento'}</h2>${rows.map((q) => `<article class="workshop-application"><h3>${esc(S.catalog.find((c) => c.id === q.category_id)?.name)} · ${esc(q.name)}</h3>${receivedStamp(q)}${specificLocation(q)}<p>${esc(q.notes)}</p><p>${esc(q.status)}${q.vip ? ' · VIP com Iliana' : ''}</p>${q.stretch ? '<p>Inclui preparação: esticar o cabelo, mais 30 min. Preparação gratuita nos serviços normais (no VIP, aplica-se a tarifa horária de Iliana).</p>' : ''}${q.total ? `<p><strong>${euro(q.total)}</strong> · ${window.VQPricing.duration(q.duration)}</p>` : ''}${admin && q.status !== 'Aceite' ? `<form class="service-quote-price" data-id="${q.id}"><label class="field">Preço total (€)${q.vip ? ' (calculado automaticamente a 100 €/h + deslocação)' : ''}<input name="total" type="number" step="0.01" min="0.01" value="${q.total ? q.total / 100 : 1}" required></label><label class="field">Duração prevista (horas) *<input name="hours" type="number" step="0.25" min="0.25" max="12" required></label>${q.vip ? '<label class="field">Deslocação<select name="city"><option>Lisboa</option><option>Setúbal</option><option>Portugal continental</option></select></label>' : ''}<button class="btn primary" type="submit">Enviar orçamento</button><p role="alert" class="form-error"></p></form>` : !admin && q.status === 'Orçamento enviado' ? `<button class="btn primary" data-accept-quote="${q.id}">Aceitar orçamento e escolher data →</button>` : ''}</article>`).join('') || '<p>Sem pedidos.</p>'}</section>`;
 }
-const dashboardBeforeExtra = dashboard;
-dashboard = () =>
-  `<section class="panel"><h2>O seu atendimento pessoal</h2><button class="btn primary confirmation-main" data-page="vip">MARCAÇÕES DA ILIANA · CLIENTES VIP →</button><button class="btn" data-page="servicequotes">Ver pedidos de orçamento</button></section>` +
-  dashboardBeforeExtra();
 const personalBeforeQuotes = personalDashboard;
-personalDashboard = () =>
-  personalBeforeQuotes() +
-  quotesPanel(false) +
-  (S.vip_access
-    ? '<section class="panel"><button class="btn" data-open-vip>O meu espaço VIP com Iliana →</button></section>'
-    : '');
+personalDashboard = () => personalBeforeQuotes() + quotesPanel(false);
 window.addEventListener('input', (e) => {
   const f = e.target.closest('#vip-manual-form');
   if (!f) return;
@@ -4897,8 +4939,8 @@ window.addEventListener('input', (e) => {
   $('#vip-preview').textContent =
     'Total previsto: ' +
     euro(Math.round((service + travel) * 100)) +
-    ' · sinal de 20%: ' +
-    euro(Math.round((service + travel) * 20));
+    ' · pagamento integral: ' +
+    euro(Math.round((service + travel) * 100));
 });
 window.addEventListener(
   'submit',
@@ -5095,7 +5137,7 @@ customize = () => {
     id = Number(draft?.category_id),
     guide = S.service_guides?.[id];
   const stretch = false
-    ? `<section class="panel"><h2>Preparação do cabelo</h2><button type="button" class="guided-option ${draft.stretch ? 'selected' : ''}" data-toggle-stretch>${draft.stretch ? '✓ ' : ''}Esticar o cabelo · +5 € · 30 min</button><p>Opcional. Se não precisar, continue sem selecionar.</p></section>`
+    ? `<section class="panel"><h2>Preparação do cabelo</h2><button type="button" class="guided-option ${draft.stretch ? 'selected' : ''}" data-toggle-stretch>${draft.stretch ? '✓ ' : ''}Esticar o cabelo · GRÁTIS · 0 € · 30 min</button><p>Opcional. Se não precisar, continue sem selecionar.</p></section>`
     : '';
   return (
     (guide && bookStep === 0
@@ -5400,7 +5442,6 @@ customize = () => {
         head('Que técnica com postiço pretende?', 'Escolha uma opção para continuar.') +
         `<section class="panel"><div class="compact-techniques">${[
           ['braids', 'Trança com postiço'],
-          ['twist', 'Twist com postiço'],
           ['cornrowsTwist', 'Corridas / viradas + twist'],
           ['cornrowsBraids', 'Corridas / viradas + trança'],
         ]
@@ -5416,10 +5457,10 @@ customize = () => {
       return (
         head('Qual é o comprimento?', 'O tempo médio depende do comprimento escolhido.') +
         `<form id="step-booking"><section class="panel">${choose('length', [
-          ['0', 'Até ao ombro', vipMode ? '5h · 500 €' : '5h · 50 €'],
-          ['1', 'Até às costas', vipMode ? '5h30 · 550 €' : '5h30 · 55 €'],
-          ['2', 'Até à cintura', vipMode ? '6h · 600 €' : '6h · 60 €'],
-          ['3', 'Até ao rabo', vipMode ? '6h30 · 650 €' : '6h30 · 65 €'],
+          ['0', 'Até ao ombro', vipMode ? '5h · 500 €' : '5h · ' + euro(campaignServiceCents(5000))],
+          ['1', 'Até às costas', vipMode ? '5h30 · 550 €' : '5h30 · ' + euro(campaignServiceCents(5500))],
+          ['2', 'Até à cintura', vipMode ? '6h · 600 €' : '6h · ' + euro(campaignServiceCents(6000))],
+          ['3', 'Até ao rabo', vipMode ? '6h30 · 650 €' : '6h30 · ' + euro(campaignServiceCents(6500))],
         ])}<button class="btn" type="button" data-hair-reset>← Voltar</button><button class="btn primary" type="submit">Continuar →</button></section></form>`
       );
   }
@@ -5433,8 +5474,8 @@ specialStages = () => {
       'weaveMaterial',
       'É com o nosso material ou com o seu?',
       [
-        ['own', 'Com o meu material', 'Aplicação: 40 €'],
-        ['brand', 'Com material Viquissil', 'Aplicação: 40 € · material: 30 €'],
+        ['own', 'Com o meu material', 'Aplicação: ' + euro(campaignServiceCents(4000))],
+        ['brand', 'Com material Viquissil', 'Aplicação: ' + euro(campaignServiceCents(4000)) + ' · material: 30 €'],
       ],
     ],
   ];
@@ -5480,7 +5521,7 @@ specialStages = () => {
         'Quer deixar cabelo atrás?',
         [
           ['yes', 'Sim'],
-          ['no', 'Não'],
+          ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
         ],
       ],
     );
@@ -5488,8 +5529,8 @@ specialStages = () => {
     'stretch',
     'Quer esticar o cabelo antes da aplicação?',
     [
-      ['no', 'Não', 'Responsabilizo-me por esticar o meu cabelo.'],
-      ['yes', 'Sim', '+5 € · 30 min'],
+      ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+      ['yes', 'Quero que estiquem o meu cabelo', 'GRÁTIS · 0 € · 30 min'],
     ],
   ]);
   return stages;
@@ -5546,8 +5587,8 @@ function remainingDue(b) {
 }
 function paymentBreakdown(q) {
   if (q.service_total === undefined)
-    return `<p><strong>Sinal de 20%: ${euro(q.service_deposit ?? Math.round(q.total * 0.2))}</strong></p>`;
-  return `<section class="payment-breakdown"><p>Serviço: <strong>${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de 20% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
+    return `<p><strong>Valor da reserva: ${euro(q.service_deposit ?? window.VQPricing.serviceDeposit(q.service_total ?? q.total))}</strong></p>`;
+  return `<section class="payment-breakdown"><p>Serviço: ${q.campaign_discount ? `<del>${euro(q.original_service_total)}</del> <small>−40% no preço base</small> ` : ''}<strong class="vq-new-price">${euro(q.service_total)}</strong></p><p>Material: <strong>${euro(q.material_total)}</strong> · pago na totalidade agora</p><p>Sinal de ${q.deposit_percent ?? 10}% sobre o serviço: <strong>${euro(q.service_deposit)}</strong></p><h2>A pagar agora: ${euro(q.upfront_total)}</h2><p>Restante no final: <strong>${euro(q.remaining_due)}</strong></p></section>`;
 }
 const detailBeforeMaterial = detail;
 detail = (id) => {
@@ -5560,6 +5601,7 @@ detail = (id) => {
         service_total: b.service_total,
         material_total: b.material_total,
         service_deposit: b.commission,
+        deposit_percent: b.deposit_percent ?? 10,
         upfront_total: dueNow(b),
         remaining_due: remainingDue(b),
       }),
@@ -5602,13 +5644,12 @@ function peopleDecisions() {
 dashboard = () =>
   head('Direção', '') +
   `<div class="quick-actions">${[
-    ['operations', 'Confirmar marcações'],
+    ['viquissil-agenda', 'Agenda Viquissil'],
     ['recruitment', 'Profissionais'],
     ['workshops', 'Workshops'],
     ['clients', 'Clientes'],
-    ['vip', 'Marcações da Iliana'],
     ['settings', 'Acessos'],
-    ['mentors', 'Mentoras'],
+    ['regions', 'Comunidade'],
     ['finance', 'Finanças'],
     ['cleanup', 'Limpar testes'],
     ['trash', 'Lixeira e histórico'],
@@ -6004,7 +6045,7 @@ detail = (id) => {
   if (manual) {
     manual.insertAdjacentHTML(
       'afterbegin',
-      `<h2 class="request-heading">PEDIDO #${requestRef(b)}</h2><p>Cliente #${clientRef(b)} · ${esc(labels[b.status] || b.status)}</p><div class="signal-highlight">20% VIQUISSIL: <strong>${euro(b.commission)}</strong></div>${b.material_total ? `<p>Material: ${euro(b.material_total)} · <strong>A pagar agora: ${euro(dueNow(b))}</strong></p>` : ''}${bankInfo()}`,
+      `<h2 class="request-heading">PEDIDO #${requestRef(b)}</h2><p>Cliente #${clientRef(b)} · ${esc(labels[b.status] || b.status)}</p><div class="signal-highlight">${b.deposit_percent ?? 10}% VIQUISSIL: <strong>${euro(b.commission)}</strong></div>${b.material_total ? `<p>Material: ${euro(b.material_total)} · <strong>A pagar agora: ${euro(dueNow(b))}</strong></p>` : ''}${bankInfo()}`,
     );
     box.insertBefore(manual, box.children[1] || null);
   }
@@ -6032,7 +6073,7 @@ printRequest = (b) => {
   const receipt = $('#modal .receipt-print');
   receipt.insertAdjacentHTML(
     'afterbegin',
-    `<div class="receipt-key"><strong>PEDIDO #${requestRef(b)}</strong><strong>${b.vip ? '100% ILIANA' : '20% VIQUISSIL'}: ${euro(b.commission)}</strong></div>`,
+    `<div class="receipt-key"><strong>PEDIDO #${requestRef(b)}</strong><strong>${b.vip ? '100% ILIANA' : (b.deposit_percent ?? 10) + '% VIQUISSIL'}: ${euro(b.commission)}</strong></div>`,
   );
   receipt.querySelector('.receipt-signal')?.insertAdjacentHTML('beforeend', bankInfo());
 };
@@ -6101,14 +6142,14 @@ function audiencePanel() {
   );
 }
 function adminSettingsExtras() {
-  return `<section class="panel"><h2>Dados bancários para os pedidos</h2><form id="payment-details-form">${input('iban', 'IBAN', 'text', S.payment_iban || '', false)}${input('name', 'Titular', 'text', S.payment_name || '', false)}<button type="submit" class="btn primary">Guardar dados bancários</button><p role="alert" class="form-error"></p></form></section><section class="panel"><h2>Acesso ao marketing</h2><form id="marketing-access-form">${input('email', 'E-mail da pessoa *', 'email')}<button class="btn primary" type="submit">Dar acesso ao marketing</button><p role="alert" class="form-error"></p></form>${(S.marketing_team || []).map((u) => `<p>${esc(u.name)} · ${esc(u.email)} <button class="btn" data-revoke-marketer="${esc(u.email)}">Remover acesso</button></p>`).join('')}</section><section class="panel"><h2>Capacidade diária</h2><form id="work-policy-form"><label class="field">Clientes por profissional por dia<select name="daily_limit"><option value="1" ${(S.daily_limit || 1) === 1 ? 'selected' : ''}>1 cliente (atual)</option><option value="2" ${S.daily_limit === 2 ? 'selected' : ''}>2 clientes (ativar futuramente)</option></select></label><p>Intervalo mínimo entre serviços: 3 horas.</p><button class="btn" type="submit">Guardar limite</button><p role="alert" class="form-error"></p></form></section>`;
+  return `<section class="panel"><h2>Dados bancários para os pedidos</h2><form id="payment-details-form">${input('iban', 'IBAN', 'text', S.payment_iban || '', false)}${input('name', 'Titular', 'text', S.payment_name || '', false)}<button type="submit" class="btn primary">Guardar dados bancários</button><p role="alert" class="form-error"></p></form></section><section class="panel"><h2>Acesso ao marketing</h2><form id="marketing-access-form">${input('email', 'E-mail da pessoa *', 'email')}<button class="btn primary" type="submit">Dar acesso ao marketing</button><p role="alert" class="form-error"></p></form>${(S.marketing_team || []).map((u) => `<p>${esc(u.name)} · ${esc(u.email)} <button class="btn" data-revoke-marketer="${esc(u.email)}">Remover acesso</button></p>`).join('')}</section><section class="panel"><h2>Capacidade diária</h2><form id="work-policy-form"><label class="field">Clientes por profissional por dia<select name="daily_limit"><option value="1" ${(S.daily_limit || 1) === 1 ? 'selected' : ''}>1 cliente (atual)</option><option value="2" ${S.daily_limit === 2 ? 'selected' : ''}>2 clientes (ativar futuramente)</option></select></label><p>Intervalo mínimo entre serviços: 2 horas.</p><button class="btn" type="submit">Guardar limite</button><p role="alert" class="form-error"></p></form></section>`;
 }
 const operationalSettings = settings;
 settings = () => operationalSettings() + (S.user.role === 'admin' ? adminSettingsExtras() : '');
 function priceEditor() {
   return (
     head('Preços e tempos dos serviços', '') +
-    `<section class="panel"><p>As alterações aplicam-se a novos pedidos. Os pedidos existentes mantêm os valores guardados. Nas tranças, os extras e o material são somados ao preço base.</p>${S.catalog
+    `<section class="panel"><p>As alterações aplicam-se a novos pedidos. Os pedidos existentes mantêm os valores guardados. Nas tranças, os extras e a deslocação são grátis. O material é cobrado separadamente.</p>${S.catalog
       .filter((c) => c.id !== 6)
       .map((c) => {
         const rows =
@@ -6160,7 +6201,7 @@ function scheduleCalendar() {
   );
   const dayJobs = jobs.filter((b) => b.date === agendaDay);
   return (
-    head('A minha agenda', '') +
+    head('Agenda pessoal', '') +
     `<section class="panel"><div class="calendar-heading"><button class="btn" data-agenda-shift="-1" aria-label="Mês anterior">←</button><h2>${esc(first.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' }))}</h2><button class="btn" data-agenda-shift="1" aria-label="Mês seguinte">→</button></div><div class="calendar-grid">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((x) => `<strong>${x}</strong>`).join('')}${'<span></span>'.repeat(offset)}${Array.from(
       { length: last },
       (_, i) => {
@@ -6501,6 +6542,7 @@ function accessPanel() {
 const vq30_accessNav = navItems;
 navItems = () => {
   const n = vq30_accessNav();
+  if (S.user.role === 'admin') n.push(['viquissil-agenda', 'calendar', 'Agenda Viquissil']);
   if (S.user.role === 'admin') n.push(['panel-access', 'users', 'Acessos por e-mail']);
   if (vipMode && S.user.role === 'admin') n.push(['vip-client', 'users', 'Cliente VIP']);
   return n;
@@ -6516,7 +6558,7 @@ const vq30_accessRender = render;
 render = () => {
   vq30_accessRender();
   if (!S) return;
-  const roles = S.panel_roles || [];
+  const roles = (S.panel_roles || []).filter(role => S.user.role !== 'admin' || role !== 'mentor');
   if (roles.length > 1) {
     const html = `<section class="panel panel-switcher"><h2>Os meus painéis</h2><div class="quick-actions">${roles.map((r) => `<button class="btn ${r === (selectedPanel || S.user.role) ? 'primary' : ''}" data-switch-panel="${r}">${panelLabels[r]}</button>`).join('')}</div></section>`;
     $('.content,.journey-body')?.insertAdjacentHTML('afterbegin', html);
@@ -6786,8 +6828,8 @@ const naturalTextures = [
   ['cacheado', 'Cacheado'],
 ];
 const straightOptions = () => [
-  ['no', 'Não', 'Responsabilizo-me por ter o cabelo devidamente esticado com o secador.'],
-  ['yes', 'Sim', (vipMode ? '+50 €' : '+5 €') + ' · 30 min'],
+  ['no', 'Vou esticar o meu cabelo', 'GRÁTIS · 0 €'],
+  ['yes', 'Quero que estiquem o meu cabelo', (vipMode ? '+50 €' : 'GRÁTIS · 0 €') + ' · 30 min'],
 ];
 const extensionColorsStep = () => [
   'materialColor',
@@ -6798,13 +6840,30 @@ const curlExtraOptions = () =>
   Object.entries(PN.extra).map(([v, label]) => [
     v,
     label,
-    (v === 'tipCurls' ? 'GRÁTIS' : vipMode ? '+50 €' : '+5 €') + ' · 30 min',
+    (vipMode && v !== 'tipCurls' ? '+50 €' : 'GRÁTIS · 0 €') + ' · 30 min',
   ]);
+function braidMaterialPreview() {
+  const q = window.VQPricing.quote(
+    { ...draft, journey_version: undefined, material: 'brand' },
+    S.bookings,
+    S.user.id,
+  );
+  const curls = (draft.extras || []).includes('curls');
+  return q.packages + ' pacotes × 3 €' +
+    (curls ? ' + 1 pacote de cachos × 6 €' : '') +
+    ' = ' + euro(q.material_total);
+}
 function cornrowMaterialAmount() {
   return (
-    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 500 +
-    (draft.extras.includes('curls') ? 700 : 0)
+    [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))] * 300 +
+    (draft.extras.includes('curls') ? 600 : 0)
   );
+}
+function cornrowMaterialBreakdown() {
+  const packages = [1, 2, 2, 3][Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount))];
+  return packages + ' pacotes × 3 €' +
+    ((draft.extras || []).includes('curls') ? ' + 1 pacote de cachos × 6 €' : '') +
+    ' = ' + euro(cornrowMaterialAmount());
 }
 const specialStages31 = specialStages;
 specialStages = () => {
@@ -6829,9 +6888,9 @@ specialStages = () => {
                     ? v === 'maintenance'
                       ? 10000
                       : 30000
-                    : v === 'maintenance'
-                      ? 2000
-                      : 3000,
+                    : campaignServiceCents((v === 'maintenance' ? 2000 : 3000) +
+                        (['under200', '200plus'].includes(draft.locCount) ? 500 : 0) +
+                        (draft.hairLength === 'pastBack' ? 500 : 0)),
                 ),
             ]),
           ]
@@ -6849,10 +6908,10 @@ specialStages = () => {
         'cornrowCount',
         'Quantas corridas / viradas com postiço?',
         [
-          ['4-6', '4 a 6 tranças', `2h · ${vipMode ? '200 €' : '20 €'}`],
-          ['8-10', '8 a 10 tranças', `3h · ${vipMode ? '300 €' : '25 €'}`],
-          ['12-14', '12 a 14 tranças', `4h · ${vipMode ? '400 €' : '30 €'}`],
-          ['16-20', '16 a 20 tranças', `5h · ${vipMode ? '500 €' : '35 €'}`],
+          ['4-6', '4 a 6 tranças', `2h · ${vipMode ? '200 €' : euro(campaignServiceCents(2000))}`],
+          ['8-10', '8 a 10 tranças', `3h · ${vipMode ? '300 €' : euro(campaignServiceCents(2500))}`],
+          ['12-14', '12 a 14 tranças', `4h · ${vipMode ? '400 €' : euro(campaignServiceCents(3000))}`],
+          ['16-20', '16 a 20 tranças', `5h · ${vipMode ? '500 €' : euro(campaignServiceCents(3500))}`],
         ],
       ],
       [
@@ -6862,7 +6921,7 @@ specialStages = () => {
           ['shoulder', 'back', 'waist', 'bottom'][i],
           l,
           i
-            ? '+' + euro(i * (vipMode ? 5000 : 500)) + ' · +' + window.VQPricing.duration(i * 30)
+            ? '+' + euro(vipMode ? i * 5000 : campaignServiceCents(i * 500)) + ' · +' + window.VQPricing.duration(i * 30)
             : 'Sem acréscimo',
         ]),
       ],
@@ -6877,7 +6936,7 @@ specialStages = () => {
             'Comprometo-me a trazer o postiço' +
               (draft.extras.includes('curls') ? ' e os cachos.' : '.'),
           ],
-          ['brand', 'Com o nosso material', '+ ' + euro(cornrowMaterialAmount())],
+          ['brand', 'Com o nosso material', cornrowMaterialBreakdown()],
         ],
       ],
     ];
@@ -6909,11 +6968,11 @@ specialStages = () => {
   if (id === 9) {
     const stages = specialStages31().filter((s) => s[0] !== 'stretch');
     stages[0][2] = [
-      ['own', 'Com o meu material', vipMode ? 'Aplicação: 300 € · 3h' : 'Aplicação: 40 € · 3h'],
+      ['own', 'Com o meu material', vipMode ? 'Aplicação: 300 € · 3h' : 'Aplicação: ' + euro(campaignServiceCents(4000)) + ' · 3h'],
       [
         'brand',
         'Com o nosso material',
-        (vipMode ? 'Aplicação: 300 €' : 'Aplicação: 40 €') + ' · material: +30 €',
+        (vipMode ? 'Aplicação: 300 €' : 'Aplicação: ' + euro(campaignServiceCents(4000))) + ' · material: +30 €',
       ],
     ];
     return [...prefix, ...stages];
@@ -6952,7 +7011,7 @@ function estimate31() {
       (draft.menStyle === 'cornrows' && draft.cornrowCount !== '12-16' ? 3000 : 3500) +
       (draft.menLength === 'long' ? 500 : 0);
     minutes += stretch;
-    service += stretch ? 500 : 0;
+    service += 0; // Preparação gratuita na Viquissil.
   }
   if (id === 7) {
     const n = Math.max(0, ['4-6', '8-10', '12-14', '16-20'].indexOf(draft.cornrowCount)),
@@ -6962,13 +7021,12 @@ function estimate31() {
       2000 +
       n * 500 +
       l * 500 +
-      500 * (draft.extras || []).filter((x) => x !== 'tipCurls').length +
-      (stretch ? 500 : 0);
+      0; // Extras e preparação gratuitos.
     material = draft.material === 'brand' ? cornrowMaterialAmount() : 0;
   }
   if (id === 8 || id === 9) {
     minutes = 180 + stretch;
-    service = (id === 8 ? 3000 : 4000) + (stretch ? 500 : 0);
+    service = id === 8 ? 3000 : 4000;
     material = (id === 8 ? draft.material : draft.weaveMaterial) === 'brand' ? 3000 : 0;
   }
   if (!minutes) return null;
@@ -6986,6 +7044,11 @@ function estimate31() {
           60,
       ) + travel
     : service;
+  if (!vipMode) {
+    const base = window.VQPricing.applyRules({total: service + material, service_total: service,
+      material_total: material, minutes, lines: []}, draft, S?.pricing_rules || []);
+    return window.VQPricing.discountQuote(base, draft);
+  }
   return {
     minutes,
     total: service + material,
@@ -7063,7 +7126,7 @@ customize = () => {
   if (bookStep === 4) {
     return (
       head(vipMode ? 'Quando quer marcar com Iliana?' : 'Escolha a data e a hora', '') +
-      `<form id="step-booking"><section class="panel booking-step"><h2>Data da marcação *</h2>${inlineCalendar('booking', draft.date ? [draft.date] : [])}<input type="hidden" name="date" value="${esc(draft.date || '')}"><h2>Hora *</h2><div class="time-options">${Array.from(
+      `<form id="step-booking"><section class="panel booking-step"><label class="field">Fotos de referência (opcional)<input type="file" data-service-references multiple accept="image/jpeg,image/png,image/webp"></label><p>Até 3 MB por foto.</p><p id="reference-error" role="alert"></p>${(draft.referenceFiles || []).map((f,i) => `<p>${esc(f.name)} <button type="button" data-remove-reference="${i}">Remover</button></p>`).join('')}<h2>Data da marcação *</h2>${inlineCalendar('booking', draft.date ? [draft.date] : [])}<input type="hidden" name="date" value="${esc(draft.date || '')}"><h2>Hora *</h2><div class="time-options">${Array.from(
         { length: vipMode ? 24 : 25 },
         (_, i) => {
           const n = vipMode ? i * 60 : 480 + i * 30,
@@ -7328,7 +7391,7 @@ printRequest = (b) => {
     const receipt = $('#modal .receipt-print');
     if (receipt)
       receipt.innerHTML = receipt.innerHTML
-        .replace(/SINAL DE 20% SOBRE O SERVIÇO:/g, 'PAGAMENTO 100% À ILIANA:')
+        .replace(/SINAL DE 10% SOBRE O SERVIÇO:/g, 'PAGAMENTO 100% À ILIANA:')
         .replace(
           /<p><strong>RESTANTE:[\s\S]*?no final do serviço\.<\/p>/,
           '<p>Pagamento 100% à Iliana antes do atendimento.</p>',
@@ -7379,9 +7442,9 @@ detail = (id) => {
   if (b.vip) {
     const m = $('#modal');
     m.innerHTML = m.innerHTML
-      .replace(/Sinal de 20% sobre o serviço:/gi, 'Pagamento integral VIP:')
-      .replace(/Sinal de 20%/gi, 'Pagamento integral VIP')
-      .replace(/sinal de 20%/g, 'pagamento integral VIP')
+      .replace(/Sinal de 10% sobre o serviço:/gi, 'Pagamento integral VIP:')
+      .replace(/Sinal de 10%/gi, 'Pagamento integral VIP')
+      .replace(/sinal de 10%/g, 'pagamento integral VIP')
       .replace(
         /<p>Restante[^<]*no final do serviço\.<\/p>/g,
         '<p>VIP: 100% pagos à Iliana antes do atendimento.</p>',
@@ -7389,7 +7452,7 @@ detail = (id) => {
   }
 };
 
-const freeTravelBanner = () => '<p class="free-travel"><strong>DESLOCAÇÃO GRÁTIS!!!</strong></p>';
+const freeTravelBanner = () => '<p class="free-travel"><strong>DESLOCAÇÃO GRÁTIS · 0 €</strong></p>';
 const travelServices = services;
 services = () => (vipMode ? '' : freeTravelBanner()) + travelServices();
 const travelCustomize = customize;
@@ -7523,7 +7586,7 @@ function nailQuestions() {
       'Quer mudar o formato?',
       [
         [false, 'Não'],
-        [true, 'Sim', vipMode ? '+33,33 € · 20 min' : '+5 € · 20 min'],
+        [true, 'Sim', vipMode ? '+33,33 € · 20 min' : 'GRÁTIS · 0 € · 20 min'],
       ],
     ]);
   qs.push(
@@ -7533,7 +7596,7 @@ function nailQuestions() {
       Array.from({ length: 11 }, (_, i) => [
         i,
         i === 0 ? 'Sem nail art simples' : String(i) + ' unha(s)',
-        i ? euro(vipMode ? Math.round((i * 5 * 10000) / 60) : i * 50) : '',
+        i ? (vipMode ? euro(Math.round((i * 5 * 10000) / 60)) : 'GRÁTIS · 0 €') : '',
       ]),
     ],
     [
@@ -7542,7 +7605,7 @@ function nailQuestions() {
       Array.from({ length: 11 - Number(draft.art || 0) }, (_, i) => [
         i,
         i === 0 ? 'Sem nail art elaborada' : String(i) + ' unha(s)',
-        i ? euro(vipMode ? Math.round((i * 5 * 10000) / 60) : i * 100) : '',
+        i ? (vipMode ? euro(Math.round((i * 5 * 10000) / 60)) : 'GRÁTIS · 0 €') : '',
       ]),
     ],
   );
@@ -8895,7 +8958,9 @@ function applicationDetails43(key) {
       .filter((f) => /^\/api\/uploads\//.test(f.url))
       .map(
         (f) =>
-          `<a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name || 'Abrir trabalho')}</a>`,
+          (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''))
+            ? `<a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name || 'Abrir trabalho')}</a>`
+            : `<button type="button" class="btn" data-portfolio-photo="${esc(f.url)}">${esc(f.name || 'Abrir trabalho')}</button>`,
       )
       .join(
         '',
@@ -9776,6 +9841,7 @@ window.addEventListener(
 const loginBefore52 = login;
 login = () =>
   window.VQGuest.open({
+    panelUrl: cloudIdentity?.registered ? '/?meu_painel=1' : null,
     clientAuthenticated: !!cloudIdentity?.authenticated,
     clientSignIn: () => {
       location.href = signInFor('/?finalizar_reserva=1');
@@ -9807,7 +9873,7 @@ render = () => {
     const url = new URL('/?profissional=' + S.professional.user_id, location.origin).href;
     $('.content,.journey-body')?.insertAdjacentHTML(
       'afterbegin',
-      `<section class="panel professional-share52"><h2>O meu link de reservas</h2><p>Partilha com as tuas clientes. Reservam sem conta; a Viquissil recebe 20% do serviço.</p><label class="field">Link pessoal<input readonly value="${esc(url)}" aria-label="Link pessoal de reservas"></label><button type="button" class="btn primary" data-copy-professional52>Copiar link</button></section>`,
+      `<section class="panel professional-share52"><h2>O meu link de reservas</h2><p>Partilha com as tuas clientes. Reservam sem conta; a Viquissil recebe 10% do serviço.</p><label class="field">Link pessoal<input readonly value="${esc(url)}" aria-label="Link pessoal de reservas"></label><button type="button" class="btn primary" data-copy-professional52>Copiar link</button></section>`,
     );
   }
 };
@@ -9980,7 +10046,7 @@ myAgenda = () => {
   const controls = `<div class="agenda-controls65"><button class="btn" data-personal-new65>+ Pessoal</button><button class="btn ${agendaMode65 === 'day' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="day">Dia</button><button class="btn ${agendaMode65 === 'week' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="week">Semana</button><button class="btn ${agendaMode65 === 'hours' ? 'primary' : ''}" data-agenda-mode65="hours">Horas</button></div>`;
   if (agendaMode65 === 'hours') return controls + agendaBefore65();
   return (
-    head('A minha agenda', '') +
+    head('Agenda pessoal', '') +
     controls +
     `<section class="agenda-overview65"><button class="btn" type="button" data-month-toggle46>Calendário mensal ▾</button>${monthOpen46 ? calendarMonth46() : ''}<nav><button class="btn" data-agenda-shift43="${agendaMode65 === 'week' ? -7 : -1}">‹</button><label>Escolher data<input type="date" data-overview-date65 value="${date}"></label><button class="btn" data-agenda-today43>Hoje</button><button class="btn" data-agenda-shift43="${agendaMode65 === 'week' ? 7 : 1}">›</button></nav>${days
       .map((day) => {
@@ -10199,24 +10265,10 @@ myAgenda = () => {
     days =
       agendaMode65 === 'day' ? [day] : Array.from({ length: 7 }, (_, i) => dayShift43(monday, i)),
     view = S.ceo_calendar || { start: '08:00', end: '21:00', interval: 60 };
-  return `<section class="ceo-calendar67"><header class="ceo-brand67"><h1><img class="ceo-logo69" src="/assets/viquissil-original.png" alt="Viquissil — Serviços de beleza"></h1><p>Calendário CEO</p></header><div class="ceo-tools67"><button class="btn" data-personal-new65>+ Pessoal</button><button class="btn ${agendaMode65 === 'day' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="day">Dia</button><button class="btn ${agendaMode65 === 'week' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="week">Semana</button><button class="btn ${monthOpen46 ? 'primary' : ''}" data-month-toggle46 aria-expanded="${monthOpen46}">Mês</button></div><nav class="ceo-navigation67"><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? -1 : -7}" aria-label="Período anterior">‹</button><label><input type="date" aria-label="Data do calendário" value="${day}" data-overview-date65></label><button class="btn" data-agenda-today43>Hoje</button><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? 1 : 7}" aria-label="Período seguinte">›</button></nav>${monthOpen46 ? calendarMonth46() : ceoGrid67(days)}
+  return `<section class="ceo-calendar67"><header class="ceo-brand67"><h1><img class="ceo-logo69" src="/assets/viquissil-original.png?v=black-1" alt="Viquissil — Serviços de beleza"></h1><p>Agenda pessoal</p></header><div class="ceo-tools67"><button class="btn" data-personal-new65>+ Pessoal</button><button class="btn ${agendaMode65 === 'day' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="day">Dia</button><button class="btn ${agendaMode65 === 'week' && !monthOpen46 ? 'primary' : ''}" data-agenda-mode65="week">Semana</button><button class="btn ${monthOpen46 ? 'primary' : ''}" data-month-toggle46 aria-expanded="${monthOpen46}">Mês</button></div><nav class="ceo-navigation67"><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? -1 : -7}" aria-label="Período anterior">‹</button><label><input type="date" aria-label="Data do calendário" value="${day}" data-overview-date65></label><button class="btn" data-agenda-today43>Hoje</button><button class="btn" data-agenda-shift43="${agendaMode65 === 'day' ? 1 : 7}" aria-label="Período seguinte">›</button></nav>${monthOpen46 ? calendarMonth46(day => agendaEvents69(day).filter(r => r.kind === 'personal')) : ceoGrid67(days, days.flatMap(agendaEvents69).filter(r => r.kind === 'personal'))}
 <div class="ceo-legend68" aria-label="Tipos de compromisso">
-  <span class="ceo-kind-service">Cliente</span>
-  <span class="ceo-kind-workshop">Workshop</span>
-  <span class="ceo-kind-call">Reunião</span>
   <span class="ceo-kind-personal">Pessoal</span><span class="ceo-kind-school">Escola</span><span class="ceo-kind-driving">Aula de condução</span>
-</div></section><details class="panel"><summary>Workshops a remarcar para novembro</summary>${
-    (S.workshops || [])
-      .filter((a) => {
-        const r = workshopSchedule61(a);
-        return r && r.date > '2026-11-30';
-      })
-      .map(
-        (a) =>
-          `<button class="application-row43" data-open-application43="w-${a.id}">${esc(a.name)} · ${esc(a.course)}</button>`,
-      )
-      .join('') || '<p>Sem workshops por remarcar.</p>'
-  }</details>`;
+</div></section>`;
 };
 window.addEventListener(
   'click',
@@ -10254,7 +10306,7 @@ const participantNav73 = navItems;
 navItems = () => {
   const n = participantNav73();
   if (['client', 'professional'].includes(S.user.role) && !n.some((item) => item[0] === 'agenda'))
-    n.push(['agenda', 'calendar', 'Agenda']);
+    n.push(['agenda', 'calendar', S.user.role === 'admin' ? 'Agenda pessoal' : 'Agenda']);
   return n;
 };
 const participantContent73 = content;
@@ -10480,13 +10532,13 @@ function financeMetrics75() {
         'Alunas com inscrição paga confirmada',
       ],
       [
-        'Atendimentos da Iliana',
-        m.iliana?.total || 0,
-        m.iliana?.clients || 0,
-        'Clientes com marcação confirmada',
+        'Faturação da comunidade VIQUISSIL',
+        m.community_turnover || 0,
+        null,
+        'Total dos atendimentos concluídos · VIQUISSIL e profissionais',
       ],
       ['Reembolsos / saídas', m.refunds || 0, null, 'Saídas registadas'],
-      ['Saldo', m.balance || 0, null, 'Atendimentos + workshops + Iliana'],
+      ['Saldo', m.balance || 0, null, 'Receitas registadas da VIQUISSIL'],
     ];
   return `<div class="stats finance-metrics77">${rows.map(([label, value, count, note]) => `<div class="stat"><div class="stat-head">${label}<span class="bubble">${icon('wallet')}</span></div><strong>${euro(value)}</strong>${count !== null ? `<div class="metric-count75"><b>${count}</b><span>${label === 'Workshops' ? 'alunas' : 'clientes'}</span></div>` : ''}<small>${note}</small></div>`).join('')}</div>`;
 }
@@ -10503,16 +10555,10 @@ vipPanel = () =>
     ? `<div class="quick-actions"><button class="btn primary" data-custom-booking75>Marcação personalizada</button></div>` +
       customVip75()
     : customVip75();
-const customBookings75 = bookingsPage;
-bookingsPage = () =>
-  S.user.role === 'admin'
-    ? `<div class="quick-actions"><button class="btn primary" data-custom-booking75>Marcação personalizada da Iliana</button></div>` +
-      customBookings75()
-    : customBookings75();
 const permissionsPanel75 = accessPanel;
 accessPanel = () =>
   permissionsPanel75() +
-  `<section class="panel"><h2>Permissões de aprovação</h2>${(S.panel_access || []).map((person) => `<form class="approval-form75" data-user="${person.user_id}"><h3>${esc(person.name || person.email)}</h3><p>${esc(person.email)}</p><label class="choice-small"><input type="checkbox" name="bookings" ${person.approve_bookings ? 'checked' : ''}> Pode aprovar marcações</label><label class="choice-small"><input type="checkbox" name="professionals" ${person.approve_professionals ? 'checked' : ''}> Pode aprovar profissionais</label><p role="alert"></p><button class="btn" type="submit">Guardar permissões</button></form>`).join('')}</section>`;
+  `<section class="panel"><h2>Permissões de aprovação</h2>${(S.panel_access || []).map((person) => `<form class="approval-form75" data-user="${person.user_id}"><h3>${esc(person.name || person.email)}</h3><p>${esc(person.email)}</p><label class="choice-small"><input type="checkbox" name="bookings" ${person.approve_bookings ? 'checked' : ''}> Pode aprovar marcações</label><p role="alert"></p><button class="btn" type="submit">Guardar permissões</button></form>`).join('')}</section>`;
 function hideApprovalControls75(root = document) {
   if (!S || S.user.role === 'admin') return;
   if (S.approval_permissions?.bookings === false)
@@ -10648,7 +10694,7 @@ function payRows96(b) {
   try {
     lines = JSON.parse(b.options || '[]');
   } catch {}
-  return `${lines.length ? `<ul class="vq-summary-lines">${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul>` : ''}<dl class="vq-price"><div><dt>Serviço</dt><dd>${euro(service)}</dd></div>${material ? `<div><dt>Material</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-total"><dt>Total</dt><dd>${euro(b.total)}</dd></div><div class="vq-price-sub"><dt>${b.vip ? 'Pagamento integral do serviço' : 'Sinal · 20% do serviço'}</dt><dd>${euro(deposit)}</dd></div>${material ? `<div class="vq-price-sub"><dt>Material (pago na totalidade)</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-now"><dt>${payState96(b) === 'confirmed' ? 'Pago' : 'A pagar agora'}</dt><dd>${euro(now)}</dd></div><div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>${euro(remainingDue(b))}</dd></div></dl>`;
+  return `${lines.length ? `<ul class="vq-summary-lines">${lines.map((l) => `<li>${esc(durationText(l))}</li>`).join('')}</ul>` : ''}<dl class="vq-price"><div><dt>Serviço</dt><dd>${euro(service)}</dd></div>${material ? `<div><dt>Material</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-total"><dt>Total</dt><dd>${euro(b.total)}</dd></div><div class="vq-price-sub"><dt>${b.vip ? 'Pagamento integral do serviço' : 'Sinal · 10% do serviço'}</dt><dd>${euro(deposit)}</dd></div>${material ? `<div class="vq-price-sub"><dt>Material (pago na totalidade)</dt><dd>${euro(material)}</dd></div>` : ''}<div class="vq-price-now"><dt>${payState96(b) === 'confirmed' ? 'Pago' : 'A pagar agora'}</dt><dd>${euro(now)}</dd></div><div class="vq-price-sub"><dt>Restante no dia do serviço</dt><dd>${euro(remainingDue(b))}</dd></div></dl>`;
 }
 function paymentBox96(b) {
   const st = payState96(b);
@@ -10886,7 +10932,7 @@ window.addEventListener(
 // Direction: payments overview (data from D1, updated by Stripe webhooks).
 let payData96 = null,
   payLoading96 = false,
-  payFilter96 = 'all',
+  payFilter96 = 'confirmed',
   payError96 = '';
 const payNav96 = navItems;
 navItems = () => {
@@ -10924,20 +10970,25 @@ function paymentsPage96() {
     payments: [],
     totals: { confirmed: 0, pending: 0, count: {}, attention: 0 },
   };
-  const rows = data.payments.filter((p) =>
+  const incomplete = p => ['pending','failed','expired','processing'].includes(p.status);
+  const missing = (S.bookings || []).filter(b => ['awaiting_payment','pending','expired'].includes(b.status) &&
+    b.payment_status !== 'confirmed' && !data.payments.some(p => p.kind === 'booking' && p.booking?.id === b.id)).map(b => ({
+      kind: 'booking', status: b.status === 'expired' ? 'expired' : payState96(b) || 'pending',
+      amount: dueNow(b), remaining_due: remainingDue(b), booking: b, created_at: b.created,
+      client: {name:b.client_name,phone:b.client_phone}, failure_reason: 'Sem pagamento online registado.',
+    }));
+  const payments = data.payments.concat(missing);
+  const rows = payments.filter((p) =>
     payFilter96 === 'all'
       ? true
-      : payFilter96 === 'attention'
+      : payFilter96 === 'incomplete' ? incomplete(p) : payFilter96 === 'attention'
         ? p.requires_attention
         : p.status === payFilter96,
   );
   const filters = [
-    ['all', 'Todos', data.payments.length],
+    ['all', 'Todos', payments.length],
     ['confirmed', 'Pagos', data.totals.count.confirmed || 0],
-    ['pending', 'Pendentes', data.totals.count.pending || 0],
-    ['processing', 'Em processamento', data.totals.count.processing || 0],
-    ['failed', 'Falhados', data.totals.count.failed || 0],
-    ['expired', 'Expirados', data.totals.count.expired || 0],
+    ['incomplete', 'Não concluídos', payments.filter(incomplete).length],
     ['attention', 'Requer atenção', data.totals.attention || 0],
   ];
   return (
@@ -10949,7 +11000,7 @@ function paymentsPage96() {
     ) +
     (payError96 ? `<div class="notice notice-danger" role="alert">${esc(payError96)}</div>` : '') +
     (!data.stripe
-      ? '<div class="notice">A Stripe ainda não está configurada. Defina os segredos STRIPE_SECRET_KEY e STRIPE_WEBHOOK_SECRET no Cloudflare para ativar os pagamentos online. Os pedidos continuam a poder ser confirmados manualmente.</div>'
+      ? '<div class="notice">Pagamentos online indisponíveis. Pode confirmar os pagamentos manuais.</div>'
       : data.mode === 'test'
         ? '<div class="notice"><span class="vq-test-badge">Modo de testes</span> Pagamentos de teste — nenhum valor real é cobrado.</div>'
         : '') +
@@ -10986,11 +11037,11 @@ function paymentsPage96() {
       )
       .join(
         '',
-      )}</div><div class="table-scroll"><table class="vq-pay-table"><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>MARCAÇÃO</th><th>TOTAL</th><th>PAGO / A PAGAR</th><th>ESTADO</th><th></th></tr></thead><tbody>${
+      )}</div><div class="table-scroll"><table class="vq-pay-table"><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>MARCAÇÃO</th><th>RESERVA / INSCRIÇÃO</th><th>PAGAR NO DIA</th><th>ESTADO</th><th></th></tr></thead><tbody>${
       rows
         .map(
           (p) =>
-            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Total">${euro(p.booking?.total)}<small>Restante ${euro(p.remaining_due)}</small></td><td data-label="Pago / a pagar"><strong>${euro(p.amount)}</strong><small>${p.kind === 'workshop' ? 'Inscrição · valor total' : `Sinal ${euro(p.deposit_amount)}${p.material_total ? ' + material ' + euro(p.material_total) : ''}`}</small></td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}${waChip96(p)}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
+            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${incomplete(p) && p.status !== 'processing' && p.booking?.payment_status !== 'confirmed' && window.VQPhone.e164(p.client?.phone) && !data.payments.some(other => other.kind === p.kind && other.booking?.id === p.booking?.id && other.status === 'confirmed') ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(whatsappUrl(p.client.phone, 'Olá, ' + (p.client.name || '') + '! O pagamento ficou por concluir. Se ainda pretende reservar, pode fazer uma nova marcação em https://viquissil.eu/.')) + '">Contactar no WhatsApp</a>' : esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Reserva / inscrição"><strong>${euro(p.amount)}</strong></td><td data-label="Pagar no dia">${euro(p.remaining_due ?? 0)}</td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention || p.failure_reason ? `<small class="vq-attention">${esc(p.requires_attention || p.failure_reason)}</small>` : ''}${waChip96(p)}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
         )
         .join('') || '<tr><td colspan="7" class="empty">Sem pagamentos neste estado.</td></tr>'
     }</tbody></table></div></section>`
@@ -11054,6 +11105,7 @@ window.addEventListener(
 );
 const payContent96 = content;
 content = () =>
+  page === 'viquissil-agenda' && S.user.role === 'admin' ? viquissilAgenda() :
   page === 'payments' && S.user.role === 'admin' ? paymentsPage96() : payContent96();
 window.addEventListener(
   'click',
@@ -11302,6 +11354,32 @@ detail = (id) => {
       .querySelectorAll('[data-request-print]')
       .forEach((button) => button.remove());
 };
+// Keep the customer dialog focused on available actions.
+const fullBookingDetail = detail;
+detail = (id) => {
+  fullBookingDetail(id);
+  const b = S.bookings.find(row => row.id === Number(id));
+  if (!b || b.vip || b.client_id !== S.user.id || S.user.role === 'admin') return;
+  const box = $('#modal');
+  const controls = Array.from(box.querySelectorAll(
+    '[data-pay-booking96], [data-chat], [data-book-action], [data-calendar-booking], [data-request-print], [data-repeat-booking], [data-other-professional]'
+  ));
+  const active = ['awaiting_payment', 'pending', 'confirmed'].includes(b.status);
+  const available = active && canReschedule(b);
+  const proposal = box.querySelector('[data-answer-time]')?.closest('.panel');
+  modal('<h2>A minha marcação</h2><div class="buttons" data-client-booking-actions></div>' +
+    (active ? '<p>Para ajustar a data ou a hora, é preciso ter pelo menos 48 horas de antecedência.</p>' : ''));
+  const actions = box.querySelector('[data-client-booking-actions]');
+  for (const button of controls) {
+    if (button.dataset.bookAction === 'reschedule' && !available) continue;
+    actions.append(button);
+  }
+  if (available && proposal) {
+    proposal.querySelector('form')?.remove();
+    proposal.querySelector('.tiny')?.remove();
+    box.append(proposal);
+  }
+};
 const customerMessage82 = requestMessage;
 requestMessage = (b) =>
   b.vip
@@ -11312,7 +11390,7 @@ requestMessage = (b) =>
 const selfBookingUrl83 = '/?reservar=1&marcar_trancas=1';
 const selfNav83 = navItems;
 navItems = () => {
-  const items = selfNav83();
+  const items = selfNav83().filter(([id]) => !['vip','vip-client'].includes(id) && (S.user.role === 'admin' || id !== 'recruitment'));
   if (!items.some((item) => item[0] === 'self-booking83'))
     items.push(['self-booking83', 'calendar', 'Marcações de tranças']);
   return items;
@@ -11336,11 +11414,12 @@ window.addEventListener(
   'click',
   (e) => {
     const button = e.target.closest(
-      '[data-page="self-booking83"],[data-app-destination="self-booking83"]',
+      'a.self-booking83,[data-page="self-booking83"],[data-app-destination="self-booking83"]',
     );
     if (!button) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    sessionStorage.setItem('vq-booking-return-panel', S?.user?.role || '');
     location.href = selfBookingUrl83;
   },
   true,
@@ -11382,3 +11461,232 @@ window.addEventListener(
   },
   true,
 );
+
+function bookingListAmounts(b) {
+  if (b.vip || !['admin', 'professional'].includes(S.user.role)) return euro(b.total);
+  return '<small>Reserva · ' + euro(dueNow(b)) + '</small><br><small>No dia · ' + euro(remainingDue(b)) + '</small>';
+}
+
+function bookingSummary(b, staffView = false) {
+  let lines = [];
+  try { lines = Array.isArray(b.options) ? b.options : JSON.parse(b.options || '[]'); } catch {}
+  const selected = window.VQPricing.paymentLines(Array.isArray(lines) ? lines : []);
+  if (staffView) {
+    const sizes = ['grossas', 'médias', 'finas', 'extra finas'];
+    selected.forEach((line, i) => {
+      const size = sizes.indexOf(line.toLocaleLowerCase('pt'));
+      if (size >= 0) selected[i] = line + ' · ' + (size + 3) + ' voltas';
+    });
+  }
+  return '<section class="vq-simple-services"><h3>Serviço</h3><ul>' +
+    (selected.length ? selected : [b.category]).map(line => '<li>' + esc(line) + '</li>').join('') +
+    '</ul></section><div class="vq-simple-values"><div><span>Valor da reserva</span><strong>' + euro(dueNow(b)) +
+    '</strong></div><div><span>Pagar no dia do atendimento</span><strong>' + euro(remainingDue(b)) +
+    '</strong></div></div>';
+}
+
+function messageDue(b, kind, now = Date.now()) {
+  if (b.status !== 'confirmed' || !b.professional_id || !b.contact_version ||
+      b.client_contact?.[kind] === b.contact_version) return false;
+  const lisbon = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const start = b.date + ' ' + b.time;
+  return start >= lisbon.format(now) && (kind === 'confirmation' || start <= lisbon.format(now + 86400000));
+}
+function studioVisit(b) {
+  return (b.location_type || b.service_config?.location_type) === 'studio';
+}
+function clientMessage(b, kind) {
+  const when = b.date.split('-').reverse().join('/') + ' às ' + b.time;
+  return [
+    'Olá, ' + b.client_name + '!',
+    kind === 'confirmation' ? 'A sua marcação na VIQUISSIL está confirmada para ' + when + '.' :
+      'Lembramos que a sua marcação na VIQUISSIL é no dia ' + when + '.',
+    'Serviço: ' + b.category + '.',
+    'Profissional: ' + b.professional_name + ' · ' + b.professional_phone + '.',
+    studioVisit(b) ? 'O atendimento será na morada da profissional: ' + b.professional_studio + '.' :
+      'O atendimento será ao domicílio. Confirma que a morada está correta? ' + b.address,
+    'Pedimos que tenha o cabelo devidamente limpo.',
+    remainingDue(b) > 0 ? 'Falta pagar ' + euro(remainingDue(b)) + '. Tenha o valor certo em numerário para entregar no final do atendimento.' : 'O atendimento já está pago na totalidade.',
+    kind === 'reminder' ? 'No final, pode avaliar o atendimento de ' + b.professional_name + ' no seu painel em https://viquissil.eu/.' : '',
+  ].filter(Boolean).join('\n\n');
+}
+function whatsappUrl(phone, message) {
+  const number = window.VQPhone.e164(phone);
+  return number ? 'https://wa.me/' + number.slice(1) + '?text=' + encodeURIComponent(message) : '';
+}
+function studioForm(pro, address, booking = '') {
+  return '<form class="panel" data-studio-form="' + pro + '" data-current-booking="' + booking + '"><label class="field">Morada de atendimento da profissional<input name="address" maxlength="500" required value="' + esc(address || '') + '"></label><button class="btn">Guardar morada</button></form>';
+}
+function bookingContacts(b) {
+  if (S.user.role !== 'admin' || b.status !== 'confirmed' || !b.professional_id) return '';
+  const ready = window.VQPhone.e164(b.client_phone) && b.professional_phone && b.professional_name &&
+    (studioVisit(b) ? b.professional_studio : b.address);
+  const rows = [['confirmation','Mandar confirmação ao cliente'], ['reminder','Lembrete ao cliente · 24 h']];
+  return (studioVisit(b) && !b.professional_studio ? studioForm(b.professional_id, '', b.id) : '') +
+    (!ready ? '<p class="notice">Falta o contacto ou a morada de atendimento para preparar a mensagem.</p>' : '') +
+    rows.map(([kind,label]) => {
+      const sent = !!b.contact_version && b.client_contact?.[kind] === b.contact_version;
+      const tone = sent ? 'done' : messageDue(b, kind) ? 'due' : '';
+      const link = ready ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(whatsappUrl(b.client_phone, clientMessage(b, kind))) + '">' + label + ' ↗</a>' : '<span>' + label + '</span>';
+    const preview = ready ? '<details class="vq-message-preview"><summary>Ver mensagem</summary><p>' + esc(clientMessage(b, kind)) + '</p></details>' : '';
+    return '<div class="vq-contact ' + tone + '">' + link + '<label><input type="checkbox" data-sent-kind="' + kind + '" data-contact-id="' + b.id + '" ' + (sent ? 'checked ' : '') + (!ready ? 'disabled' : '') + '> Enviado</label>' + preview + '</div>';
+    }).join('');
+}
+function staffBookingDetail(b) {
+  const box = $('#modal');
+  const operations = Array.from(box.querySelectorAll('form, button:not([data-action="close"]), a[href*="/api/uploads/"]'))
+    .filter(node => !node.parentElement?.closest('form'));
+  const state = payState96(b);
+  const contact = [b.client_name, b.client_phone, studioVisit(b) ? '' : b.address || b.city].filter(Boolean).map(esc).join(' · ');
+  const pro = '<div class="vq-assigned">' + (b.professional_photo ? '<img src="' + esc(b.professional_photo) + '" alt="Fotografia da profissional">' : '') +
+    '<div><small>Profissional</small><strong>' + esc(b.professional_name || 'Por atribuir') + '</strong>' +
+    (b.professional_phone ? '<span>' + esc(b.professional_phone) + '</span>' : '') + '</div></div>';
+  modal('<section class="vq-simple-payment"><header><h2>Marcação</h2>' + badge(b.status) +
+    '</header><p><strong>' + date(b.date) + ' · ' + esc(b.time) + '</strong><br>' + contact + '</p>' + pro +
+    '<header class="vq-simple-header"><h3>Pagamento</h3>' + (state ? '<span class="vq-simple-state ' + state + '">' + esc(payLabels96[state]) + '</span>' : '') +
+    '</header>' + bookingSummary(b, true) + (S.user.role === 'admin' && b.stripe_attention ? '<p class="notice">' + esc(b.stripe_attention) + '</p>' : '') +
+    (S.payments_online && S.payments_mode === 'test' ? '<p>Modo de testes · sem cobrança real</p>' : '') + '</section>' + bookingContacts(b));
+  for (const node of operations) {
+    if (node.matches('[data-request-copy]') || node.matches('[data-pay-booking96]')) continue;
+    if (node.id === 'manual-payment-decision') {
+      const fallback = document.createElement('details');
+      fallback.innerHTML = '<summary>Verificação manual do pagamento</summary>';
+      fallback.append(node); box.append(fallback);
+    } else box.append(node);
+  }
+  box.scrollTop = 0;
+}
+window.addEventListener('change', e => {
+  const input = e.target.closest('[data-sent-kind]');
+  if (!input) return;
+  const b = S.bookings.find(x => x.id === Number(input.dataset.contactId));
+  if (!b) return;
+  const sent = input.checked;
+  input.disabled = true;
+  run(async () => {
+    try {
+      await api('bookings/' + b.id + '/client-contact', 'POST', {kind: input.dataset.sentKind, sent, version: b.contact_version});
+      await refresh();
+      detail(b.id);
+    } catch (error) { input.checked = !sent; throw error; }
+    finally { input.disabled = false; }
+  });
+});
+window.addEventListener('submit', e => {
+  const f = e.target.closest('[data-studio-form]');
+  if (!f) return;
+  e.preventDefault();
+  run(async () => {
+    await api('professional/studio-address', 'POST', {professional_id: Number(f.dataset.studioForm), address: f.elements.address.value});
+    await refresh();
+    if (f.dataset.currentBooking) detail(Number(f.dataset.currentBooking));
+    toast('Morada guardada.');
+  });
+});
+function staffingNotice() {
+  if (S.user.role !== 'admin') return '';
+  const now = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+  const waiting = (S.bookings || []).filter(b => !b.vip && !b._trash && !b.professional_id &&
+    b.status === 'pending' && b.payment_status === 'confirmed' && b.date+' '+b.time >= now)
+    .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  if (!waiting.length) return '';
+  return '<details class="panel"><summary><strong>' + waiting.length +
+    (waiting.length === 1 ? ' marcação paga por atribuir' : ' marcações pagas por atribuir') +
+    '</strong></summary><p>Procura profissionais para estes horários.</p>' +
+    waiting.map(b => '<button class="btn" data-booking="'+Number(b.id)+'">'+esc(b.date.split('-').reverse().join('/')+' · '+b.time+' · '+(b.district || b.city)+' · '+b.client_name)+'</button>').join(' ')+'</details>';
+}
+const dashboardWithStaffing = dashboard;
+dashboard = () => staffingNotice() + dashboardWithStaffing();
+function viquissilAgenda() {
+  const rows = (S.bookings || []).filter(b => !b._trash && !['cancelled','expired','rejected'].includes(b.status))
+    .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || a.id-b.id);
+  const group = entries => entries.map((b,i) => {
+    const due = messageDue(b,'confirmation') || messageDue(b,'reminder');
+    return (entries[i-1]?.date === b.date ? '' : '<h3>' + esc(b.date.split('-').reverse().join('/')) + '</h3>') +
+      '<button class="vq-agenda-row" data-booking="' + b.id + '"><time>' + esc(b.time) + '</time><strong class="' + (due ? 'contact-due' : '') + '">' +
+      esc(b.client_name) + '</strong><small>' + (due ? 'Envio em falta' : esc(b.category)) + '</small></button>';
+  }).join('');
+  const today = todayLocal();
+  return head('Agenda Viquissil','') + staffingNotice() + '<section class="panel vq-agenda">' + (group(rows.filter(b => b.date >= today)) || '<p>Sem marcações futuras.</p>') +
+    '</section><details class="panel"><summary>Marcações anteriores</summary>' + (group(rows.filter(b => b.date < today)) || '<p>Sem marcações.</p>') + '</details>';
+}
+
+// Normal customer reservations awaiting payment: show only the payment card.
+const detailBeforeSimplePayment114 = detail;
+detail = (id) => {
+  const b = S?.bookings?.find(row => row.id === Number(id));
+  if (b && !b.vip && (S.user.role === 'admin' || (S.user.role === 'professional' && b.client_id !== S.user.id))) {
+    detailBeforeSimplePayment114(id);
+    return staffBookingDetail(b);
+  }
+  const state = b && payState96(b);
+  if (!b || b.vip || S.user.role !== 'client' || b.client_id !== S.user.id ||
+      !['pending', 'failed', 'expired', 'processing'].includes(state)) return detailBeforeSimplePayment114(id);
+  const button = state !== 'processing' ? '<button type="button" class="btn primary vq-simple-reserve" ' +
+    (S.payments_online ? 'data-pay-booking96' : 'data-simple-manual114') + '="' + b.id + '">Reservar agora</button>' : '';
+  modal('<section class="vq-simple-payment"><header class="vq-simple-header"><h2>Pagamento</h2>' +
+    '<span class="vq-simple-state ' + state + '" role="status">' + esc(payLabels96[state]) + '</span></header>' +
+    bookingSummary(b) + button +
+    (S.payments_online && S.payments_mode === 'test' ? '<p class="vq-simple-test">Modo de testes · sem cobrança real</p>' : '') +
+    '</section>');
+};
+window.addEventListener('click', event => {
+  const button = event.target.closest('[data-simple-manual114]');
+  if (!button) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  const b = S.bookings.find(row => row.id === Number(button.dataset.simpleManual114));
+  if (!b || b.client_id !== S.user.id || S.user.role !== 'client' || S.payments_online ||
+      !['pending','failed','expired'].includes(payState96(b))) return;
+  modal('<h2>Pagamento da reserva</h2><p><strong>' + euro(dueNow(b)) + '</strong></p>' +
+    bankInfo() + '<p>Envie o comprovativo pelo Instagram para a direção verificar o pagamento.</p>' +
+    (S.payment_contact ? '<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/' +
+      encodeURIComponent(S.payment_contact) + '/">Enviar comprovativo</a>' : '') +
+    '<button type="button" class="btn" data-booking="' + b.id + '">Voltar ao pagamento</button>');
+}, true);
+
+const panelContent121 = content;
+content = () => {
+  if (['services','customize'].includes(page) && S.user)
+    return '<button class="btn" data-page="dashboard">← Voltar ao meu painel</button>' + panelContent121();
+  const html = panelContent121();
+  if (page === 'availability' && S.user.role === 'professional' && S.professional?.active)
+    return html + studioForm(S.user.id, S.professional.studio_address);
+  if (['clients','professionals','regions','bookings','payments'].includes(page))
+    return '<div class="vq-compact-tables">' + html + '</div>';
+  return html;
+};
+window.setInterval?.(() => {
+  if (!document.hidden && S?.user?.role === 'admin' && page === 'viquissil-agenda' && !$('#modal')?.open) run(refresh);
+}, 60000);
+const compactTableRender = render;
+render = () => {
+  compactTableRender();
+  for (const table of document.querySelectorAll('.vq-compact-tables table')) {
+    const labels = Array.from(table.querySelectorAll('thead th'), th => th.textContent.trim());
+    for (const row of table.querySelectorAll('tbody tr')) {
+      Array.from(row.cells).forEach((cell,i) => { if (!cell.hasAttribute('data-label')) cell.dataset.label = labels[i] || ''; });
+    }
+  }
+};
+
+const showApplicationQuestion = showGuided;
+showGuided = () => {
+  showApplicationQuestion();
+  if (guided.kind !== 'professional') return;
+  const panel = document.querySelector('.guided-shell');
+  const title = panel?.querySelector('h1');
+  if (!title) return;
+  panel.classList.add('vq-application');
+  if (!panel.querySelector('.progress, progress')) {
+    const meter = document.createElement('progress');
+    meter.max = wizardSteps().length;
+    meter.value = guided.step + 1;
+    meter.setAttribute('aria-label', 'Progresso da candidatura');
+    title.before(meter);
+  }
+  title.tabIndex = -1;
+  title.focus({preventScroll:true});
+};

@@ -36,7 +36,7 @@ O projeto original dependia da identidade injetada pelo ChatGPT Sites (cabeçalh
 por isso foi implementada autenticação própria:
 
 - `AUTH_MODE=local` (por omissão): contas com e-mail e palavra-passe na D1 (PBKDF2-SHA256,
-  100 000 iterações), sessão em cookie `HttpOnly; Secure; SameSite=Lax` (só o hash do token é
+  100 000 iterações), sessão persistente de 90 dias, renovada diariamente quando a conta é utilizada, em cookie `HttpOnly; Secure; SameSite=Lax` (só o hash do token é
   guardado), limite de tentativas, recuperação por e-mail (opcional, Resend). O Worker
   **remove sempre** cabeçalhos de identidade recebidos e injeta os da sessão validada, pelo que
   todas as permissões existentes (direção, gestão, profissionais, clientes) continuam a ser
@@ -72,7 +72,7 @@ Settings → Build):
 
 Abra `https://O-SEU-DOMINIO/admin` e entre com o e-mail de `VQ_OWNER_EMAIL` e o valor de
 `VQ_OWNER_SETUP_TOKEN`. Não é preciso conta registada: a sessão fica num cookie assinado
-(HttpOnly, Secure, 12 horas), sem nada guardado na base de dados. Tentativas limitadas por IP.
+(HttpOnly, Secure, 7 dias), sem nada guardado na base de dados. Tentativas limitadas por IP.
 Para terminar todas as sessões da direção, mude o `VQ_OWNER_SETUP_TOKEN` no Cloudflare.
 Guarde o token como **Secret** e use um valor longo e aleatório: funciona como palavra-passe.
 

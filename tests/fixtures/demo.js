@@ -405,7 +405,7 @@
         duration: q.minutes,
         service_config: copy(d),
         total,
-        commission: Math.round(total * 0.2),
+        commission: Math.round(total * 0.1),
         status: 'pending',
         payment_status: 'confirmed',
         date: d.date,
@@ -418,7 +418,7 @@
       add('finance', {
         booking_id: b.id,
         category: 'Reserva',
-        description: 'Reserva de 20% simulada',
+        description: 'Reserva de 10% simulada',
         incoming: b.commission,
         outgoing: 0,
         method: d.payment || 'Simulação',

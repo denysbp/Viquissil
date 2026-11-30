@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { VQPricing } from '../lib/rules.mjs';
 import { specialQuote } from '../lib/catalogue.mjs';
 import { guestService } from '../lib/guest-booking.mjs';
+import { servicePromotionActive } from '../lib/service-promotion.mjs';
 import { service } from '../lib/service.mjs';
 import { readState, transact } from '../lib/store.mjs';
 const window = {};
@@ -22,8 +23,8 @@ for (const material of ['own', 'brand'])
         },
         base = VQPricing.quote(d),
         extra = VQPricing.quote({ ...d, extras: ['curls', 'curls'] });
-      assert.equal(extra.total - base.total, material === 'brand' ? 1200 : 500);
-      assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 700 : 0));
+      assert.equal(extra.total - base.total, material === 'brand' ? 600 : 0);
+      assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 600 : 0));
       assert.equal(extra.minutes - base.minutes, 30);
       assert.equal(window.VQPricing.quote({ ...d, extras: ['curls'] }).total, extra.total);
     }
@@ -33,8 +34,8 @@ for (const material of ['own', 'brand'])
       const d = { category_id: 7, material, cornrowCount, hairLength },
         base = specialQuote(d),
         extra = specialQuote({ ...d, extras: ['curls', 'curls'] });
-      assert.equal(extra.total - base.total, material === 'brand' ? 1200 : 500);
-      assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 700 : 0));
+      assert.equal(extra.total - base.total, material === 'brand' ? 600 : 0);
+      assert.equal(extra.material_total, base.material_total + (material === 'brand' ? 600 : 0));
       assert.equal(extra.minutes - base.minutes, 30);
     }
 const sql = new DatabaseSync(':memory:');
@@ -62,6 +63,7 @@ const db = {
 const owner = { id: 'owner', email: 'owner@test.invalid' };
 await service(db, owner, owner.email, 'state', 'GET');
 const roles = ['client', 'professional', 'mentor', 'coordinator', 'staff'];
+const promotional = servicePromotionActive();
 await transact(db, (s) => {
   for (let i = 0; i < roles.length; i++)
     s.users.push({
@@ -112,11 +114,11 @@ for (let i = 0; i < roles.length; i++) {
   assert.equal(u.role, roles[i]);
   assert.equal(b.client_id, u.id);
   assert.equal(b.professional_id, null);
-  assert.equal(b.total, 5200);
-  assert.equal(b.material_total, 1700);
-  assert.equal(b.service_total, 3500);
-  assert.equal(b.commission, 700);
-  assert.equal(b.upfront_total, 2400);
+  assert.equal(b.total, promotional ? 3000 : 4200);
+  assert.equal(b.material_total, 1200);
+  assert.equal(b.service_total, promotional ? 1800 : 3000);
+  assert.equal(b.commission, promotional ? 180 : 300);
+  assert.equal(b.upfront_total, promotional ? 1380 : 1500);
   assert.equal(b.status, 'awaiting_payment');
   const view = await service(db, identity, owner.email, 'client-state', 'GET');
   assert.equal(view.user.role, 'client');
@@ -150,7 +152,7 @@ const final = (await readState(db)).state;
 assert.equal(final.bookings.find((b) => b.id === receipt.id).client_id, 1);
 assert.equal(final.users.find((u) => u.id === 1).role, 'admin');
 console.log(
-  'OK: curls application costs 5 EUR once, brand curls add a separate 7 EUR material charge; all roles can book only for their verified account, roles and management permissions preserved, own bookings private.',
+  'OK: curls application is free, brand curls add a separate 6 EUR material charge; all roles can book only for their verified account, roles and management permissions preserved, own bookings private.',
 );
 
 // Extract the whole top-level function: from its signature to the closing brace in column 0.
@@ -159,4 +161,4 @@ const appCode = readFileSync('public/app.js', 'utf8'),
   ctx = { draft: { cornrowCount: '4-6', extras: ['curls'] } };
 assert.notEqual(at, -1);
 runInNewContext(appCode.slice(at, appCode.indexOf('\n}\n', at) + 2), ctx);
-assert.equal(ctx.cornrowMaterialAmount(), 1200);
+assert.equal(ctx.cornrowMaterialAmount(), 900);

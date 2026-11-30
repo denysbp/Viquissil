@@ -25,7 +25,7 @@ export const payments = sqliteTable(
     stripeSessionId: text('stripe_session_id'),
     stripePaymentIntent: text('stripe_payment_intent'),
     status: text('status').notNull(), // pending | processing | confirmed | failed | expired
-    amount: integer('amount').notNull(), // cents charged now (20% deposit + materials)
+    amount: integer('amount').notNull(), // cents charged now (10% deposit + materials)
     currency: text('currency').notNull().default('eur'),
     serviceTotal: integer('service_total'),
     materialTotal: integer('material_total'),

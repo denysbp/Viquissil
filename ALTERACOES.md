@@ -11,7 +11,7 @@ e o frontend Vinext/Vite. Nenhuma funcionalidade foi removida. As migrações s�
   5 min, comparação em tempo constante).
 - `lib/payments.mjs`:
   - `POST /api/payments/checkout` — só aceita `booking_id`; valida dono da marcação, estado,
-    data futura e volta a calcular o sinal (20% do serviço) + material a partir do registo da D1.
+    data futura e volta a calcular o sinal (10% do serviço) + material a partir do registo da D1.
     Linhas no Checkout: "Sinal de 20% · serviço" e "Material Viquissil".
   - `POST /api/stripe/webhook` — assinatura obrigatória; eventos `checkout.session.completed`,
     `async_payment_succeeded`, `async_payment_failed`, `expired`; deduplicação por id de evento

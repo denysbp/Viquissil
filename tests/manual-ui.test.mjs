@@ -96,7 +96,7 @@ assert.match(printed, /VQ-0020/);
 assert.match(printed, /C-0002/);
 assert.match(printed, /Não confirmado/);
 assert.match(printed, /data-receipt-close/);
-assert.match(printed, /<strong>SINAL DE 20% SOBRE O SERVIÇO:/);
+assert.match(printed, /<strong>SINAL DE 10% SOBRE O SERVIÇO:/);
 assert.match(printed, /em numerário/);
 console.log(
   'OK: customer summary and PDF print, escaped personal data, IDs, Instagram link, no customer pay action or direction controls.',

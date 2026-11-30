@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { guestService } from '../lib/guest-booking.mjs';
+import { servicePromotionActive } from '../lib/service-promotion.mjs';
 import { service } from '../lib/service.mjs';
 import { readState, transact } from '../lib/store.mjs';
 import { createEngine } from '../lib/engine.mjs';
@@ -38,34 +39,21 @@ await service(db, owner, owner.email, 'state', 'GET');
 const catalogue = await guestService(db, 'public/catalogue', 'GET');
 assert.deepEqual(
   catalogue.catalog.map((c) => c.id),
-  [1, 4, 5, 7],
+  [1, 2, 3, 4, 5, 7, 8, 9],
 );
 assert.equal(catalogue.workshop_price, 20000);
 for (const name of ['Unhas', 'Cílios', 'Tissagem', 'Penteado elaborado'])
   assert(catalogue.workshops.includes(name));
-for (const id of [2, 3, 8, 9, 6]) {
-  for (const path of ['public/quote', 'public/slots'])
-    await assert.rejects(
-      guestService(db, path, 'POST', { category_id: id, date: '2026-11-29', time: '10:00' }),
-      /já não está disponível/,
-    );
-  for (const path of [
-    'bookings',
-    'service-quote',
-    'slots',
-    'vip/bookings',
-    'service-quotes',
-    'vip/custom-bookings',
-  ])
-    await assert.rejects(
-      service(db, owner, owner.email, path, 'POST', {
-        category_id: id,
-        date: '2026-11-29',
-        time: '10:00',
-      }),
-      /já não está disponível/,
-    );
+// Restored categories are visible and available in the public catalogue.
+for (const id of [2, 3, 8, 9]) {
+  assert(catalogue.catalog.some((c) => c.id === id));
 }
+assert(!catalogue.catalog.some((c) => c.id === 6));
+assert.equal((await service(db, owner, owner.email, 'state', 'GET')).service_availability[6], false);
+await assert.rejects(
+  guestService(db, 'public/quote', 'POST', { category_id: 6 }),
+  /Serviço não encontrado/,
+);
 const quote = await guestService(db, 'public/quote', 'POST', {
   category_id: 1,
   hairTechnique: 'braids',
@@ -74,7 +62,7 @@ const quote = await guestService(db, 'public/quote', 'POST', {
   material: 'own',
   extras: [],
 });
-assert.equal(quote.service_total, 3000);
+assert.equal(quote.service_total, servicePromotionActive() ? 2100 : 3000);
 for (let i = 0; i < W.courses.length; i++) {
   const course = W.courses[i],
     identity = { id: 'student-' + i, email: 'student' + i + '@test.invalid' };
@@ -123,11 +111,11 @@ await transact(db, (s) => {
 const view = await service(db, owner, owner.email, 'state', 'GET');
 assert.deepEqual(
   view.catalog.map((c) => c.id),
-  [1, 4, 5, 7],
+  [1, 2, 3, 4, 5, 7, 8, 9],
 );
 assert.equal(view.bookings.find((b) => b.id === 100).category, 'Unhas');
 assert.equal(view.workshops[0].price, 0);
-assert.equal(view.service_availability[2], false);
+assert.equal(view.service_availability[2], true);
 assert.equal(view.service_availability[4], true);
 await service(
   db,
@@ -151,5 +139,5 @@ assert.equal(clientWindow.VQWorkshop.fee(new Date('2026-11-07')), 20000);
 assert.equal(W.fee(new Date('2026-11-07')), 20000);
 assert.equal(W.promotion(), false);
 console.log(
-  'OK: only braid/loc services offered; retired services blocked in public, signed-in and VIP APIs; all workshop techniques paid server-side; materials present; historical free registrations and retired-service bookings preserved.',
+  'OK: all customer categories restored in public and signed-in catalogues; paid workshops and historical records preserved.',
 );

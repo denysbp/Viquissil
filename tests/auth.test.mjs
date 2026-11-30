@@ -66,6 +66,7 @@ test('register, session cookie, login, logout', async () => {
   assert.match(set, /HttpOnly/);
   assert.match(set, /Secure/);
   assert.match(set, /SameSite=Lax/);
+  assert.match(set, /Max-Age=7776000/);
   const stored = db.sql.prepare('SELECT * FROM auth_sessions').get();
   assert.notEqual(stored.id, cookieOf(r).split('=')[1]); // only the hash is stored
   const who = await identityFor(db, cookieOf(r));
@@ -314,7 +315,7 @@ test('/admin: direction access with owner email + setup token, no account in the
     await resolveAdmin(rotated, new Request(ORIGIN, { headers: { Cookie: cookie } })),
     null,
   );
-  const old = await adminCookieValue(env, Date.now() - 13 * 3600000);
+  const old = await adminCookieValue(env, Date.now() - 8 * 86400000);
   assert.equal(
     await resolveAdmin(env, new Request(ORIGIN, { headers: { Cookie: 'vq_admin=' + old } })),
     null,
@@ -350,4 +351,31 @@ test('direction profile can switch between a registered owner account and /admin
   const adminWho = { id: 'local:owner', email: OWNER, name: 'Direção', verified: true };
   assert.equal((await service(db, adminWho, OWNER, 'state', 'GET', {})).user.role, 'admin');
   assert.equal((await service(db, regWho, OWNER, 'state', 'GET', {})).user.role, 'admin');
+});
+
+test('persistent customer session renews the cookie and database expiry, and never revives expired sessions', async () => {
+  const db = createD1();
+  const reg = await post(db, 'auth/register', {email:'persistent@example.com', name:'Cliente', password:'segredo12345'});
+  const cookie = cookieOf(reg);
+  const request = new Request(ORIGIN + '/api/auth/session', {headers:{Cookie:cookie}});
+  const check = () => handleAuthApi(db, env, request, 'auth/session');
+  assert.equal((await check()).headers.get('set-cookie'), null); // no unnecessary renewal
+  const soon = new Date(Date.now() + 86400000).toISOString();
+  db.sql.prepare('UPDATE auth_sessions SET expires_at = ?').run(soon);
+  let refreshed = '';
+  const trusted = await withTrustedIdentity(db, new Request(ORIGIN + '/api/identity', {headers:{Cookie:cookie}}), 'local', env, value => { refreshed = value; });
+  assert.match(trusted.headers.get('oai-authenticated-user-id'), /^local:/);
+  assert.match(refreshed, /Max-Age=7776000/);
+  assert.equal(refreshed.split(';')[0], cookie);
+  assert(Date.parse(db.sql.prepare('SELECT expires_at FROM auth_sessions').get().expires_at) > Date.now() + 89 * 86400000);
+  assert.equal((await check()).headers.get('set-cookie'), null);
+  db.sql.prepare('UPDATE auth_sessions SET expires_at = ?').run(soon);
+  const renewed = await check();
+  assert.equal((await renewed.json()).authenticated, true);
+  assert.match(renewed.headers.get('set-cookie'), /Max-Age=7776000/);
+  db.sql.prepare('UPDATE auth_sessions SET expires_at = ?').run(new Date(Date.now()-1000).toISOString());
+  const expired = await check();
+  assert.equal((await expired.json()).authenticated, false);
+  assert.equal(expired.headers.get('set-cookie'), null);
+  assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM auth_sessions').get().n, 0);
 });

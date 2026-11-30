@@ -13,6 +13,7 @@ import {
   signMetaPayload,
   retryWhatsAppMessage,
   processMetaStatuses,
+  formatEuro,
 } from '../lib/whatsapp.mjs';
 
 clockMock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-14T10:00:00Z') });
@@ -183,7 +184,7 @@ test('1 + 7: confirmed payment queues one message; Meta acceptance → status se
       'Maria',
       'VQ-' + String(receipt.id).padStart(4, '0'),
       'Tranças e Twist soltas com postiço',
-      '19,00 €',
+      formatEuro(amount),
     ],
   );
 });

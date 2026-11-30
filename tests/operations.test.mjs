@@ -12,24 +12,21 @@ for (const hairTechnique of ['braids', 'twist'])
           own = VQPricing.quote({ ...d, material: 'own' }),
           brand = VQPricing.quote({ ...d, material: 'brand' }),
           packets = [
-            [2, 2, 3, 4],
-            [2, 2, 3, 4],
-            [2, 3, 3, 4],
+            [2, 2, 2, 2],
+            [2, 2, 3, 3],
+            [2, 3, 3, 3],
           ][thickness][length];
-        assert.equal(brand.material_total, packets * 500 + (extras.includes('curls') ? 700 : 0));
+        assert.equal(brand.material_total, packets * 300 + (extras.includes('curls') ? 600 : 0));
         assert.equal(brand.service_total, own.service_total);
-        assert.equal(brand.service_deposit, Math.round(own.total * 0.2));
+        assert.equal(brand.service_deposit, Math.round(own.total * 0.1));
         assert.equal(brand.upfront_total, brand.service_deposit + brand.material_total);
         assert.equal(brand.total, brand.upfront_total + brand.remaining_due);
         assert.equal(own.minutes, 180 + thickness * 60 + length * 30 + extras.length * 30);
         assert.equal(
           own.total,
-          3000 +
-            thickness * 1000 +
-            length * 500 +
-            extras.filter((x) => x !== 'tipCurls').length * 500,
+          3000 + thickness * 1000 + length * 500,
         );
-        assert.doesNotMatch(brand.lines.join(' '), /pacotes|× 5|7 €/);
+        assert.match(brand.lines.join(' '), /pacotes × 3,00 €/);
         if (extras.includes('tipCurls') && !extras.includes('curls'))
           assert(!own.lines.join(' ').includes('e cachos soltos'));
       }
@@ -96,16 +93,16 @@ const draft = {
 };
 const id = (await call(2, 'bookings', draft)).id;
 let b = db.bookings.find((x) => x.id === id);
-assert.equal(b.material_total, 2200);
-assert.equal(b.commission, 1200);
-assert.equal(b.upfront_total, 3400);
-assert.equal(b.remaining_due, 4800);
+assert.equal(b.material_total, 1500);
+assert.equal(b.commission, 330);
+assert.equal(b.upfront_total, 1830);
+assert.equal(b.remaining_due, 2970);
 await call(6, `bookings/${id}/confirm_payment`, { verified: true });
 await call(3, `bookings/${id}/accept`);
 assert.equal(b.status, 'confirmed');
 assert.equal(
   db.finance.reduce((n, x) => n + x.incoming, 0),
-  3400,
+  1830,
 );
 await assert.rejects(() => call(7, 'bookings', { ...draft, time: '15:00' }), /disponível/);
 assert(!capacityFree(db, db.professionals[0], { ...b, id: 999, time: '17:00' }));
@@ -134,7 +131,8 @@ assert(db.notifications.some((n) => n.kind === 'Combinação perfeita'));
 await assert.rejects(() => call(3, 'work-policy', { daily_limit: 2 }));
 await call(1, 'work-policy', { daily_limit: 2 });
 assert(!capacityFree(db, db.professionals[0], { ...b, id: 999, time: '15:00' }));
-assert(capacityFree(db, db.professionals[0], { ...b, id: 999, time: '17:00' }));
+assert(!capacityFree(db, db.professionals[0], { ...b, id: 999, time: '15:59', duration: 60 }));
+assert(capacityFree(db, db.professionals[0], { ...b, id: 999, time: '16:00', duration: 60 }));
 await call(1, 'work-policy', { daily_limit: 1 });
 // Independent coordinator powers do not approve the coordinator's own professional application.
 await call(1, 'team-access', { email: 'bia@test.invalid', grant: true });
@@ -194,11 +192,11 @@ const rule = {
 };
 await call(1, 'catalogue-rule', rule);
 const price = await call(2, 'service-quote', draft);
-assert.equal(price.service_total, 7000);
+assert.equal(price.service_total, 3900);
 assert.equal(price.minutes, 390);
-assert.equal(price.material_total, 2200);
-assert.equal(price.service_deposit, 1400);
-assert.equal(b.total, 8200);
+assert.equal(price.material_total, 1500);
+assert.equal(price.service_deposit, 390);
+assert.equal(b.total, 4800);
 await call(1, 'catalogue-rule', { category_id: 7, match: {}, price: 5000, minutes: 300 });
 const fixed = await call(2, 'service-quote', {
   category_id: 7,
@@ -206,7 +204,7 @@ const fixed = await call(2, 'service-quote', {
   cornrowCount: '4-6',
   material: 'own',
 });
-assert.equal(fixed.total, 5000);
+assert.equal(fixed.total, 3000);
 assert.equal(fixed.minutes, 300);
 const state = await call(2, 'state', {}, 'GET');
 assert.equal(state.bookings[0].professional_photo, '/api/uploads/3');
@@ -214,7 +212,7 @@ const ps = await call(3, 'state', {}, 'GET');
 assert.equal(ps.bookings[0].client_photo, '/api/uploads/2');
 assert(!(await call(4, 'state', {}, 'GET')).bookings.some((x) => x.id === id));
 console.log(
-  'OK: 96 materials/extras combinations, full material + service-only deposit, locked categories, mandatory complete professional profile, one client/day, three-hour future buffer, mutual proposals, scoped combined roles, IBAN checksum, daily report upserts and permissions, demographic privacy, editable prices and durations, counterpart photos.',
+  'OK: 96 materials/extras combinations, full material + service-only deposit, locked categories, mandatory complete professional profile, one client/day, two-hour booking gap, mutual proposals, scoped combined roles, IBAN checksum, daily report upserts and permissions, demographic privacy, editable prices and durations, counterpart photos.',
 );
 
 const otherBooking = await call(2, 'bookings', { ...draft, date: '2030-06-26' });
