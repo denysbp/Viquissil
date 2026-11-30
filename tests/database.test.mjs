@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { service } from '../lib/service.mjs';
 import { readState, transact } from '../lib/store.mjs';
+import { mock as clockMock } from 'node:test';
+// Business rules depend on the calendar (workshops: weekends of November 2026 only).
+// Freeze the clock so these tests do not fail just because the date has passed.
+clockMock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-14T10:00:00Z') });
 const sql = new DatabaseSync(':memory:');
 for (const statement of readFileSync('drizzle/0000_fantastic_dark_phoenix.sql', 'utf8').split(
   '--> statement-breakpoint',

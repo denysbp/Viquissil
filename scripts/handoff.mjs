@@ -21,6 +21,15 @@ const keys = [
   'STRIPE_WEBHOOK_SECRET',
   'APP_URL',
   'STRIPE_API_BASE',
+  'WHATSAPP_ACCESS_TOKEN',
+  'WHATSAPP_PHONE_NUMBER_ID',
+  'WHATSAPP_BUSINESS_ACCOUNT_ID',
+  'WHATSAPP_APP_SECRET',
+  'WHATSAPP_VERIFY_TOKEN',
+  'WHATSAPP_API_VERSION',
+  'WHATSAPP_TEMPLATE_NAME',
+  'WHATSAPP_TEMPLATE_LANGUAGE',
+  'WHATSAPP_API_BASE',
   'TWILIO_ACCOUNT_SID',
   'TWILIO_API_KEY',
   'TWILIO_API_SECRET',
@@ -83,15 +92,21 @@ if (['dev', 'start'].includes(action)) {
   if (!process.env.VQ_OWNER_EMAIL)
     warn('VQ_OWNER_EMAIL está vazio no .env: as contas com sessão recebem erro 503.');
   if (!process.env.VQ_OWNER_SETUP_TOKEN || process.env.VQ_OWNER_SETUP_TOKEN.length < 16)
-    warn('VQ_OWNER_SETUP_TOKEN em falta ou curto (mín. 16): não é possível criar a conta da direção.');
+    warn(
+      'VQ_OWNER_SETUP_TOKEN em falta ou curto (mín. 16): não é possível criar a conta da direção.',
+    );
   const sk = (process.env.STRIPE_SECRET_KEY || '').trim();
   if (!sk)
-    warn('STRIPE_SECRET_KEY vazio: pagamentos online desativados (aparece o recibo manual com IBAN).');
+    warn(
+      'STRIPE_SECRET_KEY vazio: pagamentos online desativados (aparece o recibo manual com IBAN).',
+    );
   else if (!/^(sk|rk)_\S+$/.test(sk))
     warn('STRIPE_SECRET_KEY não começa por sk_ ou rk_: pagamentos online desativados.');
   else console.log('✓ Stripe ativa (' + (sk.includes('_test_') ? 'modo de testes' : 'LIVE') + ')');
   if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_WEBHOOK_SECRET)
-    warn('STRIPE_WEBHOOK_SECRET vazio: os pagamentos não serão confirmados (use o whsec_ do stripe listen).');
+    warn(
+      'STRIPE_WEBHOOK_SECRET vazio: os pagamentos não serão confirmados (use o whsec_ do stripe listen).',
+    );
   if (process.env.STRIPE_SECRET_KEY && !process.env.APP_URL)
     warn('APP_URL vazio: será usado o endereço do pedido nos URLs de regresso da Stripe.');
 }

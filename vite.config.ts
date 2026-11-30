@@ -21,6 +21,8 @@ const localBindingConfig = {
   compatibility_flags: ['nodejs_compat'],
   // Do not wipe variables configured in the Cloudflare dashboard on deploy.
   keep_vars: true,
+  // Every 5 minutes: retries of queued WhatsApp payment confirmations (lib/whatsapp.mjs).
+  triggers: { crons: ['*/5 * * * *'] },
   d1_databases: d1
     ? [
         {

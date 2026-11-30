@@ -188,7 +188,9 @@
       '<br>' +
       esc(d.address || '') +
       '</p></section>' +
-      '<section class="vq-review"><header><h2>Os seus dados</h2><button type="button" class="text-btn" data-guest-edit="3">Alterar</button></header><p>' +
+      '<section class="vq-review"><header><h2>Os seus dados</h2><button type="button" class="text-btn" data-guest-edit="3">Alterar</button></header><p class="vq-review-whatsapp">Confirmação por WhatsApp: <strong>' +
+      (d.whatsapp_consent === true ? 'Sim' : 'Não') +
+      '</strong></p><p>' +
       esc(d.name) +
       ' · ' +
       esc(d.age) +
@@ -492,6 +494,11 @@
     '> ' +
     label +
     '</label>';
+  // WhatsApp transactional notifications: explicit, unticked opt-in (proof stored server-side).
+  const whatsappConsent = () =>
+    '<label class="guest-check vq-whatsapp-consent"><input type="checkbox" name="whatsapp_consent" ' +
+    (d.whatsapp_consent === true ? 'checked' : '') +
+    '><span>Aceito receber por WhatsApp a confirmação do pagamento e mensagens sobre este pedido. <small>Opcional · sem publicidade · pode retirar o consentimento a qualquer momento.</small></span></label>';
   const help = () =>
     '<a class="btn guest-help" href="' +
     insta +
@@ -985,7 +992,8 @@
     if (!form) return;
     const fd = new FormData(form);
     for (const [k, v] of fd) {
-      if (!['extras', 'materials', 'accept', 'shape', 'stretch'].includes(k)) d[k] = v;
+      if (!['extras', 'materials', 'accept', 'shape', 'stretch', 'whatsapp_consent'].includes(k))
+        d[k] = v;
     }
     if (step === 1 && kind === 'client') {
       if (Number(d.category_id) === 2 && fd.has('nailService')) {
@@ -1014,6 +1022,7 @@
       };
     }
     if (step === 3 || step === 4) {
+      if (step === 3) d.whatsapp_consent = fd.has('whatsapp_consent');
       d.accept = fd.has('accept');
       const input = form.querySelector?.('[name=phone_national]');
       if (input) {
@@ -1349,7 +1358,8 @@
         phoneFields82() +
         '</div><label class="field">Observações (opcional)<textarea name="notes" maxlength="2000" placeholder="Alguma informação útil para a profissional?">' +
         esc(d.notes || '') +
-        '</textarea></label>';
+        '</textarea></label>' +
+        whatsappConsent();
     else if (step === 4 && kind === 'client') body = reviewBody();
     else if (step === 3)
       body =
@@ -1391,7 +1401,9 @@
         phoneFields82() +
         '</div><label class="field">Observações (opcional)<textarea name="notes" maxlength="2000">' +
         esc(d.notes || '') +
-        '</textarea></label><label class="guest-check"><input type="checkbox" name="accept" required ' +
+        '</textarea></label>' +
+        whatsappConsent() +
+        '<label class="guest-check"><input type="checkbox" name="accept" required ' +
         (d.accept ? 'checked' : '') +
         '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>';
     if (kind === 'client') {

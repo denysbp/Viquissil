@@ -8,6 +8,9 @@ import { readState, transact } from '../lib/store.mjs';
 import { createEngine } from '../lib/engine.mjs';
 import { VQWorkshop as W } from '../lib/rules.mjs';
 import { kit } from './fixtures/kit.mjs';
+import { mock as clockMock } from 'node:test';
+// Workshops are bookable on weekends of November 2026 only: freeze the clock for this test.
+clockMock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-14T10:00:00Z') });
 const sql = new DatabaseSync(':memory:');
 for (const statement of readFileSync('drizzle/0000_fantastic_dark_phoenix.sql', 'utf8').split(
   '--> statement-breakpoint',

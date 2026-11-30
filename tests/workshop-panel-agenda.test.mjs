@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { initialState } from '../lib/initial-state.mjs';
 import { createEngine } from '../lib/engine.mjs';
 import { workshopDayCount } from '../lib/workshop-capacity.mjs';
+import { mock as clockMock } from 'node:test';
+// Workshops are bookable on weekends of November 2026 only: freeze the clock for this test.
+clockMock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-14T10:00:00Z') });
 const db = structuredClone(initialState);
 db.users = [
   { id: 1, role: 'admin', email: 'owner@test.invalid' },

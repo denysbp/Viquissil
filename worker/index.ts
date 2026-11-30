@@ -13,6 +13,7 @@ import {
   withTrustedIdentity,
 } from '../lib/auth.mjs';
 import { adminPage, authPage } from '../lib/auth-page.mjs';
+import { drainWhatsAppOutbox } from '../lib/whatsapp.mjs';
 
 const htmlHeaders = {
   'Content-Type': 'text/html; charset=utf-8',
@@ -100,7 +101,21 @@ const worker = {
         },
       };
     }
-    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    // WhatsApp confirmations are sent after the Stripe webhook has been answered, so the payment
+    // webhook never waits for the Meta API.
+    if (
+      env.DB &&
+      request.method === 'POST' &&
+      new URL(request.url).pathname === '/api/stripe/webhook' &&
+      response.ok
+    )
+      ctx.waitUntil(drainWhatsAppOutbox(env.DB, env).catch(() => undefined));
+    return response;
+  },
+  // Cron safety net (see vite.config.ts triggers): scheduled retries of queued confirmations.
+  async scheduled(_event: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
+    if (env.DB) ctx.waitUntil(drainWhatsAppOutbox(env.DB, env).catch(() => undefined));
   },
 };
 

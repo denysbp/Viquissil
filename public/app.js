@@ -10990,12 +10990,68 @@ function paymentsPage96() {
       rows
         .map(
           (p) =>
-            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Total">${euro(p.booking?.total)}<small>Restante ${euro(p.remaining_due)}</small></td><td data-label="Pago / a pagar"><strong>${euro(p.amount)}</strong><small>${p.kind === 'workshop' ? 'Inscrição · valor total' : `Sinal ${euro(p.deposit_amount)}${p.material_total ? ' + material ' + euro(p.material_total) : ''}`}</small></td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
+            `<tr class="${p.requires_attention ? 'vq-row-attention' : ''}"><td data-label="Cliente"><strong>${esc(p.client?.name || 'Cliente')}</strong><small>${esc(p.client?.phone || '')}${p.client?.email ? '<br>' + esc(p.client.email) : ''}</small></td><td data-label="Serviço"><strong>${esc(p.booking?.category || '—')}</strong><small>${esc(p.booking?.reference || '')}</small></td><td data-label="Marcação"><strong>${p.booking ? date(p.booking.date) : '—'}</strong><small>${esc(p.booking?.time || '')}</small></td><td data-label="Total">${euro(p.booking?.total)}<small>Restante ${euro(p.remaining_due)}</small></td><td data-label="Pago / a pagar"><strong>${euro(p.amount)}</strong><small>${p.kind === 'workshop' ? 'Inscrição · valor total' : `Sinal ${euro(p.deposit_amount)}${p.material_total ? ' + material ' + euro(p.material_total) : ''}`}</small></td><td data-label="Estado"><span class="pay-chip pay-${esc(p.status)}">${payLabels96[p.status] || esc(p.status)}</span>${p.requires_attention ? `<small class="vq-attention">${esc(p.requires_attention)}</small>` : ''}${waChip96(p)}<small>${esc(new Date(p.confirmed_at || p.created_at).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' }))}</small></td><td data-label="">${p.kind === 'workshop' && p.booking ? `<button data-open-application43="w-${p.booking.id}" aria-label="Abrir inscrição">${icon('chevron')}</button>` : p.booking && S.bookings.some((b) => b.id === p.booking.id) ? `<button data-booking="${p.booking.id}" aria-label="Abrir marcação">${icon('chevron')}</button>` : ''}</td></tr>`,
         )
         .join('') || '<tr><td colspan="7" class="empty">Sem pagamentos neste estado.</td></tr>'
     }</tbody></table></div></section>`
   );
 }
+const WA_LABELS96 = {
+  pending: 'WhatsApp em fila',
+  sending: 'WhatsApp a enviar',
+  sent: 'WhatsApp enviado',
+  delivered: 'WhatsApp entregue',
+  read: 'WhatsApp lido',
+  failed: 'WhatsApp falhou',
+  skipped: 'WhatsApp não enviado',
+};
+const WA_REASONS96 = {
+  no_consent: 'sem consentimento',
+  invalid_phone: 'número inválido',
+  missing_data: 'dados em falta',
+  not_configured: 'WhatsApp por configurar',
+  item_not_found: 'pedido não encontrado',
+};
+function waChip96(p) {
+  const w = p.whatsapp;
+  if (!w) return '';
+  const tone =
+    {
+      sent: 'confirmed',
+      delivered: 'confirmed',
+      read: 'confirmed',
+      failed: 'failed',
+      skipped: 'expired',
+    }[w.status] || 'pending';
+  const why =
+    w.status === 'skipped'
+      ? WA_REASONS96[w.reason] || w.reason
+      : w.status === 'failed'
+        ? w.error
+        : '';
+  return `<small><span class="pay-chip pay-${tone}" title="${esc(why || '')}">${WA_LABELS96[w.status] || esc(w.status)}</span>${why ? ' ' + esc(why) : ''}${w.status === 'failed' || (w.status === 'skipped' && w.reason === 'not_configured') ? ` <button type="button" class="text-btn" data-wa-retry96="${esc(w.id)}">Reenviar WhatsApp</button>` : ''}</small>`;
+}
+window.addEventListener(
+  'click',
+  (e) => {
+    const el = e.target.closest('[data-wa-retry96]');
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    el.disabled = true;
+    api('whatsapp/retry', 'POST', { id: el.dataset.waRetry96 })
+      .then(() => {
+        toast('Reenvio agendado. A mensagem sai nos próximos minutos.');
+        payData96 = null;
+        render();
+      })
+      .catch((err) => {
+        el.disabled = false;
+        toast(err.message);
+      });
+  },
+  true,
+);
 const payContent96 = content;
 content = () =>
   page === 'payments' && S.user.role === 'admin' ? paymentsPage96() : payContent96();

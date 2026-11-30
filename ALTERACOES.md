@@ -45,6 +45,18 @@ e o frontend Vinext/Vite. Nenhuma funcionalidade foi removida. As migrações s�
   marcações rápidas) levam diretamente ao Checkout quando a Stripe está ativa; os textos
   "combinar por Instagram" só aparecem quando a Stripe não está configurada.
 
+### Confirmações de pagamento por WhatsApp (Meta Cloud API)
+- `lib/whatsapp.mjs`: cliente da WhatsApp Business Cloud API (`/messages`, templates com parâmetros),
+  fila idempotente `whatsapp_messages` (uma mensagem por transação), envio em segundo plano
+  (`ctx.waitUntil` após o webhook Stripe + Cron a cada 5 min), reenvio controlado de erros
+  temporários, resultado incerto nunca reenviado automaticamente, webhook da Meta
+  (`/api/whatsapp/webhook`, verificação GET + assinatura `X-Hub-Signature-256`) para
+  entregue/lida/falhada. Integrado no webhook Stripe existente (`lib/payments.mjs`).
+- Consentimento WhatsApp explícito e não pré-selecionado no checkout, com prova guardada.
+- Painel **Pagamentos**: estado do WhatsApp por transação e "Reenviar WhatsApp" (direção).
+- Migração aditiva `0003_whatsapp_messages`. Guia: [`GUIA-WHATSAPP.md`](GUIA-WHATSAPP.md).
+- Testes: `tests/whatsapp.test.mjs` (9 testes, Meta simulada) e `tests/e2e/whatsapp.e2e.mjs`.
+
 ### Autenticação para Cloudflare
 - `lib/auth.mjs`, `lib/auth-page.mjs`, `worker/index.ts` — contas próprias (e-mail +
   palavra-passe PBKDF2), sessões em D1 com cookie seguro, página `/entrar` (entrar, criar conta,

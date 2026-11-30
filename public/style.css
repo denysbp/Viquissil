@@ -6533,3 +6533,12 @@ button.stat-link:focus-visible {
 .guest-intro h1 {
   color: var(--vq-brand);
 }
+.vq-whatsapp-consent small {
+  display: block;
+  color: var(--vq-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.vq-review-whatsapp {
+  font-size: 13px;
+}

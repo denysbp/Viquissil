@@ -13,5 +13,14 @@ declare namespace Cloudflare {
     STRIPE_PUBLISHABLE_KEY?: string;
     STRIPE_WEBHOOK_SECRET?: string;
     APP_URL?: string;
+    // WhatsApp Business Cloud API (Meta) — server-side only.
+    WHATSAPP_ACCESS_TOKEN?: string;
+    WHATSAPP_PHONE_NUMBER_ID?: string;
+    WHATSAPP_BUSINESS_ACCOUNT_ID?: string;
+    WHATSAPP_APP_SECRET?: string;
+    WHATSAPP_VERIFY_TOKEN?: string;
+    WHATSAPP_API_VERSION?: string;
+    WHATSAPP_TEMPLATE_NAME?: string;
+    WHATSAPP_TEMPLATE_LANGUAGE?: string;
   }
 }
