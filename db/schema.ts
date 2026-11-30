@@ -97,3 +97,41 @@ export const authAttempts = sqliteTable(
   },
   (t) => [index('auth_attempts_key_idx').on(t.key, t.createdAt)],
 );
+// WhatsApp Cloud API (Meta): one row per confirmed payment notification (idempotency + audit).
+// status: pending | sending | sent | delivered | read | failed | skipped
+//   sent = accepted by the Meta API; delivered/read come from Meta status webhooks;
+//   skipped = not attempted (no consent, invalid phone, not configured) with skip_reason.
+export const whatsappMessages = sqliteTable(
+  'whatsapp_messages',
+  {
+    id: text('id').primaryKey(),
+    purpose: text('purpose').notNull(), // payment_confirmation
+    kind: text('kind').notNull(), // booking | workshop
+    itemId: integer('item_id').notNull(),
+    paymentId: text('payment_id'),
+    clientUserId: integer('client_user_id'),
+    toPhone: text('to_phone'),
+    template: text('template'),
+    language: text('language'),
+    params: text('params'), // JSON array of template body parameters
+    status: text('status').notNull(),
+    skipReason: text('skip_reason'),
+    metaMessageId: text('meta_message_id'),
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: text('next_attempt_at'),
+    lockedUntil: text('locked_until'),
+    lastError: text('last_error'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+    sentAt: text('sent_at'),
+    deliveredAt: text('delivered_at'),
+    readAt: text('read_at'),
+    failedAt: text('failed_at'),
+  },
+  (t) => [
+    // At most one confirmation per transaction, even with repeated webhooks.
+    uniqueIndex('whatsapp_one_per_item').on(t.purpose, t.kind, t.itemId),
+    uniqueIndex('whatsapp_meta_message_unique').on(t.metaMessageId),
+    index('whatsapp_status_idx').on(t.status, t.nextAttemptAt),
+  ],
+);

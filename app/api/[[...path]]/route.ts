@@ -6,6 +6,12 @@ import { readState, HttpError } from '../../../lib/store.mjs';
 import { smsConfigured } from '../../../lib/sms.mjs';
 import { stripeConfig } from '../../../lib/stripe.mjs';
 import {
+  handleMetaWebhook,
+  listWhatsAppMessages,
+  retryWhatsAppMessage,
+  whatsappConfig,
+} from '../../../lib/whatsapp.mjs';
+import {
   createItemCheckout,
   handleStripeWebhook,
   listPayments,
@@ -70,6 +76,9 @@ async function handle(request: Request) {
         return json({ error: status === 400 ? 'Assinatura inválida.' : 'Erro.' }, status);
       }
     }
+    // WhatsApp Cloud API webhook (Meta): GET verify-token handshake, POST signed status updates.
+    // Distinct from the Stripe payment webhook above.
+    if (path === 'whatsapp/webhook') return handleMetaWebhook(db, env, request);
     if (path === 'payments/config' && request.method === 'GET') {
       const cfg = stripeConfig(env);
       return json({ enabled: cfg.enabled, mode: cfg.mode, publishableKey: cfg.publishableKey });
@@ -93,6 +102,7 @@ async function handle(request: Request) {
         shared: true,
         payments: stripeConfig(env).enabled ? 'stripe-' + stripeConfig(env).mode : 'manual',
         webhook: stripeConfig(env).webhookEnabled,
+        whatsapp: whatsappConfig(env).enabled,
       });
     }
     if (['public/vip-photo', 'iliana-photo'].includes(path) && request.method === 'GET') {
@@ -168,6 +178,30 @@ async function handle(request: Request) {
     }
     if (!who.id || !who.email)
       return json({ error: 'Entre com a sua conta.', signIn: '/entrar?return_to=/' }, 401);
+    if (path === 'whatsapp/messages' || path === 'whatsapp/retry') {
+      const { state } = await readState(db);
+      const viewer = (
+        state.users as { _trash?: boolean; active?: number; identity_id?: string; role?: string }[]
+      ).find((u) => !u._trash && u.active !== 0 && u.identity_id === who.id);
+      if (viewer?.role !== 'admin') return json({ error: 'Só a direção.' }, 403);
+      if (path === 'whatsapp/messages' && request.method === 'GET')
+        return json({
+          configured: whatsappConfig(env).enabled,
+          webhook: whatsappConfig(env).webhookEnabled,
+          messages: await listWhatsAppMessages(db),
+        });
+      if (path === 'whatsapp/retry' && request.method === 'POST') {
+        let data: { id?: unknown } = {};
+        try {
+          data = JSON.parse(await request.text());
+        } catch {}
+        if (typeof data.id !== 'string' || !/^[a-f0-9-]{36}$/.test(data.id))
+          return json({ error: 'Mensagem inválida.' }, 400);
+        const out = await retryWhatsAppMessage(db, env, state, data.id);
+        return json(out, out.ok ? 200 : 409);
+      }
+      return json({ error: 'Método inválido.' }, 405);
+    }
     if (path.startsWith('payments')) {
       if (path === 'payments/checkout' && request.method === 'POST') {
         if (!request.headers.get('content-type')?.startsWith('application/json'))

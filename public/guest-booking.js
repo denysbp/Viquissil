@@ -216,6 +216,7 @@
       money(quote?.remaining_due) + '</strong></div></div>' +
       (payCfg.mode === 'test' ? '<p class="vq-simple-test">Modo de testes · sem cobrança real</p>' : '') +
       '</section>' +
+      whatsappConsent() +
       '<label class="guest-check"><input type="checkbox" name="accept" required ' +
       (d.accept ? 'checked' : '') +
       '> Li e aceito a política de cancelamento de 24 horas e autorizo o contacto sobre este pedido.</label>'
@@ -474,6 +475,11 @@
     '" ' +
     extra +
     '></label>';
+  // WhatsApp transactional notifications: explicit, unticked opt-in (proof stored server-side).
+  const whatsappConsent = () =>
+    '<label class="guest-check vq-whatsapp-consent"><input type="checkbox" name="whatsapp_consent" ' +
+    (d.whatsapp_consent === true ? 'checked' : '') +
+    '><span>Aceito receber por WhatsApp a confirmação do pagamento e mensagens sobre este pedido. <small>Opcional · sem publicidade · pode retirar o consentimento a qualquer momento.</small></span></label>';
   const help = () =>
     '<a class="btn guest-help" href="' +
     insta +
@@ -891,7 +897,7 @@
       case 'phone': return phoneFields82();
       case 'client_instagram': return field(key,'Opcional','text','maxlength="31" pattern="@?[A-Za-z0-9._]{1,30}" placeholder="@nome"');
       case 'notes': return '<label class="field">Opcional<textarea name="notes" maxlength="2000">'+esc(d.notes || '')+'</textarea></label>';
-      case 'review': return kind === 'client' ? reviewBody() : '<p>'+esc(d.course)+' · '+prettyDate(d.date)+' · '+esc(d.district || d.municipality)+'</p><p>Inscrição <strong>'+money(catalogue.workshop_price)+'</strong></p><label class="guest-check"><input type="checkbox" name="accept" required '+(d.accept?'checked':'')+'> Aceito a política de cancelamento de 24 horas.</label>';
+      case 'review': return kind === 'client' ? reviewBody() : '<p>'+esc(d.course)+' · '+prettyDate(d.date)+' · '+esc(d.district || d.municipality)+'</p><p>Inscrição <strong>'+money(catalogue.workshop_price)+'</strong></p>'+whatsappConsent()+'<label class="guest-check"><input type="checkbox" name="accept" required '+(d.accept?'checked':'')+'> Aceito a política de cancelamento de 24 horas.</label>';
       default: return '';
     }
   }
@@ -991,8 +997,11 @@
       const key = window.VQMaterials.groupFor(d.course);
       d.materials_commitment = {version:window.VQMaterials.version, committed:fd.has('committed'),groups:{[key]:fd.getAll('materials').map(Number)}};
     }
-    for (const [k,v] of fd) if (!['extras','materials','committed','accept'].includes(k)) d[k]=v;
-    if (question === 'review') d.accept = fd.has('accept');
+    for (const [k,v] of fd) if (!['extras','materials','committed','accept','whatsapp_consent'].includes(k)) d[k]=v;
+    if (question === 'review') {
+      d.accept = fd.has('accept');
+      d.whatsapp_consent = fd.has('whatsapp_consent');
+    }
   }
   async function advance() {
     const flow = questions(), next = flow[flow.indexOf(question)+1];

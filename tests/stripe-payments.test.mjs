@@ -1,6 +1,6 @@
 // Stripe Checkout + webhook integration over a real SQLite database (D1 shim).
 // Stripe's HTTP API is replaced by a recorder; signatures use the real HMAC scheme.
-import test from 'node:test';
+import test, { mock as clockMock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createD1 } from './fixtures/d1.mjs';
 import { guestService } from '../lib/guest-booking.mjs';
@@ -22,6 +22,9 @@ import {
   validateBookingAmount,
 } from '../lib/payments.mjs';
 
+// Business rules depend on the calendar (workshops: weekends of November 2026 only).
+// Freeze the clock so these tests do not fail just because the date has passed.
+clockMock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-14T10:00:00Z') });
 const WHSEC = 'whsec_testsecret123';
 const PROMO_PRICE = servicePromotionActive()
   ? { service: 2700, deposit: 270, upfront: 870, remaining: 2430, total: 3300 }

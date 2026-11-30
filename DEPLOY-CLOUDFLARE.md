@@ -108,7 +108,7 @@ make cf-migrate
 ```
 
 As migrações são apenas aditivas: `0000` (estado da plataforma e uploads, original) e `0001`
-(pagamentos, eventos Stripe e autenticação) e `0002` (tipo de pagamento: marcação ou workshop).
+(pagamentos, eventos Stripe e autenticação) `0002` (tipo de pagamento: marcação ou workshop) e `0003` (registo de mensagens WhatsApp).
 Nenhum dado existente é alterado.
 
 ### 5. Definir segredos

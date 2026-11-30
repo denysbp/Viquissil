@@ -6,6 +6,7 @@ Aplicação HTML/CSS/JavaScript preservada em `public/`, servida por Vinext em C
 > - [`ALTERACOES.md`](ALTERACOES.md) — funcionalidades implementadas, testes realizados e limitações
 > - [`DEPLOY-CLOUDFLARE.md`](DEPLOY-CLOUDFLARE.md) — instalação local e publicação (Workers + D1 + R2)
 > - [`GUIA-STRIPE.md`](GUIA-STRIPE.md) — configurar a Stripe (modo de testes e produção)
+> - [`GUIA-WHATSAPP.md`](GUIA-WHATSAPP.md) — confirmações de pagamento por WhatsApp (Meta Cloud API)
 > - [`.env.example`](.env.example) — variáveis de ambiente
 >
 > As secções abaixo descrevem o projeto original; onde diferem, prevalecem os documentos acima (em particular: a identidade ChatGPT só é usada com `AUTH_MODE=sites`, e os pagamentos deixaram de ser apenas manuais quando a Stripe está configurada).
